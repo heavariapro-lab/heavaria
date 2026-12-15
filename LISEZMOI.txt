@@ -1,0 +1,5 @@
+HEAVARIA - site galerie
+Mettre en ligne : dépose TOUT le contenu de ce dossier (index.html + dossier images) sur GitHub, puis Settings > Pages.
+Ajouter une toile : 1) mets la photo (jpg) dans le dossier images. 2) Dans index.html, cherche <script type="application/json" id="works"> et ajoute une ligne en haut de la liste :
+{"id":"mon-id","n":"Nom","s":"dispo","p":"15 €","d":"Description","src":"images/mon-id.jpg","ar":"4/5","pos":"50% 50%","det":[[50,40],[50,60]]}
+(s = dispo, vendu ou offert ; p = prix, vide "" si pas à vendre ; ar = 4/5 portrait, 1/1 carré, 5/4 paysage). N'oublie pas la virgule entre deux lignes.
