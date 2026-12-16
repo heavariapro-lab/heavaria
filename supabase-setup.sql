@@ -9,3 +9,8 @@ insert into public.artworks(id,name,status,price,description,image_url,position,
 ('10000000-0000-4000-8000-000000000006','Invasion Florale','disponible',20,'Une fontaine rose et sable, un bassin bleu et un jardin de fleurs qui avance jusqu’au bord de la toile.','https://heavariapro-lab.github.io/heavaria/images/invasion-florale.jpg',6,true),
 ('10000000-0000-4000-8000-000000000007','Au temps d’avant','offert',null,'Un homme en djellaba rayée, de dos devant une grande porte bleue encadrée de zelliges, sous un toit de tuiles vertes.','https://heavariapro-lab.github.io/heavaria/images/au-temps-davant.jpg',7,true)
 on conflict(id) do nothing;
+
+-- Accorder les droits SQL aux rôles Supabase ; RLS continue de limiter les lignes accessibles.
+grant usage on schema public to anon, authenticated;
+grant select on table public.artworks to anon, authenticated;
+grant insert, update, delete on table public.artworks to authenticated;
