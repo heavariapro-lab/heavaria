@@ -97,3 +97,22 @@
 .atelier-note h2 em{color:var(--blue)}
 .atelier-note .commission-text{color:var(--muted)}
 .atelier-note .pill.light{color:var(--ink);border-color:var(--ink)}
+
+
+/* Fiche œuvre : séparer nettement l'image et le texte, y compris sur mobile. */
+.lightbox{min-height:100svh;overflow:hidden}
+.lightbox-image{min-width:0;min-height:0}
+.lightbox-info{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-top:clamp(72px,9vh,110px);padding-bottom:clamp(30px,6vh,70px)}
+.lightbox-info h2{overflow-wrap:anywhere}
+.lightbox-info>p:not(.lightbox-price){overflow-wrap:anywhere}
+.lightbox-info .pill{flex-shrink:0;margin-top:14px}
+@media(max-width:850px){
+  .lightbox{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(260px,48svh) minmax(0,auto);overflow-y:auto;overflow-x:hidden;align-content:start}
+  .lightbox-image{height:48svh;min-height:260px;max-height:560px}
+  .lightbox-image img{width:100%;height:100%;object-fit:contain}
+  .lightbox-info{height:auto;overflow:visible;padding:28px 8vw 42px;justify-content:flex-start;gap:4px}
+  .lightbox-info h2{font-size:clamp(34px,9vw,46px);margin:8px 0 12px}
+  .lightbox-info>p:not(.lightbox-price){font-size:16px;line-height:1.55;margin:5px 0 12px}
+  .lightbox-info .pill{margin-top:12px}
+  .lightbox-close{position:fixed}
+}
