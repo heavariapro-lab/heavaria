@@ -41,20 +41,3 @@ $('tourEnd').addEventListener('click',closeLightbox);
 
 // Partage : lien direct ouvrant automatiquement la fiche de l'œuvre.
 $('lightboxShare').addEventListener('click',async()=>{const w=window.currentHeavariaWork;if(!w)return;const url=new URL(location.pathname,location.origin);url.searchParams.set('oeuvre',String(w.id));const shareData={title:'HEAVARIA — '+w.name,text:'Découvre cette œuvre sur HEAVARIA.',url:url.href};try{if(navigator.share){await navigator.share(shareData);$('shareMessage').textContent='Lien prêt à être partagé.'}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url.href);$('shareMessage').textContent='Lien de l’œuvre copié ! Tu peux le partager où tu veux.'}else{$('shareMessage').textContent=url.href}}catch(error){if(error.name!=='AbortError')$('shareMessage').textContent='Tu peux partager ce lien : '+url.href}});
-
-
-// Filtrage par univers : les catégories sont définies depuis l'administration.
-function slugWork(value){return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
-function renderCategoryFilters(){const root=$('categoryFilters');if(!root)return;root.textContent='';const categories=[...new Set(works.map(w=>(w.category||'Autres').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));const add=(label,value)=>{const b=document.createElement('button');b.type='button';b.className='category-chip'+(value==='*'?' active':'');b.textContent=label;b.addEventListener('click',()=>{root.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('#gallery .art-card').forEach(card=>{card.hidden=value!=='*'&&card.dataset.category!==value})});root.append(b)};add('Toutes','*');categories.forEach(c=>add(c,c))}
-function renderNewArrivals(){const root=$('newArrivals');if(!root)return;root.textContent='';const cutoff=Date.now()-30*24*60*60*1000;const recent=works.filter(w=>w.created_at&&new Date(w.created_at).getTime()>=cutoff).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,6);if(!recent.length){const p=document.createElement('p');p.className='empty';p.textContent='Les prochaines nouveautés apparaîtront ici dès leur ajout à la galerie.';root.append(p);return}recent.forEach(w=>{const card=renderCard(w);root.append(card);observer.observe(card)})}
-
-// Parcours guidé des œuvres, dans l'ordre de la galerie.
-let tourIndex=0;
-function updateTour(index){if(!works.length)return;tourIndex=(index+works.length)%works.length;openLightbox(works[tourIndex]);$('lightbox').classList.add('tour-mode');$('tourControls').hidden=false;$('tourProgress').textContent=(tourIndex+1)+' / '+works.length}
-$('tourStart').addEventListener('click',()=>{if(works.length)updateTour(0)});
-$('tourPrevious').addEventListener('click',()=>updateTour(tourIndex-1));
-$('tourNext').addEventListener('click',()=>updateTour(tourIndex+1));
-$('tourEnd').addEventListener('click',closeLightbox);
-
-// Partage d'un lien direct vers la fiche de la peinture.
-$('lightboxShare').addEventListener('click',async()=>{const w=window.currentHeavariaWork;if(!w)return;const url=new URL(location.pathname,location.origin);url.searchParams.set('oeuvre',String(w.id));const data={title:'HEAVARIA — '+w.name,text:'Découvre cette œuvre sur HEAVARIA.',url:url.href};try{if(navigator.share){await navigator.share(data)}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url.href);$('shareMessage').textContent='Lien de l’œuvre copié !'}else{$('shareMessage').textContent=url.href}}catch(error){if(error.name!=='AbortError')$('shareMessage').textContent='Lien à partager : '+url.href}});
