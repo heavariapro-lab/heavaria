@@ -85,3 +85,6 @@
 .order-code-line{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}
 .order-code-line strong{font:600 23px/1.2 var(--sans);letter-spacing:.13em;color:var(--ink);padding:10px 14px;background:#fffdf8;border:1px dashed #b9aa96}
 .order-confirmation [hidden]{display:none!important}
+
+/* Information claire sur les demandes et la finalisation des ventes */
+.order-notice{margin:0 0 8px;padding:16px 18px;background:#eee7da;border-left:3px solid var(--blue);color:var(--muted);font-size:13px;line-height:1.65}.footer-sales-note{display:inline-block;max-width:760px;margin-top:5px;font-size:11px;line-height:1.5;color:var(--muted)}
