@@ -58,5 +58,10 @@ create trigger heavaria_report_spam_guard
 before insert on public.problem_reports
 for each row execute function public.heavaria_block_report_spam();
 
+drop policy if exists "Authenticated admins can delete problem reports" on public.problem_reports;
+create policy "Authenticated admins can delete problem reports"
+on public.problem_reports for delete to authenticated
+using (auth.uid() is not null);
+
 create index if not exists problem_reports_created_at_idx
 on public.problem_reports(created_at desc);
