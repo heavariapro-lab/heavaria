@@ -461,3 +461,8 @@
 @keyframes intro-ring{from{opacity:0;transform:rotateX(68deg) rotateZ(-18deg) scale(.8)}to{opacity:1;transform:rotateX(68deg) rotateZ(-18deg) scale(1)}}
 .intro.hide{transform:translateY(-101%);transition-duration:.75s}
 @media(prefers-reduced-motion:reduce){.intro-emblem,.intro-emblem img,.intro:before{animation:none}}
+
+/* HEAVARIA intro background: ornate palace ceiling */
+.intro{background-image:linear-gradient(180deg,rgba(18,14,10,.30),rgba(18,14,10,.52)),url("https://commons.wikimedia.org/wiki/Special:FilePath/Decorative_ceiling,_Winter_Palace.jpg?width=1800");background-size:cover;background-position:center 42%;background-repeat:no-repeat}
+.intro:before{border-color:#e4c99042;box-shadow:0 0 0 24px #e4c99012,0 0 0 70px #e4c9900a,0 0 100px #0005}
+.intro-tagline{display:none}
