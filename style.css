@@ -23,3 +23,51 @@
 .newsletter-admin-row strong{font-size:14px;font-weight:500}
 .newsletter-admin-row small{color:var(--muted)}
 @media(max-width:750px){.newsletter-section{grid-template-columns:1fr;padding:75px 7vw;gap:25px}.favorites-section,.sold-section{padding:75px 7vw}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Navigation simplifiée et menu Explorer */
+.topbar nav{align-items:center;gap:clamp(14px,2vw,28px);font-size:13px}
+.nav-more{position:relative}
+.nav-more summary{list-style:none;cursor:pointer;border:1px solid #b9b0a2;border-radius:30px;padding:8px 15px}
+.nav-more summary::-webkit-details-marker{display:none}
+.nav-dropdown{position:absolute;right:0;top:calc(100% + 14px);min-width:220px;padding:12px;background:var(--paper);box-shadow:0 18px 45px #201b1724;border:1px solid var(--paper2);display:grid;gap:0}
+.nav-dropdown a{padding:10px 12px;border-radius:5px}
+.nav-dropdown a:hover{background:var(--paper2)}
+.nav-dropdown a:after{display:none}
+@media(max-width:850px){.topbar nav{gap:16px}.topbar nav.open{display:flex}.nav-more{width:100%}.nav-more summary{width:max-content}.nav-dropdown{position:static;box-shadow:none;border:0;background:transparent;padding:5px 0 5px 14px}.nav-dropdown a{padding:8px}}
+/* Suivi client */
+.tracking-panel{margin-top:65px;padding:35px;background:#eee7da;max-width:760px}
+.tracking-panel h3{font:400 34px var(--serif);margin:0 0 10px}
+.tracking-panel>p:not(.eyebrow){color:var(--muted);max-width:580px}
+.tracking-form{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:end;margin-top:22px}
+.tracking-form label{display:grid;gap:7px;font-size:13px}
+.tracking-form input{width:100%;padding:13px;border:1px solid #c9c0b3;background:#fffdf8;font:15px var(--sans)}
+.tracking-form button{grid-column:1/-1;justify-self:start}
+.tracking-result{margin-top:20px;padding:20px;background:#fffaf0;border-left:3px solid var(--blue)}
+.tracking-result h4{font:26px var(--serif);margin:0 0 8px}
+.tracking-result p{margin:5px 0}
+.tracking-status{font-weight:600;color:var(--blue)}
+.success-message{padding:12px;background:#edf3e9;color:#315b36}
+@media(max-width:600px){.tracking-panel{padding:22px}.tracking-form{grid-template-columns:1fr}}
+/* Aperçu déco — toile intégrée à une scène de pièce */
+.room-modal{position:fixed;inset:0;z-index:90;background:#f6f1e7;display:none;overflow:auto;padding:35px 5vw}
+.room-modal.open{display:block}
+.room-modal-inner{max-width:1000px;margin:35px auto}
+.room-modal h2{font-size:clamp(38px,6vw,65px);margin-bottom:20px}
+.room-tabs{display:flex;gap:10px;margin:20px 0}
+.room-tabs button{border:1px solid #b9b0a2;border-radius:30px;background:transparent;padding:9px 18px;cursor:pointer}
+.room-tabs button.active{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.room-close{position:fixed;right:25px;top:20px;z-index:2;border:1px solid var(--ink);background:var(--paper);border-radius:30px;padding:9px 17px;cursor:pointer}
+.room-scene{height:min(62vw,560px);min-height:330px;position:relative;overflow:hidden;border:10px solid #fffaf0;box-shadow:0 25px 60px #201b1724;background-color:#ded2bf;background-image:var(--scene-salon,linear-gradient(180deg,#e9e0d2 0 72%,#bca88f 72%));background-size:cover;background-position:center}
+.room-scene:before{content:'';position:absolute;left:0;right:0;bottom:0;height:27%;background:linear-gradient(180deg,#b99f80,#9d8468);border-top:5px solid #f1e8da}
+.room-wall-art{position:absolute;z-index:2;left:50%;top:12%;transform:translateX(-50%);width:clamp(130px,24%,245px);height:57%;padding:10px;background:#f9f4e9;box-shadow:0 14px 28px #201b1740;border:1px solid #d6c9b5}
+.room-wall-art img{width:100%;height:100%;object-fit:contain;background:#fff}
+.room-furniture{position:absolute;z-index:1;bottom:7%;left:10%;width:80%;height:27%;border-radius:16px 16px 5px 5px;background:#b6a18b;box-shadow:0 15px 20px #44372a38}
+.room-furniture:before{content:'';position:absolute;left:5%;right:5%;top:-23%;height:38%;border-radius:12px;background:#c8b49e;box-shadow:0 6px 0 #9c8976}
+.scene-chambre{background-image:var(--scene-chambre,linear-gradient(180deg,#e9dfe0 0 72%,#b9a79c 72%))}
+.scene-chambre .room-furniture{left:12%;width:76%;height:22%;bottom:7%;border-radius:8px;background:#e6ded2}
+.scene-chambre .room-furniture:before{top:-45%;height:58%;background:#f5eee4;border-radius:8px}
+.scene-bureau{background-image:var(--scene-bureau,linear-gradient(180deg,#d9e0dc 0 72%,#9f927e 72%))}
+.scene-bureau .room-furniture{left:18%;width:64%;height:10%;bottom:13%;border-radius:2px;background:#8c7057}
+.scene-bureau .room-furniture:before{top:100%;left:8%;right:8%;height:120%;background:linear-gradient(90deg,transparent 0 8%,#745b46 8% 12%,transparent 12% 88%,#745b46 88% 92%,transparent 92%)}
+.room-note{font-size:12px;color:var(--muted);margin-top:13px}
+@media(max-width:600px){.room-modal{padding:25px 5vw}.room-modal-inner{margin:55px auto 20px}.room-scene{height:105vw;min-height:300px}.room-wall-art{width:43%;height:47%;top:14%}.room-tabs{flex-wrap:wrap}}
