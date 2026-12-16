@@ -155,36 +155,43 @@
     say("exhibitionFeedback", "Modification en cours.");
   }
 
-  async function boot() {
+  async function loadForSession(session) {
     if (!sb) {
       say("adminGuestbook", "Connexion Supabase indisponible : vérifie supabase-config.js.");
       say("adminExhibitions", "Connexion Supabase indisponible : vérifie supabase-config.js.");
+      return;
+    }
+    if (!session) {
+      say("adminGuestbook", "Connecte-toi à l’administration pour afficher les messages.");
+      say("adminExhibitions", "Connecte-toi à l’administration pour afficher les expositions.");
+      return;
+    }
+    await Promise.all([loadBook(), loadExhibitions()]);
+  }
+
+  async function boot() {
+    if (!sb) {
+      await loadForSession(null);
       return;
     }
     say("adminGuestbook", "Vérification de la connexion…");
     try {
       const sessionResult = await withTimeout(sb.auth.getSession(), "Vérification de la session");
       if (sessionResult.error) throw sessionResult.error;
-      if (!sessionResult.data.session) {
-        say("adminGuestbook", "Connecte-toi à l’administration pour afficher les messages.");
-        say("adminExhibitions", "Connecte-toi à l’administration pour afficher les expositions.");
-        return;
-      }
-      await Promise.all([loadBook(), loadExhibitions()]);
+      await loadForSession(sessionResult.data.session);
     } catch (error) {
       const message = "Erreur : " + (error.message || String(error));
       say("adminGuestbook", message);
       say("adminExhibitions", message);
     }
   }
-
   function init() {
     if (started) return;
     started = true;
     boot();
     if (sb) {
       sb.auth.onAuthStateChange((_event, session) => {
-        if (session) boot();
+        if (session) loadForSession(session).catch(error => { const message = "Erreur : " + (error.message || String(error)); say("adminGuestbook", message); say("adminExhibitions", message); });
         else {
           say("adminGuestbook", "Connecte-toi à l’administration pour afficher les messages.");
           say("adminExhibitions", "Connecte-toi à l’administration pour afficher les expositions.");
