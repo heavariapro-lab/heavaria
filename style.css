@@ -88,3 +88,12 @@
 
 /* Information claire sur les demandes et la finalisation des ventes */
 .order-notice{margin:0 0 8px;padding:16px 18px;background:#eee7da;border-left:3px solid var(--blue);color:var(--muted);font-size:13px;line-height:1.65}.footer-sales-note{display:inline-block;max-width:760px;margin-top:5px;font-size:11px;line-height:1.5;color:var(--muted)}
+
+/* Galerie sans parcours de vente : présentation centrée sur les œuvres */
+.art-meta{align-items:flex-start}
+.art-meta .status{background:transparent;color:var(--muted);border:1px solid var(--paper2);padding:5px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.12em}
+.atelier-note{background:#eae2d3;color:var(--ink)}
+.atelier-note .eyebrow{color:var(--muted)}
+.atelier-note h2 em{color:var(--blue)}
+.atelier-note .commission-text{color:var(--muted)}
+.atelier-note .pill.light{color:var(--ink);border-color:var(--ink)}
