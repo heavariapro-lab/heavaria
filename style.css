@@ -395,3 +395,32 @@
 .report-admin-row p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
 .report-admin-row small{color:var(--muted);font-size:11px}
 .report-admin-row button{justify-self:start;border:1px solid #b9b0a2;border-radius:22px;padding:7px 12px;background:transparent;cursor:pointer}
+
+
+/* Expérience immersive de visite guidée HEAVARIA */
+#lightbox.tour-mode{background:radial-gradient(ellipse at 18% 18%,#f4e8d9 0%,#e7ddce 42%,#cfc2b0 100%);perspective:1500px}
+#lightbox.tour-mode .lightbox-image{position:relative;overflow:hidden;background:radial-gradient(ellipse at center,#383027 0%,#171411 70%);isolation:isolate}
+#lightbox.tour-mode .lightbox-image:before{content:"";position:absolute;inset:8% 7%;border:1px solid #d5c4a34d;pointer-events:none;z-index:1;box-shadow:0 0 90px #d5c4a31c,inset 0 0 90px #0005}
+#lightbox.tour-mode .lightbox-image:after{content:"HEAVARIA  ·  VISITE IMMERSIVE";position:absolute;left:8%;bottom:5%;z-index:2;color:#f5eee2a6;font:10px var(--sans);letter-spacing:.28em}
+#lightbox.tour-mode .lightbox-image img{position:relative;z-index:1;width:min(78%,760px);height:min(78%,760px);object-fit:contain;border:12px solid #f2eadc;outline:1px solid #bca987;box-shadow:0 35px 90px #0009,0 0 0 1px #fff5;transform:perspective(1200px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)) translateZ(30px);transition:transform .65s cubic-bezier(.2,.8,.2,1),filter .65s;filter:saturate(.94)}
+#lightbox.tour-mode .lightbox-info{position:relative;background:linear-gradient(145deg,#f8f2e8f2,#e9dfd0f7);box-shadow:-25px 0 80px #30271d12}
+#lightbox.tour-mode .lightbox-info:before{content:"PARCOURS DES ŒUVRES";font:10px var(--sans);letter-spacing:.25em;color:#9b8064;margin-bottom:12px}
+#lightbox.tour-mode .lightbox-info h2{transition:opacity .4s,transform .6s cubic-bezier(.2,.8,.2,1)}
+#lightbox.tour-mode .tour-controls{position:relative;padding-top:22px;margin-top:22px;border-top:1px solid #c9bba8;width:100%}
+#lightbox.tour-mode .tour-controls:before{content:"";position:absolute;top:-1px;left:0;width:var(--tour-progress,0%);height:2px;background:#a77c63;transition:width .5s}
+#lightbox.tour-mode .tour-controls span{font-variant-numeric:tabular-nums;color:#8b6e59}
+#lightbox.tour-mode .tour-controls button{padding:10px 15px;transition:background .25s,transform .25s}
+#lightbox.tour-mode .tour-controls button:active{transform:scale(.96)}
+#lightbox.tour-mode.tour-entering .lightbox-image img{animation:heavaria-tour-in .85s cubic-bezier(.2,.75,.2,1) both}
+#lightbox.tour-mode.tour-entering .lightbox-info h2{animation:heavaria-tour-title .65s ease both}
+@keyframes heavaria-tour-in{0%{opacity:0;transform:perspective(1200px) translateX(55px) rotateY(-12deg) scale(.92);filter:blur(8px)}100%{opacity:1;transform:perspective(1200px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)) translateZ(30px) scale(1);filter:blur(0)}}
+@keyframes heavaria-tour-title{0%{opacity:0;transform:translateY(16px)}100%{opacity:1;transform:translateY(0)}}
+@media(max-width:850px){
+ #lightbox.tour-mode .lightbox-image{background:radial-gradient(ellipse at center,#383027,#171411);height:44dvh!important;min-height:260px!important}
+ #lightbox.tour-mode .lightbox-image img{width:min(78%,420px);height:78%;border-width:8px;transform:perspective(900px) rotateX(1deg) rotateY(-1deg)}
+ #lightbox.tour-mode .lightbox-image:before{inset:5%}
+ #lightbox.tour-mode .lightbox-image:after{font-size:8px;bottom:3%}
+ #lightbox.tour-mode .lightbox-info{padding-top:25px!important}
+ #lightbox.tour-mode .tour-controls{gap:7px}
+}
+@media(prefers-reduced-motion:reduce){#lightbox.tour-mode *,#lightbox.tour-mode *:before,#lightbox.tour-mode *:after{animation:none!important;transition:none!important}}
