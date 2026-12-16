@@ -1,0 +1,17 @@
+/* Aperçu Favoris : compact, sans reprendre la mise en page asymétrique de la galerie principale. */
+.favorites-section{padding:68px 8vw 76px}
+.favorites-section .section-head{margin-bottom:30px}
+.favorites-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),230px));gap:28px 22px;align-items:start}
+.favorites-grid .art-card,
+.favorites-grid .art-card:nth-child(n){grid-column:auto!important;margin:0!important;width:100%;max-width:230px}
+.favorites-grid .art-image{aspect-ratio:4/5}
+.favorites-grid .art-meta{padding:11px 1px}
+.favorites-grid .art-meta h3{font-size:clamp(18px,2vw,24px)}
+.favorites-grid .favorites-empty{grid-column:1/-1;min-height:110px;padding:24px 26px}
+@media(max-width:600px){
+  .favorites-section{padding:58px 7vw 62px}
+  .favorites-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}
+  .favorites-grid .art-card,
+  .favorites-grid .art-card:nth-child(n){max-width:none}
+  .favorites-grid .art-meta{align-items:flex-start;flex-direction:column;gap:5px}
+}
