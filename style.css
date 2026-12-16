@@ -424,3 +424,17 @@
  #lightbox.tour-mode .tour-controls{gap:7px}
 }
 @media(prefers-reduced-motion:reduce){#lightbox.tour-mode *,#lightbox.tour-mode *:before,#lightbox.tour-mode *:after{animation:none!important;transition:none!important}}
+
+
+/* Nouvelles arrivées choisies manuellement depuis l'administration */
+.new-arrival-admin>span{display:flex;align-items:center;gap:10px;font-weight:500}
+.new-arrival-admin input{width:18px;height:18px;accent-color:var(--blue)}
+.new-arrival-admin small{display:block;color:var(--muted);font-size:11px;line-height:1.55;margin-top:5px}
+.new-arrivals-section{position:relative;overflow:hidden;padding-top:clamp(55px,8vw,105px);padding-bottom:clamp(55px,8vw,105px)}
+.new-arrivals-section:before{content:"";position:absolute;width:340px;height:340px;right:-110px;top:-150px;border-radius:50%;background:radial-gradient(circle,#fff9 0%,#fff0 70%);pointer-events:none}
+.new-arrivals-section .section-head,.new-arrivals-section .gallery{position:relative}
+.new-arrivals-section .section-head h2 em{color:var(--blue)}
+.new-arrival-tag{position:absolute;z-index:3;top:14px;left:14px;padding:8px 12px;border-radius:30px;background:#f6f1e7ed;color:#201b17;font:600 9px var(--sans);letter-spacing:.15em;text-transform:uppercase;box-shadow:0 5px 18px #201b1720;backdrop-filter:blur(8px)}
+.hero-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hero-new-link{font-size:12px}
+@media(max-width:600px){.hero-actions{align-items:stretch;flex-direction:column}.hero-actions .pill{align-self:flex-start}.new-arrival-tag{top:9px;left:9px;padding:7px 9px;font-size:8px}}
