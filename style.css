@@ -354,3 +354,21 @@
     max-width: calc(100vw - 100px);
   }
 }
+
+
+/* Explorer par univers, nouveautés et visite guidée. */
+.gallery-tools{display:flex;align-items:end;justify-content:space-between;gap:25px;flex-wrap:wrap;margin:30px 0}
+.category-explorer{display:grid;gap:12px}
+.category-filters{display:flex;gap:9px;flex-wrap:wrap}
+.category-chip{border:1px solid #c9c0b3;background:transparent;color:var(--ink);border-radius:30px;padding:9px 16px;font:13px var(--sans);cursor:pointer}
+.category-chip.active,.category-chip:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#gallery .art-card[hidden]{display:none!important}
+.new-arrivals-section{padding:85px 8vw;background:#eee7da}
+.new-arrivals-section .gallery{margin-top:30px}
+.tour-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:12px 0}
+.tour-controls[hidden]{display:none!important}
+.tour-controls span{font-size:12px;color:var(--muted);margin-right:5px}
+.tour-controls button{border:1px solid #b9b0a2;background:transparent;border-radius:22px;padding:8px 12px;color:var(--ink);font:12px var(--sans);cursor:pointer}
+.tour-controls button:hover{background:var(--ink);color:var(--paper)}
+.share-message{font:12px var(--sans);color:var(--muted);min-height:16px;margin:0!important}
+@media(max-width:700px){.gallery-tools{align-items:stretch}.gallery-tools>.pill{align-self:flex-start}.category-filters{gap:7px}.category-chip{padding:8px 12px}.new-arrivals-section{padding:70px 7vw}}
