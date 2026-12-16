@@ -22,7 +22,7 @@ with check (
 drop policy if exists "Authenticated admins can read problem reports" on public.problem_reports;
 create policy "Authenticated admins can read problem reports"
 on public.problem_reports for select to authenticated
-using (auth.uid() is not null);
+using ((auth.jwt() ->> 'email') = 'inesrochdy6@gmail.com');
 
 create or replace function public.heavaria_block_report_spam()
 returns trigger
@@ -65,3 +65,21 @@ using (auth.uid() is not null);
 
 create index if not exists problem_reports_created_at_idx
 on public.problem_reports(created_at desc);
+
+
+-- Droits SQL explicites : les politiques RLS seules ne suffisent pas
+-- si les privilèges de table/sequence n'ont pas été accordés.
+grant insert on table public.problem_reports to anon, authenticated;
+grant select, delete on table public.problem_reports to authenticated;
+grant usage, select on sequence public.problem_reports_id_seq to anon, authenticated;
+
+-- L'accès de lecture/suppression est réservé au compte d'administration HEAVARIA.
+drop policy if exists "Authenticated admins can read problem reports" on public.problem_reports;
+create policy "Authenticated admins can read problem reports"
+on public.problem_reports for select to authenticated
+using ((auth.jwt() ->> 'email') = 'inesrochdy6@gmail.com');
+
+drop policy if exists "Authenticated admins can delete problem reports" on public.problem_reports;
+create policy "Authenticated admins can delete problem reports"
+on public.problem_reports for delete to authenticated
+using ((auth.jwt() ->> 'email') = 'inesrochdy6@gmail.com');
