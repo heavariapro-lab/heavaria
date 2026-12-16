@@ -33,8 +33,8 @@ function renderNewArrivals(){const root=$('newArrivals');if(!root)return;root.te
 
 // Visite guidée, une œuvre après l'autre.
 let tourIndex=0;
-function updateTour(index){if(!works.length)return;tourIndex=(index+works.length)%works.length;const work=works[tourIndex];openLightbox(work);$('lightbox').classList.add('tour-mode');$('tourControls').hidden=false;$('tourProgress').textContent=(tourIndex+1)+' / '+works.length}
-$('tourStart').addEventListener('click',()=>{if(works.length)updateTour(0)});
+function updateTour(index){const tourWorks=works.filter(w=>w.status!=='masque'&&w.status!=='masquee');if(!tourWorks.length)return;tourIndex=(index+tourWorks.length)%tourWorks.length;const work=tourWorks[tourIndex];openLightbox(work);$('lightbox').classList.add('tour-mode');$('tourControls').hidden=false;$('tourProgress').textContent=(tourIndex+1)+' / '+tourWorks.length;$('lightbox').scrollTop=0}
+$('tourStart').addEventListener('click',()=>{const tourWorks=works.filter(w=>w.status!=='masque'&&w.status!=='masquee');if(tourWorks.length)updateTour(0);else alert('Aucune œuvre publiée à présenter pour le moment.')});
 $('tourPrevious').addEventListener('click',()=>updateTour(tourIndex-1));
 $('tourNext').addEventListener('click',()=>updateTour(tourIndex+1));
 $('tourEnd').addEventListener('click',closeLightbox);
