@@ -31,13 +31,35 @@ const originalRenderCard=renderCard;
 renderCard=function(w){const card=originalRenderCard(w);card.dataset.category=(w.category||'Autres').trim();return card};
 function renderNewArrivals(){const root=$('newArrivals');if(!root)return;root.textContent='';const cutoff=Date.now()-30*24*60*60*1000;const recent=works.filter(w=>w.created_at&&new Date(w.created_at).getTime()>=cutoff).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,6);if(!recent.length){const p=document.createElement('p');p.className='empty';p.textContent='Les prochaines nouveautés apparaîtront ici dès leur ajout à la galerie.';root.append(p);return}recent.forEach(w=>{const card=renderCard(w);root.append(card);observer.observe(card)})}
 
-// Visite guidée, une œuvre après l'autre.
+// Visite guidée immersive : transitions, inclinaison 3D et navigation tactile/clavier.
 let tourIndex=0;
-function updateTour(index){const tourWorks=works.filter(w=>w.status!=='masque'&&w.status!=='masquee');if(!tourWorks.length)return;tourIndex=(index+tourWorks.length)%tourWorks.length;const work=tourWorks[tourIndex];openLightbox(work);$('lightbox').classList.add('tour-mode');$('tourControls').hidden=false;$('tourProgress').textContent=(tourIndex+1)+' / '+tourWorks.length;$('lightbox').scrollTop=0}
-$('tourStart').addEventListener('click',()=>{const tourWorks=works.filter(w=>w.status!=='masque'&&w.status!=='masquee');if(tourWorks.length)updateTour(0);else alert('Aucune œuvre publiée à présenter pour le moment.')});
+const tourWorks=()=>works.filter(w=>w.status!=='masque'&&w.status!=='masquee');
+function updateTour(index){
+ const list=tourWorks();if(!list.length)return;
+ tourIndex=(index+list.length)%list.length;
+ const lightbox=$('lightbox'),image=$('lightboxImg');
+ lightbox.classList.add('tour-mode');
+ lightbox.classList.remove('tour-entering');
+ openLightbox(list[tourIndex]);
+ lightbox.classList.add('tour-mode');
+ $('tourControls').hidden=false;
+ $('tourProgress').textContent=(tourIndex+1)+' / '+list.length;
+ lightbox.style.setProperty('--tour-progress',((tourIndex+1)/list.length*100)+'%');
+ lightbox.scrollTop=0;
+ void image.offsetWidth;
+ lightbox.classList.add('tour-entering');
+}
+$('tourStart').addEventListener('click',()=>{if(tourWorks().length)updateTour(0);else alert('Aucune œuvre publiée à présenter pour le moment.')});
 $('tourPrevious').addEventListener('click',()=>updateTour(tourIndex-1));
 $('tourNext').addEventListener('click',()=>updateTour(tourIndex+1));
 $('tourEnd').addEventListener('click',closeLightbox);
+document.addEventListener('keydown',e=>{if(!$('lightbox').classList.contains('tour-mode'))return;if(e.key==='ArrowRight'){e.preventDefault();updateTour(tourIndex+1)}if(e.key==='ArrowLeft'){e.preventDefault();updateTour(tourIndex-1)}});
+const tourStage=$('lightbox').querySelector('.lightbox-image');
+let touchStartX=0;
+tourStage.addEventListener('touchstart',e=>{touchStartX=e.changedTouches[0].clientX},{passive:true});
+tourStage.addEventListener('touchend',e=>{if(!$('lightbox').classList.contains('tour-mode'))return;const delta=e.changedTouches[0].clientX-touchStartX;if(Math.abs(delta)>55)updateTour(tourIndex+(delta<0?1:-1))},{passive:true});
+tourStage.addEventListener('pointermove',e=>{if(!$('lightbox').classList.contains('tour-mode')||e.pointerType!=='mouse')return;const r=tourStage.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-.5;const y=(e.clientY-r.top)/r.height-.5;tourStage.style.setProperty('--tilt-x',(-y*5).toFixed(2)+'deg');tourStage.style.setProperty('--tilt-y',(x*7).toFixed(2)+'deg')});
+tourStage.addEventListener('pointerleave',()=>{tourStage.style.setProperty('--tilt-x','0deg');tourStage.style.setProperty('--tilt-y','0deg')});
 
 // Partage : lien direct ouvrant automatiquement la fiche de l'œuvre.
 $('lightboxShare').addEventListener('click',async()=>{const w=window.currentHeavariaWork;if(!w)return;const url=new URL(location.pathname,location.origin);url.searchParams.set('oeuvre',String(w.id));const shareData={title:'HEAVARIA — '+w.name,text:'Découvre cette œuvre sur HEAVARIA.',url:url.href};try{if(navigator.share){await navigator.share(shareData);$('shareMessage').textContent='Lien prêt à être partagé.'}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url.href);$('shareMessage').textContent='Lien de l’œuvre copié ! Tu peux le partager où tu veux.'}else{$('shareMessage').textContent=url.href}}catch(error){if(error.name!=='AbortError')$('shareMessage').textContent='Tu peux partager ce lien : '+url.href}});
