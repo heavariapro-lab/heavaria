@@ -372,3 +372,26 @@
 .tour-controls button:hover{background:var(--ink);color:var(--paper)}
 .share-message{font:12px var(--sans);color:var(--muted);min-height:16px;margin:0!important}
 @media(max-width:700px){.gallery-tools{align-items:stretch}.gallery-tools>.pill{align-self:flex-start}.category-filters{gap:7px}.category-chip{padding:8px 12px}.new-arrivals-section{padding:70px 7vw}}
+
+
+/* Formulaire discret de signalement en bas de page. */
+.footer-report-link{font-size:11px;letter-spacing:.04em;color:var(--muted);text-decoration:none;border-bottom:1px solid #c9c0b3;padding-bottom:3px}
+.footer-report-link:hover{color:var(--ink)}
+.report-modal{display:none;position:fixed;inset:0;z-index:150;background:#201b17b8;padding:22px;overflow:auto;align-items:center;justify-content:center}
+.report-modal.open{display:flex}
+.report-panel{position:relative;width:min(100%,560px);max-height:calc(100dvh - 44px);overflow:auto;background:var(--paper);padding:clamp(25px,6vw,48px);box-shadow:0 25px 80px #0003}
+.report-panel h2{font:400 clamp(34px,6vw,48px) var(--serif);margin:8px 0 12px}
+.report-panel>p:not(.eyebrow){color:var(--muted);line-height:1.6}
+.report-close{position:absolute;right:17px;top:15px;border:1px solid #b9b0a2;background:transparent;border-radius:50%;width:38px;height:38px;font-size:23px;cursor:pointer}
+#reportForm{display:grid;gap:14px;margin-top:22px}
+#reportForm label{display:grid;gap:7px;font-size:13px}
+#reportForm input,#reportForm textarea,#reportForm select{width:100%;padding:12px;border:1px solid #c9c0b3;background:#fffdf8;color:var(--ink);font:15px var(--sans);box-sizing:border-box}
+#reportForm textarea{resize:vertical;min-height:110px}
+#reportForm small{font-size:11px;color:var(--muted);line-height:1.5}
+.report-feedback{font-size:13px;color:var(--muted);min-height:18px;margin:0}
+.report-trap{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+.report-admin-row{padding:18px 0;border-bottom:1px solid var(--paper2);display:grid;gap:7px}
+.report-admin-row strong{font:500 17px var(--serif)}
+.report-admin-row p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.report-admin-row small{color:var(--muted);font-size:11px}
+.report-admin-row button{justify-self:start;border:1px solid #b9b0a2;border-radius:22px;padding:7px 12px;background:transparent;cursor:pointer}
