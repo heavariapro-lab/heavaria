@@ -43,7 +43,7 @@ async function start3D(){
  setupMuseumAudio();
  setHint('Chargement du musée 3D…');
  try{
-  try{THREE=await import('https://esm.sh/three@0.160.0')}
+  THREE=await import('https://esm.sh/three@0.160.0');
   // Contrôles souris natifs : aucun module de contrôle externe requis.
   if(!active)return;
   scene=new THREE.Scene();scene.background=new THREE.Color(0x17130f);scene.fog=new THREE.FogExp2(0x17130f,.027);
