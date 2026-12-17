@@ -40,6 +40,7 @@ function setupMuseumAudio(){
 async function start3D(){
  if(active)return;active=true;works=usable(window.HEAVARIA_WORKS||[]);
  const {stage,canvas}=buildHUD();
+ setupMuseumAudio();
  setHint('Chargement du musée 3D…');
  try{
   try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}catch(firstImportError){console.warn('CDN principal Three.js indisponible, essai du miroir',firstImportError);THREE=await import('https://esm.sh/three@0.160.0')}
