@@ -26,7 +26,7 @@ async function start3D(){
   const {PointerLockControls}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/PointerLockControls.js');
   if(!active)return;
   scene=new THREE.Scene();scene.background=new THREE.Color(0x17130f);scene.fog=new THREE.FogExp2(0x17130f,.027);
-  camera=new THREE.PerspectiveCamera(73,innerWidth/innerHeight,.1,100);camera.position.set(0,1.68,11.2);
+  camera=new THREE.PerspectiveCamera(73,innerWidth/innerHeight,.1,100);camera.position.set(0,1.68,11.2);scene.add(camera);
   renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
   controls=new PointerLockControls(camera,renderer.domElement);scene.add(new THREE.HemisphereLight(0xffe9c8,0x21170f,1.05));
   const ambient=new THREE.AmbientLight(0xffd9a0,.25);scene.add(ambient);
@@ -78,11 +78,11 @@ async function start3D(){
   const down=e=>{if(keys[e.code]){move[keys[e.code]]=1;e.preventDefault()}},up=e=>{if(keys[e.code])move[keys[e.code]]=0};document.addEventListener('keydown',down);document.addEventListener('keyup',up);
   stage.addEventListener('touchstart',e=>{if(e.target.closest('.museum3d-mobile'))return;lastTouch={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});
   stage.addEventListener('touchmove',e=>{if(!lastTouch||e.target.closest('.museum3d-mobile'))return;const t=e.touches[0],dx=t.clientX-lastTouch.x,dy=t.clientY-lastTouch.y;camera.rotation.order='YXZ';camera.rotation.y-=dx*.004;camera.rotation.x=clamp(camera.rotation.x-dy*.004,-1.25,1.25);lastTouch={x:t.clientX,y:t.clientY}},{passive:true});
-  stage.addEventListener('touchend',()=>{lastTouch=null});
+  stage.addEventListener('touchend',e=>{if(lastTouch){const t=e.changedTouches[0];const dx=t.clientX-lastTouch.x,dy=t.clientY-lastTouch.y;if(Math.abs(dx)+Math.abs(dy)<18){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit)showDetails(hit.object.userData.work)}}lastTouch=null});
   stage.addEventListener('dblclick',()=>{raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit)showDetails(hit.object.userData.work)});
   clock=new THREE.Clock();
   function animate(now){if(!active)return;raf=requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.05);prev=now;
-   direction.set(move.r-move.l,0,move.b-move.f);if(direction.lengthSq()>0){direction.normalize();const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).negate();const wish=forward.multiplyScalar(-direction.z).add(right.multiplyScalar(direction.x));camera.position.addScaledVector(wish,3.0*dt)}
+   direction.set(move.r-move.l,0,move.b-move.f);if(direction.lengthSq()>0){direction.normalize();const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));const wish=forward.multiplyScalar(-direction.z).add(right.multiplyScalar(direction.x));camera.position.addScaledVector(wish,3.0*dt)}
    camera.position.x=clamp(camera.position.x,-3.65,3.65);camera.position.z=clamp(camera.position.z,-15.8,12.5);camera.position.y=1.68;
    renderer.render(scene,camera);if(locked||('ontouchstart'in window))inspect();
   }
