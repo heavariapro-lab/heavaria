@@ -511,3 +511,113 @@
 
 /* Le navigateur doit respecter hidden même lorsque les vues du musée ont display:flex/grid. */
 .museum-experience [hidden]{display:none!important}
+
+/* HEAVARIA — vraie perspective architecturale du musée */
+.museum-hall{
+ perspective:1500px;
+ perspective-origin:50% 43%;
+ isolation:isolate;
+ background:
+  radial-gradient(ellipse at 50% 35%,#9a7950 0,#443323 23%,#20170f 58%,#080706 100%);
+}
+.museum-hall:before{
+ content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 5%,#f8dca044,transparent 45%),linear-gradient(90deg,#05040388,transparent 22%,transparent 78%,#05040388);
+}
+.museum-hall-ceiling{
+ left:0;right:0;top:-2%;height:43%;z-index:1;
+ clip-path:polygon(0 0,100% 0,70% 100%,30% 100%);
+ background:linear-gradient(180deg,#100d0a 0%,#302419 72%,#80613b 100%);
+ border:0;box-shadow:inset 0 -28px 45px #090705aa;
+}
+.museum-hall-wall{
+ position:absolute;z-index:1;top:0;bottom:0;width:50%;
+ background:
+  repeating-linear-gradient(90deg,transparent 0 23%,#c4a06b12 23.2%,transparent 23.6% 46%),
+  linear-gradient(90deg,#100c08,#55402a 48%,#261b11);
+ box-shadow:inset 0 0 90px #000b;
+}
+.museum-wall-left{
+ left:0;transform-origin:left center;
+ clip-path:polygon(0 0,100% 17%,100% 82%,0 100%);
+ border-right:2px solid #b18b5544;
+}
+.museum-wall-right{
+ right:0;transform-origin:right center;
+ clip-path:polygon(0 17%,100% 0,100% 100%,0 82%);
+ border-left:2px solid #b18b5544;
+}
+.museum-hall-back{
+ z-index:2;left:30%;right:30%;top:16%;bottom:22%;
+ background:
+  linear-gradient(90deg,#17110b,#6b5134 48%,#21170e),
+  repeating-linear-gradient(0deg,transparent 0 80px,#d8b77b0c 81px);
+ border:5px solid #6c5132;
+ box-shadow:0 0 0 2px #17100a,0 0 100px #000, inset 0 0 65px #100a05;
+}
+.museum-hall-floor{
+ z-index:2;left:-15%;right:-15%;bottom:-12%;height:49%;
+ transform:perspective(430px) rotateX(57deg);
+ transform-origin:center top;
+ background:
+  linear-gradient(90deg,transparent 49.7%,#d1b17a24 50%,transparent 50.3%),
+  repeating-linear-gradient(90deg,#20170f 0 9.8%,#8a6b432c 10%,#20170f 10.2%),
+  repeating-linear-gradient(0deg,#241a10 0 78px,#a9854c55 80px,#21170f 83px);
+ border-top:3px solid #b18b5544;
+ box-shadow:0 -18px 55px #0009;
+}
+.museum-hall-lights{
+ position:absolute;z-index:3;top:3%;left:18%;right:18%;height:34%;
+ display:flex;justify-content:space-around;pointer-events:none;
+}
+.museum-hall-lights i{
+ position:relative;width:2px;height:100%;
+ background:linear-gradient(#c9a46c,#e9d2a0aa,transparent);
+ box-shadow:0 0 28px 8px #f4d39a22;
+}
+.museum-hall-lights i:before{
+ content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
+ width:70px;height:14px;border-radius:50%;
+ background:#f7dca7;box-shadow:0 0 24px 12px #f7dca766,0 0 90px 35px #e6bd7a2c;
+}
+.museum-gallery-heading{z-index:5;text-shadow:0 2px 8px #000}
+.museum-artwork{
+ z-index:6;top:17%;left:50%;width:min(32vw,370px);height:55%;
+ transform:translateX(-50%) translateZ(55px);
+ filter:drop-shadow(0 30px 28px #000c);
+ transition:filter .5s,transform .7s;
+}
+.museum-artwork:hover{transform:translateX(-50%) translateZ(85px) scale(1.025);filter:drop-shadow(0 40px 38px #000e)}
+.museum-frame{
+ padding:16px;
+ background:linear-gradient(135deg,#f1d89d 0%,#8e6837 12%,#3e2a16 23%,#d2b276 36%,#624522 52%,#e0c58b 68%,#5a3d20 84%,#d9bd82 100%);
+ box-shadow:0 2px 0 #f4dfb1,0 0 0 5px #1c130b,0 0 0 8px #947044,0 35px 65px #000d,inset 0 0 0 2px #f8e7bd;
+}
+.museum-frame img{
+ border:8px solid #25180e;
+ box-shadow:inset 0 0 18px #000,0 0 0 1px #d8bd88;
+}
+.museum-plaque{
+ z-index:7;right:7%;top:33%;
+ background:linear-gradient(135deg,#f0e2c2,#bba77e);
+ border:5px ridge #8e7044;
+ box-shadow:0 20px 35px #0009, inset 0 0 20px #fff8;
+ transform:perspective(600px) rotateY(-7deg) rotateZ(1deg);
+}
+.museum-nav,.museum-hint{z-index:8}
+.museum-hall.museum-changing .museum-artwork{animation:museumRoomShift .65s ease}
+@keyframes museumRoomShift{0%{opacity:.45;transform:translateX(-50%) translateZ(-90px) scale(.94)}100%{opacity:1;transform:translateX(-50%) translateZ(55px) scale(1)}}
+@media(max-width:760px){
+ .museum-hall{perspective:900px}
+ .museum-hall-ceiling{height:32%;clip-path:polygon(0 0,100% 0,82% 100%,18% 100%)}
+ .museum-wall-left,.museum-wall-right{width:50%}
+ .museum-hall-back{left:22%;right:22%;top:15%;bottom:26%}
+ .museum-hall-floor{height:43%;bottom:-10%;transform:perspective(320px) rotateX(55deg)}
+ .museum-hall-lights{left:13%;right:13%;height:28%}
+ .museum-hall-lights i:before{width:42px;height:10px}
+ .museum-artwork{top:18%;width:52vw;height:43%;transform:translateX(-50%) translateZ(35px)}
+ .museum-artwork:hover{transform:translateX(-50%) translateZ(45px) scale(1.015)}
+ .museum-frame{padding:9px}
+ .museum-frame img{border-width:5px}
+ .museum-plaque{right:3%;top:auto;bottom:17%;width:155px}
+}
