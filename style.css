@@ -621,3 +621,20 @@
  .museum-frame img{border-width:5px}
  .museum-plaque{right:3%;top:auto;bottom:17%;width:155px}
 }
+
+/* HEAVARIA — musée 3D à la première personne */
+.museum-experience [hidden]{display:none!important}
+.museum-hall.museum-first-person{background:#100d0a!important;perspective:none!important}
+.museum-hall.museum-first-person>:not(.museum-3d-stage){display:none!important}
+.museum-3d-stage{position:absolute;inset:0;overflow:hidden;background:#17130f}
+.museum3d-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.museum3d-top{position:absolute;z-index:4;top:18px;left:25px;right:25px;display:flex;justify-content:space-between;color:#e3cfaa;font-size:10px;letter-spacing:.2em;text-shadow:0 2px 8px #000}
+.museum3d-center{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);padding:17px 24px;border:1px solid #c5a56b;background:#17120dcc;color:#f8efdf;letter-spacing:.1em;font-size:12px;cursor:pointer;text-align:center;box-shadow:0 12px 35px #0008}
+.museum3d-center.hidden{opacity:0;pointer-events:none}
+.museum3d-crosshair{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);font-size:17px;color:#e5d1a8;opacity:.7;pointer-events:none}
+.museum3d-bottom{position:absolute;z-index:4;bottom:18px;left:25px;right:25px;display:flex;align-items:center;justify-content:space-between;color:#d4c3a7;font-size:9px;letter-spacing:.14em;text-shadow:0 2px 8px #000}
+.museum3d-bottom button{border:1px solid #b8985a;background:#17120dcc;color:#f7efdf;border-radius:30px;padding:9px 16px;font-size:10px;cursor:pointer}
+.museum3d-card{position:absolute;z-index:6;right:28px;bottom:70px;width:230px;padding:17px;background:#d7c8a9;color:#2a2118;box-shadow:0 15px 40px #0009;display:grid;gap:9px}
+.museum3d-card[hidden]{display:none!important}.museum3d-card span{font-size:9px;letter-spacing:.18em}.museum3d-card strong{font:22px var(--serif)}.museum3d-card button{border:0;border-top:1px solid #8e7958;background:none;padding:9px 0 0;text-align:left;color:#30251a;cursor:pointer}
+.museum3d-mobile{display:none}
+@media(max-width:760px){.museum3d-top{top:12px;left:12px;right:12px;font-size:8px}.museum3d-bottom{left:10px;right:10px;bottom:10px;justify-content:center}.museum3d-bottom span{display:none}.museum3d-bottom button{font-size:9px}.museum3d-mobile{display:block;position:absolute;z-index:5;left:12px;bottom:60px;color:#e4d4b8;font-size:9px;text-align:center;text-shadow:0 2px 8px #000}.museum3d-pad{display:grid;justify-items:center;gap:3px;margin-bottom:7px}.museum3d-pad div{display:flex;gap:3px}.museum3d-pad button{width:37px;height:34px;border:1px solid #b8985a99;border-radius:7px;background:#17120dcc;color:#f7efdf;touch-action:none}.museum3d-card{right:10px;bottom:115px;width:175px;padding:12px}.museum3d-card strong{font-size:18px}.museum3d-center{width:85%;font-size:10px}}
