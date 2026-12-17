@@ -43,7 +43,7 @@ async function start3D(){
  setupMuseumAudio();
  setHint('Chargement du musée 3D…');
  try{
-  try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}catch(firstImportError){console.warn('CDN principal Three.js indisponible, essai du miroir',firstImportError);THREE=await import('https://esm.sh/three@0.160.0')}
+  try{THREE=await import('https://esm.sh/three@0.160.0')}
   // Contrôles souris natifs : aucun module de contrôle externe requis.
   if(!active)return;
   scene=new THREE.Scene();scene.background=new THREE.Color(0x17130f);scene.fog=new THREE.FogExp2(0x17130f,.027);
@@ -181,7 +181,7 @@ async function start3D(){
   // Mains humaines détaillées avec textures de peau intégrées (modèle CC0), attachées à la caméra.
   const handsRoot=new THREE.Group();camera.add(handsRoot);
   try{
-   const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+   const {GLTFLoader}=await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
    const handLoader=new GLTFLoader();
    handLoader.load('https://cdn.mint.gg/owned-artifacts/e85a4d40e2d244d1f8915167eeb9f93569a5c91fbf9bd5c60131b89d312a9ea6',gltf=>{
     if(!active)return;
@@ -195,8 +195,8 @@ async function start3D(){
   const npcCollisionBodies=[];
   const npcAgents=[];
   try{
-   const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
-   const {clone:cloneSkinned}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js');
+   const {GLTFLoader}=await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+   const {clone:cloneSkinned}=await import('https://esm.sh/three@0.160.0/examples/jsm/utils/SkeletonUtils.js');
    const npcLoader=new GLTFLoader();
    const npcSources=[
     {url:'https://www.innerscene.com/api/library/relaxed-walk-jordan-3d-person-animated-7ab9479d/download',x:-1.45,z:1.0,route:[[-1.45,1],[-1.45,-4],[-2.2,-7],[-2.2,-2]]},
