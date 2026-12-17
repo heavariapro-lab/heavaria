@@ -27,14 +27,25 @@ async function start3D(){
   if(!active)return;
   scene=new THREE.Scene();scene.background=new THREE.Color(0x17130f);scene.fog=new THREE.FogExp2(0x17130f,.027);
   camera=new THREE.PerspectiveCamera(73,innerWidth/innerHeight,.1,100);camera.position.set(0,1.68,14.2);scene.add(camera);
-  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
   controls={isLocked:false,lock(){renderer.domElement.requestPointerLock?.()},unlock(){if(document.pointerLockElement)document.exitPointerLock?.()}};document.addEventListener('pointerlockchange',()=>{locked=!!document.pointerLockElement;controls.isLocked=locked;if(locked){$('museum3dCenter').classList.add('hidden')}else if(active){$('museum3dCenter').classList.remove('hidden')}});document.addEventListener('mousemove',e=>{if(!controls.isLocked)return;camera.rotation.order='YXZ';camera.rotation.y-=e.movementX*.0022;camera.rotation.x=clamp(camera.rotation.x-e.movementY*.0022,-1.35,1.35)});scene.add(new THREE.HemisphereLight(0xffe9c8,0x21170f,1.05));
   const ambient=new THREE.AmbientLight(0xffd9a0,.25);scene.add(ambient);
   const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
   // Galerie classique HEAVARIA : boiseries, panneaux, pilastres, corniches, verrière et parquet.
 
-  const redWall=mat(0x642f36,.92),ivory=mat(0xd8d0c2,.82),ivoryLight=mat(0xe9e1d4,.75),trim=mat(0x55483b,.8),gold=mat(0xb28b4f,.42),ceilingMat=mat(0xe4ddd0,.86),darkWood=mat(0x38251a,.55),glass= new THREE.MeshPhysicalMaterial({color:0xd9e4e0,roughness:.12,metalness:.08,transparent:true,opacity:.38});
-  const floorMat=new THREE.MeshStandardMaterial({map:parquetTexture(),roughness:.42});
+  const redWall=mat(0x9b6670,.88),ivory=mat(0xffffff,.82),ivoryLight=mat(0xffffff,.72),trim=mat(0x55483b,.8),gold=mat(0xb28b4f,.38),ceilingMat=mat(0xffffff,.9),darkWood=mat(0x38251a,.5),glass=new THREE.MeshPhysicalMaterial({color:0xd9e4e0,roughness:.12,metalness:.08,transparent:true,opacity:.38});
+  const floorMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.48});
+  const pbrLoader=new THREE.TextureLoader();
+  const setPbr=(material,urls,repeatX=1,repeatY=1)=>{
+   const load=(url,apply,color=false)=>pbrLoader.load(url,tex=>{tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(repeatX,repeatY);tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(color)tex.colorSpace=THREE.SRGBColorSpace;apply(tex);material.needsUpdate=true},undefined,err=>console.warn('Texture PBR indisponible',url,err));
+   if(urls.color)load(urls.color,t=>material.map=t,true);
+   if(urls.normal)load(urls.normal,t=>{material.normalMap=t;material.normalScale.set(.7,.7)});
+   if(urls.rough)load(urls.rough,t=>material.roughnessMap=t);
+  };
+  // Textures photographiques PBR Poly Haven CC0.
+  const woodMaps={color:'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_floor/wood_floor_diff_4k.jpg',normal:'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_floor/wood_floor_nor_gl_4k.jpg',rough:'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_floor/wood_floor_rough_4k.jpg'};
+  const plasterMaps={color:'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_plaster_02/white_plaster_02_diff_4k.jpg',normal:'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_plaster_02/white_plaster_02_nor_gl_4k.jpg',rough:'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_plaster_02/white_plaster_02_rough_4k.jpg'};
+  setPbr(floorMat,woodMaps,6,18);setPbr(redWall,plasterMaps,5,2);setPbr(ivory,plasterMaps,4,2);setPbr(ivoryLight,plasterMaps,2,2);
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,32),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-.04,-1);floor.receiveShadow=true;scene.add(floor);
   const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(10,32),ceilingMat);ceiling.rotation.x=Math.PI/2;ceiling.position.set(0,5.25,-1);scene.add(ceiling);
   const makeBox=(w,h,d,material,x,y,z,cast=true)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m};
@@ -80,7 +91,7 @@ async function start3D(){
   }
   for(const x of [-2.3,0,2.3])makeBox(.1,.1,26,gold,x,5.1,-1,false);
   // Portail d'entrée : ouverture réelle, jambages, linteau, deux vantaux détaillés.
-  const museumDoorWoodMat=mat(0x4a2d19,.48),museumDoorInsetMat=mat(0x2d1b11,.58),museumBrassMat=mat(0xc29a52,.3);
+  const museumDoorWoodMat=mat(0x60432f,.48),museumDoorInsetMat=mat(0x2d1b11,.58),museumBrassMat=mat(0xc29a52,.3);setPbr(museumDoorWoodMat,woodMaps,1,2);
   const buildDoor=(z,doorsArray)=>{
     for(const side of [-1,1]){
       makeBox(.38,4.5,.62,ivoryLight,side*2.02,2.25,z);
@@ -131,7 +142,18 @@ async function start3D(){
    paintings.push({mesh:art,work:w});
   }
   for(let z=11;z>-16;z-=5){const fixture=new THREE.Mesh(new THREE.BoxGeometry(.9,.08,.28),gold);fixture.position.set(0,4.85,z);scene.add(fixture);const spot=new THREE.SpotLight(0xffd8a0,30,9,Math.PI/6,.7,1.2);spot.position.set(0,4.6,z);spot.target.position.set(0,0,z-1);scene.add(spot,spot.target)}
-  // Pas de mains ou de membres low-poly provisoires : ils seront remplacés par un modèle humain réaliste.
+  // Mains humaines détaillées avec textures de peau intégrées (modèle CC0), attachées à la caméra.
+  const handsRoot=new THREE.Group();camera.add(handsRoot);
+  try{
+   const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+   const handLoader=new GLTFLoader();
+   handLoader.load('https://cdn.mint.gg/owned-artifacts/e85a4d40e2d244d1f8915167eeb9f93569a5c91fbf9bd5c60131b89d312a9ea6',gltf=>{
+    if(!active)return;
+    const source=gltf.scene;const bounds=new THREE.Box3().setFromObject(source),centerPoint=bounds.getCenter(new THREE.Vector3());
+    const createHand=side=>{const hand=source.clone(true);hand.position.sub(centerPoint);hand.scale.setScalar(.115);hand.rotation.set(-.42,side<0?.12:-.12,side<0?-.22:.22);hand.position.add(new THREE.Vector3(side*.34,-.43,-.72));hand.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});handsRoot.add(hand)};
+    createHand(-1);createHand(1);handsRoot.userData.loaded=true;console.info('Mains humaines CC0 chargées');
+   },undefined,err=>console.warn('Modèle de mains indisponible',err));
+  }catch(handError){console.warn('Chargement du modèle de mains impossible',handError)}
   const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now();
   function inspect(){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit){const w=hit.object.userData.work;$('museum3dCardTitle').textContent=w.name||'Œuvre HEAVARIA';$('museum3dCard').hidden=false;$('museum3dCard').dataset.work=String(w.id||w.name);selected=w}else{$('museum3dCard').hidden=true;selected=null}}
   canvas.addEventListener('click',()=>{if(!controls.isLocked&&!('ontouchstart'in window)){controls.lock();$('museum3dCenter').classList.add('hidden')}else if(controls.isLocked){inspect();if(selected)showDetails(selected)}});
@@ -150,7 +172,7 @@ async function start3D(){
   function animate(now){if(!active)return;raf=requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.05);prev=now;
    direction.set(move.r-move.l,0,move.b-move.f);if(direction.lengthSq()>0){direction.normalize();const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));const wish=forward.multiplyScalar(-direction.z).add(right.multiplyScalar(direction.x));camera.position.addScaledVector(wish,3.0*dt)}
    camera.position.x=clamp(camera.position.x,-3.65,3.65);camera.position.z=clamp(camera.position.z,-15.8,14.35);if(!doorsOpened&&camera.position.z>9.15)camera.position.z=9.15;if(!exitOpened&&camera.position.z<-15.55)camera.position.z=-15.55;camera.position.y=1.68;if(camera.position.z<-14.7)openExit();
-   renderer.render(scene,camera);if(locked||('ontouchstart'in window))inspect();
+   if(handsRoot?.userData.loaded){handsRoot.position.y=Math.sin(now*.006)*.008;handsRoot.rotation.z=Math.sin(now*.0018)*.012;}renderer.render(scene,camera);if(locked||('ontouchstart'in window))inspect();
   }
   const resize=()=>{if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)};window.addEventListener('resize',resize);
   setHint('WASD / ZQSD pour avancer · Souris pour regarder autour · Clique sur une toile');
