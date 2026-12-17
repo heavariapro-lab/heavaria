@@ -31,56 +31,82 @@ async function start3D(){
   controls={isLocked:false,lock(){renderer.domElement.requestPointerLock?.()},unlock(){if(document.pointerLockElement)document.exitPointerLock?.()}};document.addEventListener('pointerlockchange',()=>{locked=!!document.pointerLockElement;controls.isLocked=locked;if(locked){$('museum3dCenter').classList.add('hidden')}else if(active){$('museum3dCenter').classList.remove('hidden')}});document.addEventListener('mousemove',e=>{if(!controls.isLocked)return;camera.rotation.order='YXZ';camera.rotation.y-=e.movementX*.0022;camera.rotation.x=clamp(camera.rotation.x-e.movementY*.0022,-1.35,1.35)});scene.add(new THREE.HemisphereLight(0xffe9c8,0x21170f,1.05));
   const ambient=new THREE.AmbientLight(0xffd9a0,.25);scene.add(ambient);
   const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
-  const floorMat=new THREE.MeshStandardMaterial({map:brickTexture(),roughness:.92});
+  // Galerie classique HEAVARIA : boiseries, panneaux, pilastres, corniches, verrière et parquet.
+  const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+  const redWall=mat(0x642f36,.92),ivory=mat(0xd8d0c2,.82),ivoryLight=mat(0xe9e1d4,.75),trim=mat(0x55483b,.8),gold=mat(0xb28b4f,.42),ceilingMat=mat(0xe4ddd0,.86),darkWood=mat(0x38251a,.55),glass= new THREE.MeshPhysicalMaterial({color:0xd9e4e0,roughness:.12,metalness:.08,transparent:true,opacity:.38});
+  const floorMat=new THREE.MeshStandardMaterial({map:parquetTexture(),roughness:.42});
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,32),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-.04,-1);floor.receiveShadow=true;scene.add(floor);
-  const wallMat=mat(0x75634e),trim=mat(0x35271a),gold=mat(0xb28b4f,.42),ceilingMat=mat(0x30271f); const plainWalls=[];
-  for(const x of [-5,5]){const wall=new THREE.Mesh(new THREE.BoxGeometry(.22,5.2,32),wallMat);wall.position.set(x,2.55,-1);wall.receiveShadow=true;scene.add(wall);plainWalls.push(wall);
-   for(let z=13;z>=-15;z-=4){const pil=new THREE.Mesh(new THREE.BoxGeometry(.32,4.9,.28),trim);pil.position.set(x+(x<0?.12:-.12),2.45,z);scene.add(pil);const cap=new THREE.Mesh(new THREE.BoxGeometry(.48,.16,.42),gold);cap.position.set(x+(x<0?.12:-.12),4.8,z);scene.add(cap)}
-   const rail=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,32),gold);rail.position.set(x+(x<0?.13:-.13),.45,-1);scene.add(rail);
-  }
-  // Architecture réelle importée : travées de musée en pierre avec arches et corniches (modèle CC0).
-  try {
-   const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
-   const archLoader=new GLTFLoader();
-   const archGltf=await archLoader.loadAsync('https://tevy.dev/models/museum-arch-bay-wall/v1/lod0.glb');
-   const archTemplate=archGltf.scene;
-   const box=new THREE.Box3().setFromObject(archTemplate), size=box.getSize(new THREE.Vector3());
-   const archScale=5.15/Math.max(size.y,0.001);
-   const archWidth=size.x*archScale;
-   plainWalls.forEach(w=>w.visible=false);
-   for(const side of [-1,1]){
-    for(let z=-15;z<=13;z+=archWidth){
-     const bay=archTemplate.clone(true);bay.scale.setScalar(archScale);
-     bay.rotation.y=side<0?Math.PI/2:-Math.PI/2;
-     bay.position.set(side*4.88,0,z);
-     bay.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-     scene.add(bay);
+  const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(10,32),ceilingMat);ceiling.rotation.x=Math.PI/2;ceiling.position.set(0,5.25,-1);scene.add(ceiling);
+  const makeBox=(w,h,d,material,x,y,z,cast=true)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m};
+  // Murs fermés, avec soubassements en pierre, panneaux bordeaux et lambris bas.
+  for(const side of [-1,1]){
+    const x=side*4.92;
+    makeBox(.34,5.25,32,ivory,x,2.58,-1);
+    makeBox(.08,2.72,31.8,redWall,side*4.73,3.8,-1,false);
+    makeBox(.12,1.08,31.8,ivory,x-side*.2,.56,-1);
+    makeBox(.2,.16,31.8,gold,side*4.62,1.16,-1);
+    makeBox(.18,.12,31.8,ivoryLight,side*4.62,1.28,-1);
+    makeBox(.28,.2,31.8,ivoryLight,x,5.08,-1);
+    makeBox(.32,.12,31.8,gold,x,4.91,-1);
+    // Série de cadres de boiseries en relief, sous la ligne de cimaises.
+    for(let z=13;z>=-15;z-=2.55){
+      makeBox(.055,2.35,.055,ivoryLight,side*4.60,2.95,z);
+      makeBox(.055,2.35,.055,ivoryLight,side*4.60,2.95,z-1.95);
+      makeBox(.055,.055,2.0,ivoryLight,side*4.60,4.12,z-.98);
+      makeBox(.055,.055,2.0,ivoryLight,side*4.60,1.78,z-.98);
+      makeBox(.07,.1,2.06,gold,side*4.57,1.67,z-.98);
     }
-   }
-   console.info('Architecture en pierre chargée',archWidth);
-  } catch(archError) { console.warn('Architecture détaillée indisponible, conservation du décor de secours',archError); }
-  const back=new THREE.Mesh(new THREE.BoxGeometry(10,5.2,.3),wallMat);back.position.set(0,2.55,-17);scene.add(back);
-  // Portail monumental et portes doubles en bois mouluré.
-  const museumDoorWoodMat=mat(0x4a2d19,.48); const museumDoorInsetMat=mat(0x2d1b11,.58); const museumBrassMat=mat(0xc29a52,.3);
-  // Porte de sortie monumentale, intégrée au mur du fond.
-  const exitFrame=new THREE.Mesh(new THREE.BoxGeometry(4.35,4.35,.55),trim);exitFrame.position.set(0,2.18,-16.72);scene.add(exitFrame);
-  const exitHeader=new THREE.Mesh(new THREE.BoxGeometry(3.95,.32,.62),gold);exitHeader.position.set(0,4.25,-16.7);scene.add(exitHeader);
-  const exitDoors=[];
-  for(const side of [-1,1]){const hinge=new THREE.Group();hinge.position.set(side*1.78,0,-16.48);scene.add(hinge);
-   const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.76,3.78,.22),museumDoorWoodMat);leaf.position.set(side*.88,1.9,0);leaf.castShadow=true;hinge.add(leaf);
-   for(const y of [.62,1.88,3.12]){const rim=new THREE.Mesh(new THREE.BoxGeometry(1.43,.94,.055),museumBrassMat);rim.position.set(side*.88,y,.145);hinge.add(rim);const panel=new THREE.Mesh(new THREE.BoxGeometry(1.29,.8,.065),museumDoorInsetMat);panel.position.set(side*.88,y,.19);hinge.add(panel);}
-   const knob=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),museumBrassMat);knob.position.set(-side*.16,1.9,.27);hinge.add(knob);exitDoors.push({hinge,side});}
+    // Pilastres cannelés et chapiteaux sculpturaux répétés.
+    for(let z=13;z>=-15;z-=5.1){
+      makeBox(.42,3.72,.42,ivoryLight,side*4.56,3.05,z);
+      for(let k=0;k<5;k++)makeBox(.035,3.42,.035,ivory,side*4.32,3.05,z-.15+k*.075,false);
+      makeBox(.62,.18,.62,gold,side*4.56,4.96,z);
+      makeBox(.56,.16,.56,ivoryLight,side*4.56,4.78,z);
+      makeBox(.62,.13,.62,ivoryLight,side*4.56,1.18,z);
+      const capital=new THREE.Mesh(new THREE.CylinderGeometry(.34,.27,.22,12),ivoryLight);capital.position.set(side*4.56,4.66,z);scene.add(capital);
+    }
+  }
+  // Mur de fond fermé.
+  makeBox(10,5.25,.36,ivory,0,2.58,-17);
+  makeBox(9.7,2.7,.08,redWall,0,3.8,-16.78,false);
+  makeBox(9.7,1.08,.1,ivory,0,.56,-16.78);
+  // Corniches en plusieurs ressauts tout autour de la salle.
+  for(const y of [4.72,4.82,4.93,5.04]){makeBox(9.9,.055,.16,gold,0,y,14.8,false);makeBox(9.9,.055,.16,gold,0,y,-16.8,false)}
+  // Verrière zénithale à carreaux vitrés et traverses métalliques.
+  makeBox(4.6,.12,26,trim,0,5.18,-1,false);
+  for(let z=11;z>=-14;z-=3.25){
+    makeBox(4.8,.09,.13,gold,0,5.12,z,false);
+    const pane=new THREE.Mesh(new THREE.PlaneGeometry(4.55,3.05),glass);pane.rotation.x=Math.PI/2;pane.position.set(0,5.105,z-1.58);scene.add(pane);
+  }
+  for(const x of [-2.3,0,2.3])makeBox(.1,.1,26,gold,x,5.1,-1,false);
+  // Portail d'entrée : ouverture réelle, jambages, linteau, deux vantaux détaillés.
+  const museumDoorWoodMat=mat(0x4a2d19,.48),museumDoorInsetMat=mat(0x2d1b11,.58),museumBrassMat=mat(0xc29a52,.3);
+  const buildDoor=(z,doorsArray)=>{
+    for(const side of [-1,1]){
+      makeBox(.38,4.5,.62,ivoryLight,side*2.02,2.25,z);
+      makeBox(.48,.2,.72,gold,side*2.02,4.48,z);
+      makeBox(.22,.18,.72,ivoryLight,side*2.02,4.29,z);
+      const hinge=new THREE.Group();hinge.position.set(side*.16,0,z);scene.add(hinge);
+      const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.82,3.9,.18),museumDoorWoodMat);leaf.position.set(side*.91,1.96,0);leaf.castShadow=true;hinge.add(leaf);
+      for(const y of [.68,1.94,3.18]){
+        const outer=new THREE.Mesh(new THREE.BoxGeometry(1.56,1.0,.07),museumBrassMat);outer.position.set(side*.91,y,.13);hinge.add(outer);
+        const inset=new THREE.Mesh(new THREE.BoxGeometry(1.42,.86,.08),museumDoorInsetMat);inset.position.set(side*.91,y,.18);hinge.add(inset);
+        const inner=new THREE.Mesh(new THREE.BoxGeometry(1.25,.7,.035),darkWood);inner.position.set(side*.91,y,.225);hinge.add(inner);
+      }
+      const knob=new THREE.Mesh(new THREE.SphereGeometry(.075,20,16),museumBrassMat);knob.position.set(-side*.16,1.95,.28);hinge.add(knob);
+      doorsArray.push({hinge,side});
+    }
+    makeBox(4.35,.34,.72,ivoryLight,0,4.52,z);
+    makeBox(4.05,.08,.76,gold,0,4.31,z);
+  };
+  const exitDoors=[];buildDoor(-16.42,exitDoors);
   let exitOpened=false;function openExit(){if(exitOpened)return;exitOpened=true;const start=performance.now();function swing(now){const p=Math.min(1,(now-start)/1600),ease=1-Math.pow(1-p,3);exitDoors.forEach(d=>d.hinge.rotation.y=d.side*(ease*1.12));if(p<1)requestAnimationFrame(swing);else{finale.hidden=false;finale.style.display='flex';}}requestAnimationFrame(swing)}
-  const portal=new THREE.Mesh(new THREE.BoxGeometry(4.5,4.35,.48),trim);portal.position.set(0,2.2,10.15);scene.add(portal);
-  const header=new THREE.Mesh(new THREE.BoxGeometry(4.05,.34,.58),gold);header.position.set(0,4.28,10.08);scene.add(header);
-  const doors=[];
-  for(const side of [-1,1]){const hinge=new THREE.Group();hinge.position.set(side*1.88,0,10.0);scene.add(hinge);
-   const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.86,3.85,.22),museumDoorWoodMat);leaf.position.set(side*.93,1.94,0);leaf.castShadow=true;hinge.add(leaf);
-   for(const y of [.65,1.92,3.18]){const rim=new THREE.Mesh(new THREE.BoxGeometry(1.53,.99,.06),museumBrassMat);rim.position.set(side*.93,y,.15);hinge.add(rim);const panel=new THREE.Mesh(new THREE.BoxGeometry(1.39,.84,.07),museumDoorInsetMat);panel.position.set(side*.93,y,.19);hinge.add(panel);}
-   const knob=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),museumBrassMat);knob.position.set(-side*.18,1.95,.28);hinge.add(knob);doors.push({hinge,side});}
-  let doorsOpened=false;function openDoors(){if(doorsOpened)return;doorsOpened=true;const start=performance.now();function swing(now){const p=Math.min(1,(now-start)/1300),ease=1-Math.pow(1-p,3);doors.forEach(d=>d.hinge.rotation.y=d.side*(-ease*1.18));if(p<1)requestAnimationFrame(swing)}requestAnimationFrame(swing)}
-  const ceiling=new THREE.Mesh(new THREE.CylinderGeometry(5.05,5.05,32,40,1,true,0,Math.PI),ceilingMat);ceiling.rotation.x=Math.PI/2;ceiling.position.set(0,3.8,-1);scene.add(ceiling);
-  const cornice=new THREE.Mesh(new THREE.BoxGeometry(9.9,.18,.18),gold);for(const z of [-16,14]){const c=cornice.clone();c.position.set(0,4.95,z);scene.add(c)}
+  const doors=[];buildDoor(10.0,doors);let doorsOpened=false;
+  function openDoors(){if(doorsOpened)return;doorsOpened=true;const start=performance.now();function swing(now){const p=Math.min(1,(now-start)/1300),ease=1-Math.pow(1-p,3);doors.forEach(d=>d.hinge.rotation.y=d.side*(-ease*1.18));if(p<1)requestAnimationFrame(swing)}requestAnimationFrame(swing)}
+  // Éclairage muséal chaud + lumière diffuse de verrière.
+  for(let z=11;z>-16;z-=5){
+    const spot=new THREE.SpotLight(0xffe4bd,52,10,Math.PI/5,.62,1.25);spot.position.set(0,4.95,z);spot.target.position.set(0,0,z-1);scene.add(spot,spot.target);spot.castShadow=true;
+  }
   const loader=new THREE.TextureLoader();const rayObjects=[];
   const count=Math.max(works.length,8);
   for(let i=0;i<count;i++){
@@ -117,7 +143,7 @@ async function start3D(){
   clock=new THREE.Clock();
   function animate(now){if(!active)return;raf=requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.05);prev=now;
    direction.set(move.r-move.l,0,move.b-move.f);if(direction.lengthSq()>0){direction.normalize();const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));const wish=forward.multiplyScalar(-direction.z).add(right.multiplyScalar(direction.x));camera.position.addScaledVector(wish,3.0*dt)}
-   camera.position.x=clamp(camera.position.x,-3.65,3.65);camera.position.z=clamp(camera.position.z,-16.3,14.35);camera.position.y=1.68;if(camera.position.z<-14.7)openExit();
+   camera.position.x=clamp(camera.position.x,-3.65,3.65);camera.position.z=clamp(camera.position.z,-15.8,14.35);if(!doorsOpened&&camera.position.z>9.15)camera.position.z=9.15;if(!exitOpened&&camera.position.z<-15.55)camera.position.z=-15.55;camera.position.y=1.68;if(camera.position.z<-14.7)openExit();
    renderer.render(scene,camera);if(locked||('ontouchstart'in window))inspect();
   }
   const resize=()=>{if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)};window.addEventListener('resize',resize);
@@ -126,10 +152,11 @@ async function start3D(){
   requestAnimationFrame(animate);
  }catch(err){console.error('Musée 3D:',err);setHint('Erreur de chargement : '+(err?.message||'moteur 3D indisponible'));$('museum3dCenter').textContent='Le musée 3D n’a pas pu démarrer : '+(err?.message||'erreur inconnue');}
 }
+function parquetTexture(){const c=document.createElement('canvas');c.width=1024;c.height=1024;const g=c.getContext('2d');g.fillStyle='#4b2e20';g.fillRect(0,0,1024,1024);const colors=['#8c6240','#a47750','#6f4932','#bb9064','#795137'];for(let y=0;y<1024;y+=128){for(let x=0;x<1024;x+=128){g.save();g.translate(x+64,y+64);g.rotate(Math.PI/4);g.fillStyle=colors[(Math.floor(x/128)+Math.floor(y/128))%colors.length];g.fillRect(-42,-42,84,84);g.strokeStyle='#d2b18a';g.lineWidth=3;g.strokeRect(-42,-42,84,84);g.strokeStyle='#493020';g.lineWidth=5;g.strokeRect(-49,-49,98,98);g.restore();}}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,5);t.anisotropy=8;return t}
 function brickTexture(){const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.fillStyle='#594432';x.fillRect(0,0,512,512);for(let y=0;y<512;y+=42){const offset=(Math.floor(y/42)%2)*54;for(let xx=-60;xx<570;xx+=108){x.fillStyle=['#80654a','#72583f','#8b7052','#685039'][Math.floor(Math.random()*4)];x.fillRect(xx+offset+2,y+2,104,38)}}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,5);return t}
-function open(){works=usable(window.HEAVARIA_WORKS||[]);intro.hidden=false;hall.hidden=true;finale.hidden=true;intro.classList.remove('opening');root.classList.add('open');root.setAttribute('aria-hidden','false');document.body.style.overflow='hidden'}
-function enter(){intro.classList.add('opening');setTimeout(()=>{if(!root.classList.contains('open'))return;intro.hidden=true;hall.hidden=false;start3D()},1500)}
-$('museumLaunch').addEventListener('click',open);$('museumEnter').addEventListener('click',enter);$('museumClose').addEventListener('click',close);$('museumExit')?.addEventListener('click',close);
+function open(){works=usable(window.HEAVARIA_WORKS||[]);intro.hidden=true;hall.hidden=false;finale.hidden=true;root.classList.add('open');root.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';start3D()}
+function enter(){openDoors();if(!('ontouchstart'in window))controls?.lock?.();}
+$('museumLaunch').addEventListener('click',open);$('museumEnter')?.addEventListener('click',enter);$('museumClose').addEventListener('click',close);$('museumExit')?.addEventListener('click',close);
 $('museumArtModalClose').addEventListener('click',()=>{modal.classList.remove('open');modal.setAttribute('aria-hidden','true')});
 root.addEventListener('touchstart',e=>{if(e.target.closest('.museum3d-stage'))return},{passive:true});
 document.addEventListener('keydown',e=>{if(!root.classList.contains('open'))return;if(e.key==='Escape'&&modal.classList.contains('open')){modal.classList.remove('open');modal.setAttribute('aria-hidden','true')}});
