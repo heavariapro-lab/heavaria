@@ -101,6 +101,12 @@ async function start3D(){
   };
   const exitDoors=[];buildDoor(-16.42,exitDoors);
   let exitOpened=false;function openExit(){if(exitOpened)return;exitOpened=true;const start=performance.now();function swing(now){const p=Math.min(1,(now-start)/1600),ease=1-Math.pow(1-p,3);exitDoors.forEach(d=>d.hinge.rotation.y=d.side*(ease*1.12));if(p<1)requestAnimationFrame(swing);else{finale.hidden=false;finale.style.display='flex';}}requestAnimationFrame(swing)}
+  // Fermeture complète de la façade d'entrée autour du portail : aucun passage latéral.
+  for(const side of [-1,1]){
+    makeBox(2.66,5.25,.36,ivory,side*3.66,2.58,10.0);
+    makeBox(2.55,2.7,.08,redWall,side*3.66,3.8,9.78,false);
+    makeBox(2.55,1.08,.1,ivory,side*3.66,.56,9.78);
+  }
   const doors=[];buildDoor(10.0,doors);let doorsOpened=false;
   function openDoors(){if(doorsOpened)return;doorsOpened=true;const start=performance.now();function swing(now){const p=Math.min(1,(now-start)/1300),ease=1-Math.pow(1-p,3);doors.forEach(d=>d.hinge.rotation.y=d.side*(-ease*1.18));if(p<1)requestAnimationFrame(swing)}requestAnimationFrame(swing)}
   // Éclairage muséal chaud + lumière diffuse de verrière.
