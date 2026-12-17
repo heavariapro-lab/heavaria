@@ -150,7 +150,7 @@ async function start3D(){
    handLoader.load('https://cdn.mint.gg/owned-artifacts/e85a4d40e2d244d1f8915167eeb9f93569a5c91fbf9bd5c60131b89d312a9ea6',gltf=>{
     if(!active)return;
     const source=gltf.scene;const bounds=new THREE.Box3().setFromObject(source),centerPoint=bounds.getCenter(new THREE.Vector3());
-    const createHand=side=>{const hand=source.clone(true);hand.position.sub(centerPoint);hand.scale.setScalar(.115);hand.rotation.set(-.42,side<0?.12:-.12,side<0?-.22:.22);hand.position.add(new THREE.Vector3(side*.34,-.43,-.72));hand.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});handsRoot.add(hand)};
+    const createHand=side=>{const hand=source.clone(true),s=.115,sx=side<0?-s:s;hand.scale.set(sx,s,s);hand.position.set(-centerPoint.x*sx,-centerPoint.y*s,-centerPoint.z*s);hand.rotation.set(-.42,side<0?.12:-.12,side<0?-.22:.22);hand.position.add(new THREE.Vector3(side*.34,-.43,-.72));hand.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});handsRoot.add(hand)};
     createHand(-1);createHand(1);handsRoot.userData.loaded=true;console.info('Mains humaines CC0 chargées');
    },undefined,err=>console.warn('Modèle de mains indisponible',err));
   }catch(handError){console.warn('Chargement du modèle de mains impossible',handError)}
