@@ -466,3 +466,26 @@
 .intro{background-image:linear-gradient(180deg,rgba(18,14,10,.30),rgba(18,14,10,.52)),url("https://commons.wikimedia.org/wiki/Special:FilePath/Decorative_ceiling,_Winter_Palace.jpg?width=1800");background-size:cover;background-position:center 42%;background-repeat:no-repeat}
 .intro:before{border-color:#e4c99042;box-shadow:0 0 0 24px #e4c99012,0 0 0 70px #e4c9900a,0 0 100px #0005}
 .intro-tagline{display:none}
+
+
+/* HEAVARIA — livre d’or raffiné et cartes d’œuvres en relief */
+.guestbook-entries{gap:18px}
+.guestbook-entry{
+ position:relative;padding:25px 27px 22px;background:linear-gradient(145deg,#fffdf8 0%,#f3ecdf 100%);
+ border:1px solid #d9d0c3;border-radius:3px;
+ box-shadow:0 12px 30px #201b1710, inset 0 1px 0 #fff;
+ transition:transform .35s ease,box-shadow .35s ease,border-color .35s ease;
+}
+.guestbook-entry:before{content:"“";position:absolute;right:18px;top:3px;font:italic 64px/.9 var(--serif);color:#b8985a35;pointer-events:none}
+.guestbook-entry blockquote{position:relative;margin:0 24px 17px 0;font:400 20px/1.55 var(--serif);letter-spacing:.005em}
+.guestbook-entry strong{display:inline-block;color:var(--ink);font-size:11px;letter-spacing:.13em}
+.guestbook-entry time{margin-top:7px;font-size:10px;letter-spacing:.06em}
+.guestbook-more{justify-self:start;border:1px solid #b8985a;background:transparent;color:var(--ink);border-radius:30px;padding:11px 19px;font:500 12px var(--sans);letter-spacing:.04em;cursor:pointer;transition:background .25s ease,color .25s ease,transform .25s ease}
+.guestbook-more:hover{background:var(--ink);color:var(--paper);transform:translateY(-2px)}
+.community-admin-row{background:#fbf8f1;border:1px solid var(--paper2);padding:17px 19px;margin:12px 0;border-radius:3px}
+.community-admin-row p{line-height:1.6}
+.art-image{transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.2,1),box-shadow .55s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.art-card:hover .art-image,.art-card:focus-visible .art-image{transform:perspective(1100px) rotateX(2.5deg) rotateY(-2.5deg) translateY(-5px);box-shadow:0 32px 58px #201b1730,0 8px 18px #201b1715}
+.art-card:hover img,.art-card:focus-visible img{transform:scale(1.065) translateZ(8px)}
+@media(hover:none),(pointer:coarse){.art-image{will-change:auto}.art-card:hover .art-image{transform:none;box-shadow:0 20px 45px #201b171c}}
+@media(prefers-reduced-motion:reduce){.guestbook-entry,.guestbook-more,.art-image,.art-card img{transition:none!important}.art-card:hover .art-image,.art-card:focus-visible .art-image{transform:none}}
