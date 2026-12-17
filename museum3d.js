@@ -22,7 +22,7 @@ async function start3D(){
  const {stage,canvas}=buildHUD();
  setHint('Chargement du musée 3D…');
  try{
-  THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+  try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}catch(firstImportError){console.warn('CDN principal Three.js indisponible, essai du miroir',firstImportError);THREE=await import('https://esm.sh/three@0.160.0')}
   // Contrôles souris natifs : aucun module de contrôle externe requis.
   if(!active)return;
   scene=new THREE.Scene();scene.background=new THREE.Color(0x17130f);scene.fog=new THREE.FogExp2(0x17130f,.027);
@@ -99,7 +99,7 @@ async function start3D(){
   setHint('WASD / ZQSD pour avancer · Souris pour regarder autour · Clique sur une toile');
   $('museum3dCenter').textContent='Cliquez pour prendre votre place dans le musée';
   requestAnimationFrame(animate);
- }catch(err){console.error('Musée 3D:',err);setHint('Le moteur 3D n’a pas pu se charger. Vérifiez la connexion puis rechargez la page.');$('museum3dCenter').textContent='Impossible de charger le musée 3D';}
+ }catch(err){console.error('Musée 3D:',err);setHint('Erreur de chargement : '+(err?.message||'moteur 3D indisponible'));$('museum3dCenter').textContent='Le musée 3D n’a pas pu démarrer : '+(err?.message||'erreur inconnue');}
 }
 function brickTexture(){const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.fillStyle='#594432';x.fillRect(0,0,512,512);for(let y=0;y<512;y+=42){const offset=(Math.floor(y/42)%2)*54;for(let xx=-60;xx<570;xx+=108){x.fillStyle=['#80654a','#72583f','#8b7052','#685039'][Math.floor(Math.random()*4)];x.fillRect(xx+offset+2,y+2,104,38)}}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,5);return t}
 function open(){works=usable(window.HEAVARIA_WORKS||[]);intro.hidden=false;hall.hidden=true;finale.hidden=true;intro.classList.remove('opening');root.classList.add('open');root.setAttribute('aria-hidden','false');document.body.style.overflow='hidden'}
