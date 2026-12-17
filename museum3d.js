@@ -27,7 +27,7 @@ async function start3D(){
   if(!active)return;
   scene=new THREE.Scene();scene.background=new THREE.Color(0x17130f);scene.fog=new THREE.FogExp2(0x17130f,.027);
   camera=new THREE.PerspectiveCamera(73,innerWidth/innerHeight,.1,100);camera.position.set(0,1.68,14.2);scene.add(camera);
-  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
   controls={isLocked:false,lock(){renderer.domElement.requestPointerLock?.()},unlock(){if(document.pointerLockElement)document.exitPointerLock?.()}};document.addEventListener('pointerlockchange',()=>{locked=!!document.pointerLockElement;controls.isLocked=locked;if(locked){$('museum3dCenter').classList.add('hidden')}else if(active){$('museum3dCenter').classList.remove('hidden')}});document.addEventListener('mousemove',e=>{if(!controls.isLocked)return;camera.rotation.order='YXZ';camera.rotation.y-=e.movementX*.0022;camera.rotation.x=clamp(camera.rotation.x-e.movementY*.0022,-1.35,1.35)});scene.add(new THREE.HemisphereLight(0xffe9c8,0x21170f,1.05));
   const ambient=new THREE.AmbientLight(0xffd9a0,.25);scene.add(ambient);
   const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
@@ -97,14 +97,14 @@ async function start3D(){
       makeBox(.38,4.5,.62,ivoryLight,side*2.02,2.25,z);
       makeBox(.48,.2,.72,gold,side*2.02,4.48,z);
       makeBox(.22,.18,.72,ivoryLight,side*2.02,4.29,z);
-      const hinge=new THREE.Group();hinge.position.set(side*.16,0,z);scene.add(hinge);
-      const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.82,3.9,.18),museumDoorWoodMat);leaf.position.set(side*.91,1.96,0);leaf.castShadow=true;hinge.add(leaf);
+      const hinge=new THREE.Group();hinge.position.set(side*2.02,0,z);scene.add(hinge);
+      const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.82,3.9,.18),museumDoorWoodMat);leaf.position.set(-side*.91,1.96,0);leaf.castShadow=true;hinge.add(leaf);
       for(const y of [.68,1.94,3.18]){
-        const outer=new THREE.Mesh(new THREE.BoxGeometry(1.56,1.0,.07),museumBrassMat);outer.position.set(side*.91,y,.13);hinge.add(outer);
-        const inset=new THREE.Mesh(new THREE.BoxGeometry(1.42,.86,.08),museumDoorInsetMat);inset.position.set(side*.91,y,.18);hinge.add(inset);
-        const inner=new THREE.Mesh(new THREE.BoxGeometry(1.25,.7,.035),darkWood);inner.position.set(side*.91,y,.225);hinge.add(inner);
+        const outer=new THREE.Mesh(new THREE.BoxGeometry(1.56,1.0,.07),museumBrassMat);outer.position.set(-side*.91,y,.13);hinge.add(outer);
+        const inset=new THREE.Mesh(new THREE.BoxGeometry(1.42,.86,.08),museumDoorInsetMat);inset.position.set(-side*.91,y,.18);hinge.add(inset);
+        const inner=new THREE.Mesh(new THREE.BoxGeometry(1.25,.7,.035),darkWood);inner.position.set(-side*.91,y,.225);hinge.add(inner);
       }
-      const knob=new THREE.Mesh(new THREE.SphereGeometry(.075,20,16),museumBrassMat);knob.position.set(-side*.16,1.95,.28);hinge.add(knob);
+      const knob=new THREE.Mesh(new THREE.SphereGeometry(.075,20,16),museumBrassMat);knob.position.set(side*.16,1.95,.28);hinge.add(knob);
       doorsArray.push({hinge,side});
     }
     makeBox(4.35,.34,.72,ivoryLight,0,4.52,z);
@@ -122,24 +122,39 @@ async function start3D(){
   function openDoors(){if(doorsOpened)return;doorsOpened=true;const start=performance.now();function swing(now){const p=Math.min(1,(now-start)/1300),ease=1-Math.pow(1-p,3);doors.forEach(d=>d.hinge.rotation.y=d.side*(-ease*1.18));if(p<1)requestAnimationFrame(swing)}requestAnimationFrame(swing)}
   // Éclairage muséal chaud + lumière diffuse de verrière.
   for(let z=11;z>-16;z-=5){
-    const spot=new THREE.SpotLight(0xffe4bd,52,10,Math.PI/5,.62,1.25);spot.position.set(0,4.95,z);spot.target.position.set(0,0,z-1);scene.add(spot,spot.target);spot.castShadow=true;
+    const spot=new THREE.SpotLight(0xffe4bd,52,10,Math.PI/5,.62,1.25);spot.position.set(0,4.95,z);spot.target.position.set(0,0,z-1);scene.add(spot,spot.target);spot.castShadow=false;
   }
   const loader=new THREE.TextureLoader();const rayObjects=[];
-  const count=Math.max(works.length,8);
+  const count=works.length;
+  const makePlaqueTexture=(work)=>{
+   const cv=document.createElement('canvas');cv.width=512;cv.height=256;const g=cv.getContext('2d');
+   g.fillStyle='#eee6d8';g.fillRect(0,0,512,256);g.strokeStyle='#b38c54';g.lineWidth=7;g.strokeRect(9,9,494,238);
+   g.fillStyle='#3d2c24';g.textAlign='center';g.font='600 25px Georgia';g.fillText('HEAVARIA',256,53);
+   g.font='20px Georgia';const title=String(work.name||'Œuvre').slice(0,34);g.fillText(title,256,105);
+   g.font='17px Arial';g.fillStyle='#715d4b';g.fillText('TOUCHER POUR LES INFORMATIONS',256,174);
+   return new THREE.CanvasTexture(cv);
+  };
   for(let i=0;i<count;i++){
-   const w=works[i%Math.max(1,works.length)];if(!w)break;
-   const side=i%2===0?-1:1,depth=10-i*3.2;
-   const group=new THREE.Group();group.position.set(side*4.82,2.45,depth);group.rotation.y=side<0?Math.PI/2:-Math.PI/2;scene.add(group);
-   const fw=1.85,fh=2.35;
-   const backing=new THREE.Mesh(new THREE.BoxGeometry(fw+.25,fh+.25,.16),trim);backing.position.z=-.01;backing.castShadow=true;group.add(backing);
+   const w=works[i];if(!w)continue;
+   const side=i%2===0?-1:1,depth=7.0-Math.floor(i/2)*4.15;
+   const group=new THREE.Group();group.position.set(side*4.58,2.52,depth);group.rotation.y=side<0?Math.PI/2:-Math.PI/2;scene.add(group);
+   const fw=1.62,fh=2.12;
+   const backing=new THREE.Mesh(new THREE.BoxGeometry(fw+.24,fh+.24,.16),darkWood);backing.position.z=-.01;backing.castShadow=true;group.add(backing);
    const edge=new THREE.Mesh(new THREE.BoxGeometry(fw+.16,fh+.16,.12),gold);edge.position.z=.09;group.add(edge);
-   const inner=new THREE.Mesh(new THREE.BoxGeometry(fw+.03,fh+.03,.07),mat(0x17120d));inner.position.z=.16;group.add(inner);
+   const inner=new THREE.Mesh(new THREE.BoxGeometry(fw+.035,fh+.035,.07),museumDoorInsetMat);inner.position.z=.16;group.add(inner);
    const tex=await new Promise(resolve=>loader.load(w.image,t=>resolve(t),undefined,()=>resolve(null)));
-   const canvasMat=new THREE.MeshStandardMaterial({color:0xffffff,map:tex||null,roughness:.82,side:THREE.DoubleSide});
-   const art=new THREE.Mesh(new THREE.PlaneGeometry(fw,fh),canvasMat);art.position.z=.205;art.userData.work=w;group.add(art);rayObjects.push(art);art.castShadow=true;
-   const plaque=new THREE.Mesh(new THREE.BoxGeometry(1.35,.32,.045),mat(0xd7c8a9));plaque.position.set(0,-1.48,.13);group.add(plaque);
-   const light=new THREE.SpotLight(0xffd99a,42,8,Math.PI/5,.65,1.4);light.position.set(side*4.15,4.45,depth+.2);light.target.position.set(side*4.75,2.5,depth);scene.add(light,light.target);light.castShadow=false;
-   paintings.push({mesh:art,work:w});
+   if(!active)return;
+   const canvasMat=new THREE.MeshStandardMaterial({color:0xffffff,map:tex||null,roughness:.9,side:THREE.DoubleSide});
+   const art=new THREE.Mesh(new THREE.PlaneGeometry(fw,fh),canvasMat);art.position.z=.205;art.userData.work=w;group.add(art);
+   const plaqueMat=new THREE.MeshStandardMaterial({map:makePlaqueTexture(w),roughness:.7});
+   const plaque=new THREE.Mesh(new THREE.BoxGeometry(.92,.48,.07),plaqueMat);
+   plaque.position.set(side<0?fw/2+.58:-(fw/2+.58),-.82,.20);
+   plaque.userData.work=w;plaque.userData.infoPlate=true;group.add(plaque);rayObjects.push(plaque);
+   const plaqueFrame=new THREE.Mesh(new THREE.BoxGeometry(.98,.54,.045),gold);
+   plaqueFrame.position.copy(plaque.position);plaqueFrame.position.z=.16;group.add(plaqueFrame);
+   const light=new THREE.SpotLight(0xffd99a,25,7,Math.PI/6,.7,1.4);
+   light.position.set(side*4.05,4.55,depth+.2);light.target.position.set(side*4.55,2.55,depth);scene.add(light,light.target);
+   paintings.push({mesh:art,work:w,plaque});
   }
   for(let z=11;z>-16;z-=5){const fixture=new THREE.Mesh(new THREE.BoxGeometry(.9,.08,.28),gold);fixture.position.set(0,4.85,z);scene.add(fixture);const spot=new THREE.SpotLight(0xffd8a0,30,9,Math.PI/6,.7,1.2);spot.position.set(0,4.6,z);spot.target.position.set(0,0,z-1);scene.add(spot,spot.target)}
   // Mains humaines détaillées avec textures de peau intégrées (modèle CC0), attachées à la caméra.
@@ -166,11 +181,11 @@ async function start3D(){
   const down=e=>{if(keys[e.code]){move[keys[e.code]]=1;e.preventDefault()}},up=e=>{if(keys[e.code])move[keys[e.code]]=0};document.addEventListener('keydown',down);document.addEventListener('keyup',up);
   stage.addEventListener('touchstart',e=>{if(e.target.closest('.museum3d-mobile'))return;lastTouch={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});
   stage.addEventListener('touchmove',e=>{if(!lastTouch||e.target.closest('.museum3d-mobile'))return;const t=e.touches[0],dx=t.clientX-lastTouch.x,dy=t.clientY-lastTouch.y;camera.rotation.order='YXZ';camera.rotation.y-=dx*.004;camera.rotation.x=clamp(camera.rotation.x-dy*.004,-1.25,1.25);lastTouch={x:t.clientX,y:t.clientY}},{passive:true});
-  stage.addEventListener('touchend',e=>{if(lastTouch){const t=e.changedTouches[0];const dx=t.clientX-lastTouch.x,dy=t.clientY-lastTouch.y;if(Math.abs(dx)+Math.abs(dy)<18){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit)showDetails(hit.object.userData.work)}}lastTouch=null});
-  stage.addEventListener('dblclick',()=>{raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit)showDetails(hit.object.userData.work)});
+  stage.addEventListener('touchend',e=>{if(lastTouch){const t=e.changedTouches[0];const dx=t.clientX-lastTouch.x,dy=t.clientY-lastTouch.y;if(Math.abs(dx)+Math.abs(dy)<18){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit?.object.userData.infoPlate)showDetails(hit.object.userData.work)}}lastTouch=null});
+  stage.addEventListener('dblclick',()=>{raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit?.object.userData.infoPlate)showDetails(hit.object.userData.work)});
   clock=new THREE.Clock();
   function animate(now){if(!active)return;raf=requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.05);prev=now;
-   direction.set(move.r-move.l,0,move.b-move.f);if(direction.lengthSq()>0){direction.normalize();const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));const wish=forward.multiplyScalar(-direction.z).add(right.multiplyScalar(direction.x));camera.position.addScaledVector(wish,3.0*dt)}
+   direction.set(move.r-move.l,0,move.b-move.f);const moving=direction.lengthSq()>0;if(moving){direction.normalize();const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));const wish=forward.multiplyScalar(-direction.z).add(right.multiplyScalar(direction.x));velocity.lerp(wish.multiplyScalar(2.75),1-Math.exp(-12*dt));}else velocity.multiplyScalar(Math.exp(-14*dt));camera.position.addScaledVector(velocity,dt);
    camera.position.x=clamp(camera.position.x,-3.65,3.65);camera.position.z=clamp(camera.position.z,-15.8,14.35);if(!doorsOpened&&camera.position.z>9.15)camera.position.z=9.15;if(!exitOpened&&camera.position.z<-15.55)camera.position.z=-15.55;camera.position.y=1.68;if(camera.position.z<-14.7)openExit();
    if(handsRoot?.userData.loaded){handsRoot.position.y=Math.sin(now*.006)*.008;handsRoot.rotation.z=Math.sin(now*.0018)*.012;}renderer.render(scene,camera);if(locked||('ontouchstart'in window))inspect();
   }
