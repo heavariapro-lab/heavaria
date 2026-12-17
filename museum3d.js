@@ -199,7 +199,8 @@ async function start3D(){
    const npcLoader=new GLTFLoader();
    const npcSources=[
     {url:'https://www.innerscene.com/api/library/relaxed-walk-jordan-3d-person-animated-7ab9479d/download',x:-1.45,z:1.0,route:[[-1.45,1],[-1.45,-4],[-2.2,-7],[-2.2,-2]]},
-    {url:'https://www.innerscene.com/api/library/relaxed-walk-harper-3d-person-animated-b504cbac/download',x:1.55,z:-5.5,route:[[1.55,-5.5],[1.55,-10],[2.25,-12],[2.25,-7]]}
+    {url:'https://www.innerscene.com/api/library/relaxed-walk-harper-3d-person-animated-b504cbac/download',x:1.55,z:-5.5,route:[[1.55,-5.5],[1.55,-10],[2.25,-12],[2.25,-7]]},
+    {url:'https://www.innerscene.com/api/library/relaxed-walk-sam-3d-person-animated-732f1206/download',x:-2.35,z:-11.5,route:[[-2.35,-11.5],[-2.35,-7],[-1.8,-4],[-1.8,-9]]}
    ];
    for(let ni=0;ni<npcSources.length;ni++){
     const cfg=npcSources[ni];
@@ -266,7 +267,10 @@ async function start3D(){
     if(pd<1.05&&pd>.001){vx+=px/pd*1.8;vz+=pz/pd*1.8}
     const vl=Math.hypot(vx,vz)||1;vx/=vl;vz/=vl;
     const nx=agent.model.position.x+vx*agent.speed*dt,nz=agent.model.position.z+vz*agent.speed*dt;
-    const blocked=nx< -4.05||nx>4.05||nz< -15.6||nz>14.2||npcAgents.some(o=>o!==agent&&Math.hypot(nx-o.model.position.x,nz-o.model.position.z)<.72)||Math.hypot(nx-camera.position.x,nz-camera.position.z)<.76;
+    const nearSideWall=Math.abs(nx)>3.72;
+    const atEntranceWall=!doorsOpened&&nz>9.05&&Math.abs(nx)<2.05;
+    const atExitWall=!exitOpened&&nz< -15.15&&Math.abs(nx)<2.05;
+    const blocked=nearSideWall||nz< -15.6||nz>14.2||atEntranceWall||atExitWall||npcAgents.some(o=>o!==agent&&Math.hypot(nx-o.model.position.x,nz-o.model.position.z)<.72)||Math.hypot(nx-camera.position.x,nz-camera.position.z)<.76;
     if(!blocked){agent.model.position.x=nx;agent.model.position.z=nz;agent.body.x=nx;agent.body.z=nz;agent.model.rotation.y=Math.atan2(vx,vz)}
     else{agent.pause=.45;agent.target=(agent.target+1)%agent.route.length}
    }
