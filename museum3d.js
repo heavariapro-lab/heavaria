@@ -23,12 +23,12 @@ async function start3D(){
  setHint('Chargement du musée 3D…');
  try{
   THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
-  const {PointerLockControls}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/PointerLockControls.js');
+  // Contrôles souris natifs : aucun module de contrôle externe requis.
   if(!active)return;
   scene=new THREE.Scene();scene.background=new THREE.Color(0x17130f);scene.fog=new THREE.FogExp2(0x17130f,.027);
-  camera=new THREE.PerspectiveCamera(73,innerWidth/innerHeight,.1,100);camera.position.set(0,1.68,11.2);scene.add(camera);
+  camera=new THREE.PerspectiveCamera(73,innerWidth/innerHeight,.1,100);camera.position.set(0,1.68,14.2);scene.add(camera);
   renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
-  controls=new PointerLockControls(camera,renderer.domElement);scene.add(new THREE.HemisphereLight(0xffe9c8,0x21170f,1.05));
+  controls={isLocked:false,lock(){renderer.domElement.requestPointerLock?.()},unlock(){if(document.pointerLockElement)document.exitPointerLock?.()}};document.addEventListener('pointerlockchange',()=>{locked=!!document.pointerLockElement;controls.isLocked=locked;if(locked){$('museum3dCenter').classList.add('hidden')}else if(active){$('museum3dCenter').classList.remove('hidden')}});document.addEventListener('mousemove',e=>{if(!controls.isLocked)return;camera.rotation.order='YXZ';camera.rotation.y-=e.movementX*.0022;camera.rotation.x=clamp(camera.rotation.x-e.movementY*.0022,-1.35,1.35)});scene.add(new THREE.HemisphereLight(0xffe9c8,0x21170f,1.05));
   const ambient=new THREE.AmbientLight(0xffd9a0,.25);scene.add(ambient);
   const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
   const floorMat=new THREE.MeshStandardMaterial({map:brickTexture(),roughness:.92});
@@ -39,6 +39,16 @@ async function start3D(){
    const rail=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,32),gold);rail.position.set(x+(x<0?.13:-.13),.45,-1);scene.add(rail);
   }
   const back=new THREE.Mesh(new THREE.BoxGeometry(10,5.2,.3),wallMat);back.position.set(0,2.55,-17);scene.add(back);
+  // Portail monumental et portes doubles en bois mouluré.
+  const doorWood=mat(0x4a2d19,.48),doorInset=mat(0x2d1b11,.58),brass=mat(0xc29a52,.3);
+  const portal=new THREE.Mesh(new THREE.BoxGeometry(4.5,4.35,.48),trim);portal.position.set(0,2.2,10.15);scene.add(portal);
+  const header=new THREE.Mesh(new THREE.BoxGeometry(4.05,.34,.58),gold);header.position.set(0,4.28,10.08);scene.add(header);
+  const doors=[];
+  for(const side of [-1,1]){const hinge=new THREE.Group();hinge.position.set(side*1.88,0,10.0);scene.add(hinge);
+   const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.86,3.85,.22),doorWood);leaf.position.set(side*.93,1.94,0);leaf.castShadow=true;hinge.add(leaf);
+   for(const y of [.65,1.92,3.18]){const rim=new THREE.Mesh(new THREE.BoxGeometry(1.53,.99,.06),brass);rim.position.set(side*.93,y,.15);hinge.add(rim);const panel=new THREE.Mesh(new THREE.BoxGeometry(1.39,.84,.07),doorInset);panel.position.set(side*.93,y,.19);hinge.add(panel);}
+   const knob=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),brass);knob.position.set(-side*.18,1.95,.28);hinge.add(knob);doors.push({hinge,side});}
+  let doorsOpened=false;function openDoors(){if(doorsOpened)return;doorsOpened=true;const start=performance.now();function swing(now){const p=Math.min(1,(now-start)/1300),ease=1-Math.pow(1-p,3);doors.forEach(d=>d.hinge.rotation.y=d.side*(-ease*1.18));if(p<1)requestAnimationFrame(swing)}requestAnimationFrame(swing)}
   const ceiling=new THREE.Mesh(new THREE.CylinderGeometry(5.05,5.05,32,40,1,true,0,Math.PI),ceilingMat);ceiling.rotation.x=Math.PI/2;ceiling.position.set(0,3.8,-1);scene.add(ceiling);
   const cornice=new THREE.Mesh(new THREE.BoxGeometry(9.9,.18,.18),gold);for(const z of [-16,14]){const c=cornice.clone();c.position.set(0,4.95,z);scene.add(c)}
   const loader=new THREE.TextureLoader();const rayObjects=[];
@@ -68,9 +78,8 @@ async function start3D(){
   const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now();
   function inspect(){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit){const w=hit.object.userData.work;$('museum3dCardTitle').textContent=w.name||'Œuvre HEAVARIA';$('museum3dCard').hidden=false;$('museum3dCard').dataset.work=String(w.id||w.name);selected=w}else{$('museum3dCard').hidden=true;selected=null}}
   canvas.addEventListener('click',()=>{if(!controls.isLocked&&!('ontouchstart'in window)){controls.lock();$('museum3dCenter').classList.add('hidden')}else if(controls.isLocked){inspect();if(selected)showDetails(selected)}});
-  controls.addEventListener('lock',()=>{locked=true;$('museum3dCenter').classList.add('hidden');setHint('Cliquez sur un tableau pour le regarder de près · Échap pour libérer la souris')});
-  controls.addEventListener('unlock',()=>{locked=false;if(active)$('museum3dCenter').classList.remove('hidden')});
-  $('museum3dCenter').addEventListener('click',()=>{if(!('ontouchstart'in window))controls.lock();else $('museum3dCenter').classList.add('hidden')});
+  // Le verrouillage du pointeur est géré nativement par le navigateur.
+  $('museum3dCenter').addEventListener('click',()=>{openDoors();if(!('ontouchstart'in window))controls.lock();else $('museum3dCenter').classList.add('hidden')});
   $('museum3dExit').addEventListener('click',close);
   $('museum3dCardOpen').addEventListener('click',()=>showDetails(selected));
   document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;const on=e=>{e.preventDefault();move[k]=1},off=e=>{e.preventDefault();move[k]=0};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)});
@@ -83,7 +92,7 @@ async function start3D(){
   clock=new THREE.Clock();
   function animate(now){if(!active)return;raf=requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.05);prev=now;
    direction.set(move.r-move.l,0,move.b-move.f);if(direction.lengthSq()>0){direction.normalize();const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));const wish=forward.multiplyScalar(-direction.z).add(right.multiplyScalar(direction.x));camera.position.addScaledVector(wish,3.0*dt)}
-   camera.position.x=clamp(camera.position.x,-3.65,3.65);camera.position.z=clamp(camera.position.z,-15.8,12.5);camera.position.y=1.68;
+   camera.position.x=clamp(camera.position.x,-3.65,3.65);camera.position.z=clamp(camera.position.z,-15.8,14.35);camera.position.y=1.68;
    renderer.render(scene,camera);if(locked||('ontouchstart'in window))inspect();
   }
   const resize=()=>{if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)};window.addEventListener('resize',resize);
