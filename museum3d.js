@@ -33,11 +33,32 @@ async function start3D(){
   const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
   const floorMat=new THREE.MeshStandardMaterial({map:brickTexture(),roughness:.92});
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,32),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-.04,-1);floor.receiveShadow=true;scene.add(floor);
-  const wallMat=mat(0x75634e),trim=mat(0x35271a),gold=mat(0xb28b4f,.42),ceilingMat=mat(0x30271f);
-  for(const x of [-5,5]){const wall=new THREE.Mesh(new THREE.BoxGeometry(.22,5.2,32),wallMat);wall.position.set(x,2.55,-1);wall.receiveShadow=true;scene.add(wall);
+  const wallMat=mat(0x75634e),trim=mat(0x35271a),gold=mat(0xb28b4f,.42),ceilingMat=mat(0x30271f); const plainWalls=[];
+  for(const x of [-5,5]){const wall=new THREE.Mesh(new THREE.BoxGeometry(.22,5.2,32),wallMat);wall.position.set(x,2.55,-1);wall.receiveShadow=true;scene.add(wall);plainWalls.push(wall);
    for(let z=13;z>=-15;z-=4){const pil=new THREE.Mesh(new THREE.BoxGeometry(.32,4.9,.28),trim);pil.position.set(x+(x<0?.12:-.12),2.45,z);scene.add(pil);const cap=new THREE.Mesh(new THREE.BoxGeometry(.48,.16,.42),gold);cap.position.set(x+(x<0?.12:-.12),4.8,z);scene.add(cap)}
    const rail=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,32),gold);rail.position.set(x+(x<0?.13:-.13),.45,-1);scene.add(rail);
   }
+  // Architecture réelle importée : travées de musée en pierre avec arches et corniches (modèle CC0).
+  try {
+   const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+   const archLoader=new GLTFLoader();
+   const archGltf=await archLoader.loadAsync('https://tevy.dev/models/museum-arch-bay-wall/v1/lod0.glb');
+   const archTemplate=archGltf.scene;
+   const box=new THREE.Box3().setFromObject(archTemplate), size=box.getSize(new THREE.Vector3());
+   const archScale=5.15/Math.max(size.y,0.001);
+   const archWidth=size.x*archScale;
+   plainWalls.forEach(w=>w.visible=false);
+   for(const side of [-1,1]){
+    for(let z=-15;z<=13;z+=archWidth){
+     const bay=archTemplate.clone(true);bay.scale.setScalar(archScale);
+     bay.rotation.y=side<0?Math.PI/2:-Math.PI/2;
+     bay.position.set(side*4.88,0,z);
+     bay.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+     scene.add(bay);
+    }
+   }
+   console.info('Architecture en pierre chargée',archWidth);
+  } catch(archError) { console.warn('Architecture détaillée indisponible, conservation du décor de secours',archError); }
   const back=new THREE.Mesh(new THREE.BoxGeometry(10,5.2,.3),wallMat);back.position.set(0,2.55,-17);scene.add(back);
   // Portail monumental et portes doubles en bois mouluré.
   const museumDoorWoodMat=mat(0x4a2d19,.48); const museumDoorInsetMat=mat(0x2d1b11,.58); const museumBrassMat=mat(0xc29a52,.3);
@@ -78,12 +99,7 @@ async function start3D(){
    paintings.push({mesh:art,work:w});
   }
   for(let z=11;z>-16;z-=5){const fixture=new THREE.Mesh(new THREE.BoxGeometry(.9,.08,.28),gold);fixture.position.set(0,4.85,z);scene.add(fixture);const spot=new THREE.SpotLight(0xffd8a0,30,9,Math.PI/6,.7,1.2);spot.position.set(0,4.6,z);spot.target.position.set(0,0,z-1);scene.add(spot,spot.target)}
-  // Un corps discret visible quand le visiteur baisse les yeux.
-  const body=new THREE.Group();camera.add(body);
-  const coat=mat(0x30241d),skin=mat(0xc69b78),shoe=mat(0x17120f);
-  for(const s of [-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.58,4,8),coat);leg.position.set(s*.16,-1.02,-.28);body.add(leg);const foot=new THREE.Mesh(new THREE.BoxGeometry(.18,.12,.34),shoe);foot.position.set(s*.16,-1.38,-.48);body.add(foot);
-   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.42,4,8),coat);arm.position.set(s*.39,-.43,-.5);arm.rotation.z=s*.22;body.add(arm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),skin);hand.position.set(s*.42,-.72,-.63);body.add(hand);
-  }
+  // Pas de mains ou de membres low-poly provisoires : ils seront remplacés par un modèle humain réaliste.
   const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now();
   function inspect(){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit){const w=hit.object.userData.work;$('museum3dCardTitle').textContent=w.name||'Œuvre HEAVARIA';$('museum3dCard').hidden=false;$('museum3dCard').dataset.work=String(w.id||w.name);selected=w}else{$('museum3dCard').hidden=true;selected=null}}
   canvas.addEventListener('click',()=>{if(!controls.isLocked&&!('ontouchstart'in window)){controls.lock();$('museum3dCenter').classList.add('hidden')}else if(controls.isLocked){inspect();if(selected)showDetails(selected)}});
