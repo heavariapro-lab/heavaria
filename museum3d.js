@@ -39,6 +39,16 @@ async function start3D(){
    const rail=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,32),gold);rail.position.set(x+(x<0?.13:-.13),.45,-1);scene.add(rail);
   }
   const back=new THREE.Mesh(new THREE.BoxGeometry(10,5.2,.3),wallMat);back.position.set(0,2.55,-17);scene.add(back);
+  // Porte de sortie monumentale, intégrée au mur du fond.
+  const exitFrame=new THREE.Mesh(new THREE.BoxGeometry(4.35,4.35,.55),trim);exitFrame.position.set(0,2.18,-16.72);scene.add(exitFrame);
+  const exitHeader=new THREE.Mesh(new THREE.BoxGeometry(3.95,.32,.62),gold);exitHeader.position.set(0,4.25,-16.7);scene.add(exitHeader);
+  const exitDoors=[];
+  for(const side of [-1,1]){const hinge=new THREE.Group();hinge.position.set(side*1.78,0,-16.48);scene.add(hinge);
+   const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.76,3.78,.22),doorWood);leaf.position.set(side*.88,1.9,0);leaf.castShadow=true;hinge.add(leaf);
+   for(const y of [.62,1.88,3.12]){const rim=new THREE.Mesh(new THREE.BoxGeometry(1.43,.94,.055),brass);rim.position.set(side*.88,y,.145);hinge.add(rim);const panel=new THREE.Mesh(new THREE.BoxGeometry(1.29,.8,.065),doorInset);panel.position.set(side*.88,y,.19);hinge.add(panel);}
+   const knob=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),brass);knob.position.set(-side*.16,1.9,.27);hinge.add(knob);exitDoors.push({hinge,side});}
+  let exitOpened=false;function openExit(){if(exitOpened)return;exitOpened=true;const start=performance.now();function swing(now){const p=Math.min(1,(now-start)/1600),ease=1-Math.pow(1-p,3);exitDoors.forEach(d=>d.hinge.rotation.y=d.side*(ease*1.12));if(p<1)requestAnimationFrame(swing);else{finale.hidden=false;finale.style.display='flex';}}requestAnimationFrame(swing)}
+
   // Portail monumental et portes doubles en bois mouluré.
   const doorWood=mat(0x4a2d19,.48),doorInset=mat(0x2d1b11,.58),brass=mat(0xc29a52,.3);
   const portal=new THREE.Mesh(new THREE.BoxGeometry(4.5,4.35,.48),trim);portal.position.set(0,2.2,10.15);scene.add(portal);
@@ -92,7 +102,7 @@ async function start3D(){
   clock=new THREE.Clock();
   function animate(now){if(!active)return;raf=requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.05);prev=now;
    direction.set(move.r-move.l,0,move.b-move.f);if(direction.lengthSq()>0){direction.normalize();const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));const wish=forward.multiplyScalar(-direction.z).add(right.multiplyScalar(direction.x));camera.position.addScaledVector(wish,3.0*dt)}
-   camera.position.x=clamp(camera.position.x,-3.65,3.65);camera.position.z=clamp(camera.position.z,-15.8,14.35);camera.position.y=1.68;
+   camera.position.x=clamp(camera.position.x,-3.65,3.65);camera.position.z=clamp(camera.position.z,-16.3,14.35);camera.position.y=1.68;if(camera.position.z<-14.7)openExit();
    renderer.render(scene,camera);if(locked||('ontouchstart'in window))inspect();
   }
   const resize=()=>{if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)};window.addEventListener('resize',resize);
