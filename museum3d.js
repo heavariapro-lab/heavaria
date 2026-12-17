@@ -40,23 +40,23 @@ async function start3D(){
   }
   const back=new THREE.Mesh(new THREE.BoxGeometry(10,5.2,.3),wallMat);back.position.set(0,2.55,-17);scene.add(back);
   // Portail monumental et portes doubles en bois mouluré.
-  const doorWood=mat(0x4a2d19,.48),doorInset=mat(0x2d1b11,.58),brass=mat(0xc29a52,.3);
+  const museumDoorWoodMat=mat(0x4a2d19,.48); const museumDoorInsetMat=mat(0x2d1b11,.58); const museumBrassMat=mat(0xc29a52,.3);
   // Porte de sortie monumentale, intégrée au mur du fond.
   const exitFrame=new THREE.Mesh(new THREE.BoxGeometry(4.35,4.35,.55),trim);exitFrame.position.set(0,2.18,-16.72);scene.add(exitFrame);
   const exitHeader=new THREE.Mesh(new THREE.BoxGeometry(3.95,.32,.62),gold);exitHeader.position.set(0,4.25,-16.7);scene.add(exitHeader);
   const exitDoors=[];
   for(const side of [-1,1]){const hinge=new THREE.Group();hinge.position.set(side*1.78,0,-16.48);scene.add(hinge);
-   const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.76,3.78,.22),doorWood);leaf.position.set(side*.88,1.9,0);leaf.castShadow=true;hinge.add(leaf);
-   for(const y of [.62,1.88,3.12]){const rim=new THREE.Mesh(new THREE.BoxGeometry(1.43,.94,.055),brass);rim.position.set(side*.88,y,.145);hinge.add(rim);const panel=new THREE.Mesh(new THREE.BoxGeometry(1.29,.8,.065),doorInset);panel.position.set(side*.88,y,.19);hinge.add(panel);}
-   const knob=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),brass);knob.position.set(-side*.16,1.9,.27);hinge.add(knob);exitDoors.push({hinge,side});}
+   const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.76,3.78,.22),museumDoorWoodMat);leaf.position.set(side*.88,1.9,0);leaf.castShadow=true;hinge.add(leaf);
+   for(const y of [.62,1.88,3.12]){const rim=new THREE.Mesh(new THREE.BoxGeometry(1.43,.94,.055),museumBrassMat);rim.position.set(side*.88,y,.145);hinge.add(rim);const panel=new THREE.Mesh(new THREE.BoxGeometry(1.29,.8,.065),museumDoorInsetMat);panel.position.set(side*.88,y,.19);hinge.add(panel);}
+   const knob=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),museumBrassMat);knob.position.set(-side*.16,1.9,.27);hinge.add(knob);exitDoors.push({hinge,side});}
   let exitOpened=false;function openExit(){if(exitOpened)return;exitOpened=true;const start=performance.now();function swing(now){const p=Math.min(1,(now-start)/1600),ease=1-Math.pow(1-p,3);exitDoors.forEach(d=>d.hinge.rotation.y=d.side*(ease*1.12));if(p<1)requestAnimationFrame(swing);else{finale.hidden=false;finale.style.display='flex';}}requestAnimationFrame(swing)}
   const portal=new THREE.Mesh(new THREE.BoxGeometry(4.5,4.35,.48),trim);portal.position.set(0,2.2,10.15);scene.add(portal);
   const header=new THREE.Mesh(new THREE.BoxGeometry(4.05,.34,.58),gold);header.position.set(0,4.28,10.08);scene.add(header);
   const doors=[];
   for(const side of [-1,1]){const hinge=new THREE.Group();hinge.position.set(side*1.88,0,10.0);scene.add(hinge);
-   const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.86,3.85,.22),doorWood);leaf.position.set(side*.93,1.94,0);leaf.castShadow=true;hinge.add(leaf);
-   for(const y of [.65,1.92,3.18]){const rim=new THREE.Mesh(new THREE.BoxGeometry(1.53,.99,.06),brass);rim.position.set(side*.93,y,.15);hinge.add(rim);const panel=new THREE.Mesh(new THREE.BoxGeometry(1.39,.84,.07),doorInset);panel.position.set(side*.93,y,.19);hinge.add(panel);}
-   const knob=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),brass);knob.position.set(-side*.18,1.95,.28);hinge.add(knob);doors.push({hinge,side});}
+   const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.86,3.85,.22),museumDoorWoodMat);leaf.position.set(side*.93,1.94,0);leaf.castShadow=true;hinge.add(leaf);
+   for(const y of [.65,1.92,3.18]){const rim=new THREE.Mesh(new THREE.BoxGeometry(1.53,.99,.06),museumBrassMat);rim.position.set(side*.93,y,.15);hinge.add(rim);const panel=new THREE.Mesh(new THREE.BoxGeometry(1.39,.84,.07),museumDoorInsetMat);panel.position.set(side*.93,y,.19);hinge.add(panel);}
+   const knob=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),museumBrassMat);knob.position.set(-side*.18,1.95,.28);hinge.add(knob);doors.push({hinge,side});}
   let doorsOpened=false;function openDoors(){if(doorsOpened)return;doorsOpened=true;const start=performance.now();function swing(now){const p=Math.min(1,(now-start)/1300),ease=1-Math.pow(1-p,3);doors.forEach(d=>d.hinge.rotation.y=d.side*(-ease*1.18));if(p<1)requestAnimationFrame(swing)}requestAnimationFrame(swing)}
   const ceiling=new THREE.Mesh(new THREE.CylinderGeometry(5.05,5.05,32,40,1,true,0,Math.PI),ceilingMat);ceiling.rotation.x=Math.PI/2;ceiling.position.set(0,3.8,-1);scene.add(ceiling);
   const cornice=new THREE.Mesh(new THREE.BoxGeometry(9.9,.18,.18),gold);for(const z of [-16,14]){const c=cornice.clone();c.position.set(0,4.95,z);scene.add(c)}
