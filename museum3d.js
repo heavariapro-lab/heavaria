@@ -136,7 +136,7 @@ async function start3D(){
   };
   for(let i=0;i<count;i++){
    const w=works[i];if(!w)continue;
-   const side=i%2===0?-1:1,depth=7.0-Math.floor(i/2)*4.15;
+   const side=i%2===0?-1:1,depth=10.45-Math.floor(i/2)*5.1;
    const group=new THREE.Group();group.position.set(side*4.58,2.52,depth);group.rotation.y=side<0?Math.PI/2:-Math.PI/2;scene.add(group);
    const fw=1.62,fh=2.12;
    const backing=new THREE.Mesh(new THREE.BoxGeometry(fw+.24,fh+.24,.16),darkWood);backing.position.z=-.01;backing.castShadow=true;group.add(backing);
