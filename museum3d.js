@@ -3,19 +3,39 @@ const $=id=>document.getElementById(id);
 const root=$('museumExperience'),intro=$('museumIntro'),hall=$('museumHall'),finale=$('museumFinale'),modal=$('museumArtModal');
 if(!root||!hall)return;
 let THREE,controls,renderer,scene,camera,raf=0,active=false,locked=false,works=[],paintings=[],selected=null;
-let move={f:0,b:0,l:0,r:0},yawTouch=0,pitchTouch=0,lastTouch=null,clock;
+let move={f:0,b:0,l:0,r:0},yawTouch=0,pitchTouch=0,lastTouch=null,clock,musicAudio=null,ambienceAudio=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const usable=a=>(a||[]).filter(w=>w&&w.image&&w.status!=='masque'&&w.status!=='masquee');
-function close(){active=false;cancelAnimationFrame(raf);if(controls?.isLocked)controls.unlock();root.classList.remove('open','museum-first-person');root.setAttribute('aria-hidden','true');modal.classList.remove('open');document.body.style.overflow='';if(renderer){renderer.dispose();renderer.domElement.remove();renderer=null}}
+function stopMuseumAudio(){[musicAudio,ambienceAudio].forEach(a=>{if(a){a.pause();a.currentTime=0}})}
+function close(){stopMuseumAudio();active=false;cancelAnimationFrame(raf);if(controls?.isLocked)controls.unlock();root.classList.remove('open','museum-first-person');root.setAttribute('aria-hidden','true');modal.classList.remove('open');document.body.style.overflow='';if(renderer){renderer.dispose();renderer.domElement.remove();renderer=null}}
 function showDetails(w){if(!w)return;selected=w;$('museumModalImage').src=w.image;$('museumModalImage').alt=w.name||'Œuvre HEAVARIA';$('museumModalTitle').textContent=w.name||'Œuvre HEAVARIA';$('museumModalDescription').textContent=w.description||'';$('museumModalDimensions').textContent=w.dimensions?'Dimensions : '+w.dimensions:'';modal.classList.add('open');modal.setAttribute('aria-hidden','false');if(controls?.isLocked)controls.unlock()}
 function setHint(t){const e=$('museum3dHint');if(e)e.textContent=t}
 function buildHUD(){
  hall.classList.add('museum-first-person');
  const stage=document.createElement('div');stage.className='museum-3d-stage';stage.id='museum3dStage';
- stage.innerHTML='<div class="museum3d-top"><span>HEAVARIA · GALERIE IMMERSIVE</span><span id="museum3dRoom">AILE PRINCIPALE</span></div><div class="museum3d-center" id="museum3dCenter">Cliquez pour entrer dans le musée</div><div class="museum3d-crosshair">＋</div><div class="museum3d-bottom"><span>WASD / ZQSD · SE DÉPLACER</span><span>SOURIS · REGARDER AUTOUR</span><button type="button" id="museum3dExit">QUITTER LA VISITE</button></div><div class="museum3d-mobile" id="museum3dMobile"><div class="museum3d-pad"><button data-move="f">▲</button><div><button data-move="l">◀</button><button data-move="b">▼</button><button data-move="r">▶</button></div></div><span>Glisser pour regarder</span></div><div class="museum3d-card" id="museum3dCard" hidden><span>ŒUVRE HEAVARIA</span><strong id="museum3dCardTitle"></strong><button type="button" id="museum3dCardOpen">Observer l’œuvre ↗</button></div>';
+ stage.innerHTML='<div class="museum3d-top"><span>HEAVARIA · GALERIE IMMERSIVE</span><span id="museum3dRoom">AILE PRINCIPALE</span></div><div class="museum3d-center" id="museum3dCenter">Cliquez pour entrer dans le musée</div><div class="museum3d-crosshair">＋</div><div class="museum3d-bottom"><span>WASD / ZQSD · SE DÉPLACER</span><span>SOURIS · REGARDER AUTOUR</span><button type="button" id="museum3dExit">QUITTER LA VISITE</button></div><div class="museum3d-mobile" id="museum3dMobile"><div class="museum3d-pad"><button data-move="f">▲</button><div><button data-move="l">◀</button><button data-move="b">▼</button><button data-move="r">▶</button></div></div><span>Glisser pour regarder</span></div><div class="museum3d-card" id="museum3dCard" hidden><span>ŒUVRE HEAVARIA</span><strong id="museum3dCardTitle"></strong><button type="button" id="museum3dCardOpen">Observer l’œuvre ↗</button></div>'+"<div class=\"museum-audio-dock\" id=\"museumAudioDock\">\n <button class=\"museum-audio-tab\" id=\"museumAudioTab\" type=\"button\" aria-expanded=\"true\">SON & MUSIQUE <span>⌄</span></button>\n <div class=\"museum-audio-panel\" id=\"museumAudioPanel\">\n  <div class=\"museum-audio-section\"><div class=\"museum-audio-heading\"><strong>Musique</strong><button type=\"button\" id=\"museumMusicMute\" aria-pressed=\"false\">Couper</button></div>\n   <select id=\"museumMusicSelect\" aria-label=\"Choisir une musique\"><option value=\"\">Choisir un morceau</option><option value=\"who-knows\">Daniel Caesar — Who Knows</option><option value=\"yebba\">Drake — Yebba’s Heartbreak</option><option value=\"congratulations\">Mac Miller — Congratulations</option></select>\n   <div class=\"museum-audio-controls\"><button type=\"button\" id=\"museumMusicPlay\">▶ Lire</button><button type=\"button\" id=\"museumMusicPause\">Ⅱ Pause</button></div>\n   <label>Volume musique <input id=\"museumMusicVolume\" type=\"range\" min=\"0\" max=\"1\" step=\".01\" value=\".55\"></label>\n  </div>\n  <div class=\"museum-audio-section\"><div class=\"museum-audio-heading\"><strong>Ambiance du musée</strong><button type=\"button\" id=\"museumAmbienceMute\" aria-pressed=\"false\">Couper</button></div>\n   <p>Chuchotements et pas</p><label>Volume ambiance <input id=\"museumAmbienceVolume\" type=\"range\" min=\"0\" max=\"1\" step=\".01\" value=\".32\"></label>\n  </div>\n  <p class=\"museum-audio-note\" id=\"museumAudioStatus\" aria-live=\"polite\">Choisis ta musique. L'ambiance démarre à l'entrée.</p>\n </div>\n</div>";
  hall.append(stage);
  const canvas=document.createElement('canvas');canvas.className='museum3d-canvas';stage.prepend(canvas);
  return {stage,canvas};
+}
+
+function setupMuseumAudio(){
+ const $id=id=>document.getElementById(id);
+ musicAudio=new Audio();musicAudio.loop=true;musicAudio.volume=.55;musicAudio.preload='none';
+ ambienceAudio=new Audio('audio/ambiance-musee.mp3');ambienceAudio.loop=true;ambienceAudio.volume=.32;ambienceAudio.preload='none';
+ const tracks={'who-knows':'audio/who-knows.mp3','yebba':'audio/yebba-heartbreak.mp3','congratulations':'audio/congratulations.mp3'};
+ const status=$id('museumAudioStatus');
+ const playMusic=async()=>{if(!musicAudio.src){status.textContent='Choisis un morceau pour lancer la musique.';return}try{await musicAudio.play();$id('museumMusicMute').textContent='Couper';status.textContent='Musique en lecture.'}catch(e){status.textContent='Lecture impossible : vérifie que le fichier audio est disponible.'}};
+ $id('museumMusicSelect').addEventListener('change',e=>{const src=tracks[e.target.value];musicAudio.pause();musicAudio.src=src||'';musicAudio.load();if(src)playMusic();else status.textContent='Aucun morceau sélectionné.'});
+ $id('museumMusicPlay').addEventListener('click',playMusic);
+ $id('museumMusicPause').addEventListener('click',()=>{musicAudio.pause();status.textContent='Musique en pause.'});
+ $id('museumMusicMute').addEventListener('click',()=>{musicAudio.muted=!musicAudio.muted;$id('museumMusicMute').textContent=musicAudio.muted?'Activer':'Couper';$id('museumMusicMute').setAttribute('aria-pressed',String(musicAudio.muted))});
+ $id('museumMusicVolume').addEventListener('input',e=>musicAudio.volume=Number(e.target.value));
+ $id('museumAmbienceVolume').addEventListener('input',e=>ambienceAudio.volume=Number(e.target.value));
+ $id('museumAmbienceMute').addEventListener('click',()=>{ambienceAudio.muted=!ambienceAudio.muted;$id('museumAmbienceMute').textContent=ambienceAudio.muted?'Activer':'Couper';$id('museumAmbienceMute').setAttribute('aria-pressed',String(ambienceAudio.muted))});
+ $id('museumAudioTab').addEventListener('click',()=>{const dock=$id('museumAudioDock'),collapsed=dock.classList.toggle('collapsed');$id('museumAudioTab').setAttribute('aria-expanded',String(!collapsed));$id('museumAudioTab').querySelector('span').textContent=collapsed?'⌃':'⌄'});
+ const startAmbience=async()=>{try{await ambienceAudio.play();status.textContent='Ambiance du musée active.'}catch(e){status.textContent='Ambiance prête : interaction nécessaire pour lancer le son.'}};
+ $id('museum3dCenter').addEventListener('click',startAmbience,{once:true});
 }
 async function start3D(){
  if(active)return;active=true;works=usable(window.HEAVARIA_WORKS||[]);
