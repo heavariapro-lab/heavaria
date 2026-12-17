@@ -649,3 +649,48 @@
 .museum-audio-controls{display:flex;gap:7px}.museum-audio-panel label{display:grid;gap:5px;color:#c9b99f;font-size:10px}.museum-audio-panel input{width:100%;accent-color:#c4a16a}
 .museum-audio-section p,.museum-audio-note{margin:0;color:#b9a98e;font-size:10px}.museum-audio-dock.collapsed{width:auto}.museum-audio-dock.collapsed .museum-audio-panel{display:none}
 @media(max-width:760px){.museum-audio-dock{top:58px;right:10px;width:min(270px,calc(100% - 20px));}.museum-audio-dock.collapsed{width:auto}}
+
+
+/* HEAVARIA — panneau audio réellement escamotable sur le côté */
+.museum-audio-dock.collapsed{
+  position:absolute!important;
+  top:50%!important;
+  right:0!important;
+  left:auto!important;
+  width:42px!important;
+  max-width:42px!important;
+  transform:translateY(-50%);
+  border-right:0;
+  border-radius:7px 0 0 7px;
+  overflow:hidden;
+}
+.museum-audio-dock.collapsed .museum-audio-tab{
+  width:42px;
+  min-height:150px;
+  padding:12px 9px;
+  flex-direction:column;
+  justify-content:center;
+  gap:14px;
+  writing-mode:vertical-rl;
+  letter-spacing:.12em;
+}
+.museum-audio-dock.collapsed .museum-audio-tab span{
+  writing-mode:horizontal-tb;
+  font-size:17px;
+}
+.museum-audio-dock:not(.collapsed){
+  transform:none;
+}
+@media(max-width:760px){
+  .museum-audio-dock.collapsed{
+    top:50%!important;
+    right:0!important;
+    width:38px!important;
+    max-width:38px!important;
+  }
+  .museum-audio-dock.collapsed .museum-audio-tab{
+    width:38px;
+    min-height:132px;
+    padding:10px 7px;
+  }
+}
