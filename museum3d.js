@@ -189,7 +189,41 @@ async function start3D(){
     createHand(-1);createHand(1);handsRoot.userData.loaded=true;console.info('Mains humaines CC0 chargées');
    },undefined,err=>console.warn('Modèle de mains indisponible',err));
   }catch(handError){console.warn('Chargement du modèle de mains impossible',handError)}
-  const npcCollisionBodies=[];const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now();
+  // Visiteurs humains riggés et animés — modèles MakeHuman / Innerscene, licence CC0.
+  // Deux personnages distincts sont chargés une seule fois puis animés dans la galerie.
+  const npcCollisionBodies=[];
+  const npcAgents=[];
+  try{
+   const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+   const {clone:cloneSkinned}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js');
+   const npcLoader=new GLTFLoader();
+   const npcSources=[
+    {url:'https://www.innerscene.com/api/library/relaxed-walk-jordan-3d-person-animated-7ab9479d/download',x:-1.45,z:1.0,route:[[-1.45,1],[-1.45,-4],[-2.2,-7],[-2.2,-2]]},
+    {url:'https://www.innerscene.com/api/library/relaxed-walk-harper-3d-person-animated-b504cbac/download',x:1.55,z:-5.5,route:[[1.55,-5.5],[1.55,-10],[2.25,-12],[2.25,-7]]}
+   ];
+   for(let ni=0;ni<npcSources.length;ni++){
+    const cfg=npcSources[ni];
+    try{
+     const gltf=await npcLoader.loadAsync(cfg.url);
+     if(!active)break;
+     const model=cloneSkinned(gltf.scene);
+     const bounds=new THREE.Box3().setFromObject(model),height=Math.max(.1,bounds.max.y-bounds.min.y);
+     model.scale.setScalar(1.72/height);
+     const scaledBounds=new THREE.Box3().setFromObject(model);
+     model.position.y=-scaledBounds.min.y;
+     model.position.x=cfg.x;model.position.z=cfg.z;
+     model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide}}});
+     scene.add(model);
+     const mixer=new THREE.AnimationMixer(model);
+     const walkClip=gltf.animations.find(a=>/walk/i.test(a.name))||gltf.animations[0];
+     if(walkClip)mixer.clipAction(walkClip).play();
+     const agent={model,mixer,route:cfg.route.map(p=>new THREE.Vector3(p[0],0,p[1])),target:1,speed:.58+ni*.08,phase:ni*2.1,body:{x:cfg.x,z:cfg.z,radius:.34},pause:ni*1.8};
+     npcAgents.push(agent);npcCollisionBodies.push(agent.body);
+    }catch(npcError){console.warn('Visiteur 3D non chargé:',cfg.url,npcError)}
+   }
+   if(npcAgents.length)console.info(npcAgents.length+' visiteurs humains animés chargés');
+  }catch(npcSetupError){console.warn('Chargement des visiteurs 3D impossible',npcSetupError)}
+  const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now();
   function inspect(){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit){const w=hit.object.userData.work;$('museum3dCardTitle').textContent=w.name||'Œuvre HEAVARIA';$('museum3dCard').hidden=false;$('museum3dCard').dataset.work=String(w.id||w.name);selected=w}else{$('museum3dCard').hidden=true;selected=null}}
   canvas.addEventListener('click',()=>{if(!controls.isLocked&&!('ontouchstart'in window)){controls.lock();$('museum3dCenter').classList.add('hidden')}else if(controls.isLocked){inspect();if(selected)showDetails(selected)}});
   // Le verrouillage du pointeur est géré nativement par le navigateur.
@@ -217,6 +251,25 @@ async function start3D(){
    let nx=proposed.x,nz=previous.z;if(!collides(nx,nz))camera.position.x=nx;else velocity.x=0;
    nx=camera.position.x;nz=proposed.z;if(!collides(nx,nz))camera.position.z=nz;else velocity.z=0;
    camera.position.x=clamp(camera.position.x,-4.05,4.05);camera.position.z=clamp(camera.position.z,-15.55,14.35);camera.position.y=1.68;if(camera.position.z<-14.7)openExit();
+   // Déplacement des visiteurs : trajectoires lentes, pauses d'observation et évitement des murs, du public et des autres visiteurs.
+   for(const agent of npcAgents){
+    agent.mixer.update(dt);
+    agent.pause=Math.max(0,agent.pause-dt);
+    const target=agent.route[agent.target];
+    const dx=target.x-agent.model.position.x,dz=target.z-agent.model.position.z,dist=Math.hypot(dx,dz);
+    if(dist<.22){agent.target=(agent.target+1)%agent.route.length;agent.pause=1.5+(agent.phase%2);agent.model.rotation.y+=Math.PI*.35;continue}
+    if(agent.pause>0)continue;
+    let vx=dx/Math.max(dist,.001),vz=dz/Math.max(dist,.001);
+    // Évitement doux des autres visiteurs et du visiteur contrôlé.
+    for(const other of npcAgents){if(other===agent)continue;const ox=agent.model.position.x-other.model.position.x,oz=agent.model.position.z-other.model.position.z,od=Math.hypot(ox,oz);if(od<.95&&od>.001){vx+=ox/od*.9;vz+=oz/od*.9}}
+    const px=agent.model.position.x-camera.position.x,pz=agent.model.position.z-camera.position.z,pd=Math.hypot(px,pz);
+    if(pd<1.05&&pd>.001){vx+=px/pd*1.8;vz+=pz/pd*1.8}
+    const vl=Math.hypot(vx,vz)||1;vx/=vl;vz/=vl;
+    const nx=agent.model.position.x+vx*agent.speed*dt,nz=agent.model.position.z+vz*agent.speed*dt;
+    const blocked=nx< -4.05||nx>4.05||nz< -15.6||nz>14.2||npcAgents.some(o=>o!==agent&&Math.hypot(nx-o.model.position.x,nz-o.model.position.z)<.72)||Math.hypot(nx-camera.position.x,nz-camera.position.z)<.76;
+    if(!blocked){agent.model.position.x=nx;agent.model.position.z=nz;agent.body.x=nx;agent.body.z=nz;agent.model.rotation.y=Math.atan2(vx,vz)}
+    else{agent.pause=.45;agent.target=(agent.target+1)%agent.route.length}
+   }
    if(handsRoot?.userData.loaded){handsRoot.position.y=Math.sin(now*.006)*.008;handsRoot.rotation.z=Math.sin(now*.0018)*.012;}renderer.render(scene,camera);if(locked||('ontouchstart'in window))inspect();
   }
   const resize=()=>{if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)};window.addEventListener('resize',resize);
