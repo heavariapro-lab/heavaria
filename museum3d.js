@@ -32,7 +32,7 @@ async function start3D(){
   const ambient=new THREE.AmbientLight(0xffd9a0,.25);scene.add(ambient);
   const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
   // Galerie classique HEAVARIA : boiseries, panneaux, pilastres, corniches, verrière et parquet.
-  const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+
   const redWall=mat(0x642f36,.92),ivory=mat(0xd8d0c2,.82),ivoryLight=mat(0xe9e1d4,.75),trim=mat(0x55483b,.8),gold=mat(0xb28b4f,.42),ceilingMat=mat(0xe4ddd0,.86),darkWood=mat(0x38251a,.55),glass= new THREE.MeshPhysicalMaterial({color:0xd9e4e0,roughness:.12,metalness:.08,transparent:true,opacity:.38});
   const floorMat=new THREE.MeshStandardMaterial({map:parquetTexture(),roughness:.42});
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,32),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-.04,-1);floor.receiveShadow=true;scene.add(floor);
