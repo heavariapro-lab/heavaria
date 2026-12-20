@@ -70,34 +70,63 @@ async function start3D(){
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,32),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-.04,-1);floor.receiveShadow=true;scene.add(floor);
   const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(10,32),ceilingMat);ceiling.rotation.x=Math.PI/2;ceiling.position.set(0,5.25,-1);scene.add(ceiling);
   const makeBox=(w,h,d,material,x,y,z,cast=true)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m};
-  // Décor extérieur photographique directement derrière les vitrages.
-  // Côté droit : panorama du Jardin des Plantes (DiscoA340, CC BY-SA 4.0).
-  // Côté gauche : panorama du parc avec ciel et nuages (DiscoA340, CC BY-SA 4.0).
-  // Les deux images sont placées à quelques centimètres des fenêtres : aucun arbre 3D
-  // ajouté artificiellement ne vient désormais masquer la vue.
-  const outdoorViews=[
-    {side:-1,url:'https://thumb.wikimedia.org/wikipedia/commons/thumb/REPLACE_HASH/Panorama_at_the_Jardin_des_Plantes_-_Clouds_over_the_Park.jpg/1280px-Panorama_at_the_Jardin_des_Plantes_-_Clouds_over_the_Park.jpg'},
-    {side:1,url:'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Panorama_at_the_Jardin_des_Plantes_-_Trees_over_a_Path.jpg/1280px-Panorama_at_the_Jardin_des_Plantes_-_Trees_over_a_Path.jpg'}
-  ];
-  const outdoorTextureLoader=new THREE.TextureLoader();
-  outdoorViews.forEach(({side,url})=>{
-    const source=url.includes('REPLACE_HASH')
-      ? 'https://commons.wikimedia.org/wiki/Special:FilePath/Panorama_at_the_Jardin_des_Plantes_-_Clouds_over_the_Park.jpg?width=1600'
-      : url;
-    outdoorTextureLoader.load(source,(photo)=>{
-      photo.colorSpace=THREE.SRGBColorSpace;
-      photo.wrapS=THREE.ClampToEdgeWrapping;
-      photo.minFilter=THREE.LinearMipmapLinearFilter;
-      const view=new THREE.Mesh(
-        new THREE.PlaneGeometry(32,6.6),
-        new THREE.MeshBasicMaterial({map:photo,side:THREE.DoubleSide,fog:false,toneMapped:false})
-      );
-      view.rotation.y=Math.PI/2;
-      view.position.set(side*4.84,3.0,-1);
-      view.renderOrder=1;
-      scene.add(view);
-    },undefined,(error)=>console.warn('Panorama extérieur indisponible :',source,error));
-  });
+  // Monde extérieur immersif à 360° : la galerie est entourée d'un décor continu.
+  // Les GIF sont dessinés dans des CanvasTexture pour que Three.js actualise chaque image.
+  const animatedOutdoorTextures=[];
+  const gifTexture=(url)=>{
+    const image=new Image();image.crossOrigin='anonymous';image.decoding='async';
+    const canvas=document.createElement('canvas');canvas.width=960;canvas.height=540;
+    const ctx=canvas.getContext('2d');
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+    texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
+    image.onload=()=>{
+      const draw=()=>{
+        const iw=image.naturalWidth||960,ih=image.naturalHeight||540;
+        const scale=Math.max(canvas.width/iw,canvas.height/ih),w=iw*scale,h=ih*scale;
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(image,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+        texture.needsUpdate=true;
+      };
+      draw();animatedOutdoorTextures.push({image,texture,draw});
+    };
+    image.onerror=()=>console.warn('GIF extérieur indisponible :',url);
+    image.src=url;
+    return texture;
+  };
+  const treeWindGif='https://commons.wikimedia.org/wiki/Special:FilePath/Wind_01.gif';
+  const skyCloudGif='https://commons.wikimedia.org/wiki/Special:FilePath/Nimbostratus_pannus_clouds_moving_in_the_wind.gif';
+  const parkCloudGif='https://commons.wikimedia.org/wiki/Special:FilePath/Nubes_movimiento.gif';
+  const makeOutdoorScreen=(geometry,texture,position,rotation={x:0,y:0,z:0})=>{
+    const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map:texture,side:THREE.BackSide,fog:false,toneMapped:false}));
+    mesh.position.copy(position);mesh.rotation.set(rotation.x,rotation.y,rotation.z);mesh.renderOrder=-5;scene.add(mesh);return mesh;
+  };
+  // Quatre façades extérieures animées, à bonne distance pour éviter l'effet d'image collée.
+  const sideA=gifTexture(treeWindGif),sideB=gifTexture(parkCloudGif);
+  makeOutdoorScreen(new THREE.PlaneGeometry(58,23),sideA,new THREE.Vector3(-25,11,-1),{y:Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(58,23),sideB,new THREE.Vector3(25,11,-1),{y:-Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(50,23),sideB,new THREE.Vector3(0,11,-27),{y:Math.PI});
+  makeOutdoorScreen(new THREE.PlaneGeometry(50,23),sideA,new THREE.Vector3(0,11,25));
+  // Ciel animé au-dessus de toute la scène, visible par la verrière et au-delà des fenêtres.
+  const skyTexture=gifTexture(skyCloudGif);
+  makeOutdoorScreen(new THREE.PlaneGeometry(58,58),skyTexture,new THREE.Vector3(0,23,-1),{x:Math.PI/2});
+  // Sol extérieur continu : chaussée, trottoirs et marquages discrets autour du musée.
+  const outdoorGround=makeBox(58,.18,58,mat(0x555653,.96),0,-.20,-1,false);
+  const pavementMat=mat(0xaaa49a,.95),roadLineMat=mat(0xd8d1bd,.85);
+  for(const z of [-19,17])makeBox(58,.08,4,pavementMat,0,-.08,z,false);
+  for(const x of [-19,19])makeBox(4,.08,58,pavementMat,x,-.08,-1,false);
+  for(let z=-24;z<24;z+=7)makeBox(.12,.012,2.7,roadLineMat,0,-.095,z,false);
+  // Quelques façades et silhouettes de rue en volume pour donner de la profondeur au décor.
+  const cityWallMat=mat(0xb7aa98,.92),cityDarkMat=mat(0x554b42,.85),windowMat=new THREE.MeshBasicMaterial({color:0x9ca9a5});
+  for(const side of [-1,1]){
+    for(let i=0;i<5;i++){
+      const z=-20+i*9.5,h=7+(i%3)*1.5,w=5.5;
+      makeBox(1.0,h,w,cityWallMat,side*27,h/2-0.1,z,false);
+      for(let yy=2;yy<h-1;yy+=2.4)for(const zz of [z-1.45,z+1.45]){
+        const win=new THREE.Mesh(new THREE.PlaneGeometry(.04,1.05),windowMat);win.rotation.y=Math.PI/2;win.position.set(side*26.48,yy,zz);scene.add(win);
+      }
+      makeBox(1.4,.28,w+.3,cityDarkMat,side*27,h+.08,z,false);
+    }
+  }
   const daylight=new THREE.DirectionalLight(0xffe6c4,1.15);daylight.position.set(-8,14,6);daylight.castShadow=true;daylight.shadow.mapSize.set(1024,1024);daylight.shadow.camera.left=-28;daylight.shadow.camera.right=28;daylight.shadow.camera.top=22;daylight.shadow.camera.bottom=-22;scene.add(daylight);
   // Murs fermés, avec soubassements en pierre, panneaux bordeaux et lambris bas.
   for(const side of [-1,1]){
@@ -295,7 +324,8 @@ async function start3D(){
   stage.addEventListener('touchend',e=>{if(lastTouch){const t=e.changedTouches[0];const dx=t.clientX-lastTouch.x,dy=t.clientY-lastTouch.y;if(Math.abs(dx)+Math.abs(dy)<18){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit?.object.userData.infoPlate)showDetails(hit.object.userData.work)}}lastTouch=null});
   stage.addEventListener('dblclick',()=>{raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit?.object.userData.infoPlate)showDetails(hit.object.userData.work)});
   clock=new THREE.Clock();
-  function animate(now){if(!active)return;raf=requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.05);prev=now;
+  function animate(now){if(!active)return;raf=requestAnimationFrame(animate);
+   for(const layer of animatedOutdoorTextures)layer.draw();const dt=Math.min((now-prev)/1000,.05);prev=now;
    direction.set(move.r-move.l,0,move.b-move.f);const moving=direction.lengthSq()>0;if(moving){direction.normalize();const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));const wish=forward.multiplyScalar(-direction.z).add(right.multiplyScalar(direction.x));velocity.lerp(wish.multiplyScalar(2.75),1-Math.exp(-12*dt));}else velocity.multiplyScalar(Math.exp(-14*dt));const previous=camera.position.clone(),proposed=previous.clone().addScaledVector(velocity,dt),radius=.38;
    const collides=(x,z)=>{
     if(x < -4.48+radius || x > 4.48-radius || z < -16.55+radius || z > 14.72-radius)return true;
