@@ -68,7 +68,7 @@ async function start3D(){
   const plasterMaps={color:'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_plaster_02/white_plaster_02_diff_4k.jpg',normal:'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_plaster_02/white_plaster_02_nor_gl_4k.jpg',rough:'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_plaster_02/white_plaster_02_rough_4k.jpg'};
   setPbr(floorMat,woodMaps,6,18);setPbr(redWall,plasterMaps,5,2);setPbr(ivory,plasterMaps,4,2);setPbr(ivoryLight,plasterMaps,2,2);
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,32),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-.04,-1);floor.receiveShadow=true;scene.add(floor);
-  const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(10,32),ceilingMat);ceiling.rotation.x=Math.PI/2;ceiling.position.set(0,5.25,-1);scene.add(ceiling);
+  // Pas de plafond opaque : la verrière reste ouverte visuellement sur le ciel animé extérieur.
   const makeBox=(w,h,d,material,x,y,z,cast=true)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m};
   // Monde extérieur immersif à 360° : la galerie est entourée d'un décor continu.
   // Les GIF sont dessinés dans des CanvasTexture pour que Three.js actualise chaque image.
