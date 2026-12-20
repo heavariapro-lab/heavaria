@@ -3,7 +3,9 @@
  const audio=new Audio();audio.preload='metadata';
  const tracks=[
   {title:'Mac Miller — Congratulations',artist:'Mac Miller',src:'/heavaria/audio/congratulations.mp3',loop:true},
-  {title:'Ambiance du Louvre',artist:'Whispers, footsteps · extrait',src:'/heavaria/audio/louvre-extrait-heavaria.mp3',loop:true}
+  {title:'Ambiance du Louvre',artist:'Whispers, footsteps · extrait',src:'/heavaria/audio/louvre-extrait-heavaria.mp3',loop:true},
+  {title:'Daniel Caesar — Who Knows',artist:'Daniel Caesar',src:'/heavaria/audio/daniel-caesar-who-knows/track.mp3',loop:true},
+  {title:"Drake — Yebba's Heartbreak",artist:'Drake',src:'/heavaria/audio/drake-yebbas-heartbreak/track.mp3',loop:true}
  ];
  const select=root.querySelector('#musicTrack'),play=root.querySelector('#musicPlay'),stop=root.querySelector('#musicStop'),volume=root.querySelector('#musicVolume'),toggle=root.querySelector('#musicCollapse'),panel=root.querySelector('.music-controls'),status=root.querySelector('#musicStatus'),head=root.querySelector('.music-head');
  tracks.forEach((t,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=t.title;select.append(o)});
