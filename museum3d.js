@@ -239,8 +239,8 @@ async function start3D(){
       [[3.35,-4.2,'observe'],[3.45,-5.1,'sit'],[1.35,-1.8,'chat'],[3.35,-10.8,'observe'],[1.55,-5.5,'walk']],
       [[-3.35,-10.8,'observe'],[-3.45,-12.55,'sit'],[-1.4,-8.2,'chat'],[-3.35,1.7,'observe'],[-2.35,-11.5,'walk']]
      ];
-     const rigBones={head:null,spine:null,upperLegs:[],lowerLegs:[],arms:[]},boneRest=new Map();
-     model.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase();boneRest.set(o,{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z,py:o.position.y});if(/head|neck/.test(n)&&!rigBones.head)rigBones.head=o;if(/spine|chest/.test(n)&&!rigBones.spine)rigBones.spine=o;if(/upleg|thigh/.test(n))rigBones.upperLegs.push(o);if(/lowerleg|calf/.test(n))rigBones.lowerLegs.push(o);if(/arm/.test(n)&&!/forearm|hand/.test(n))rigBones.arms.push(o)});
+     const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[]},boneRest=new Map();
+     model.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase();boneRest.set(o,{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z,py:o.position.y});if(/head|neck/.test(n)&&!rigBones.head)rigBones.head=o;if(/spine|chest/.test(n)&&!rigBones.spine)rigBones.spine=o;if(/hips|pelvis/.test(n)&&!rigBones.hips)rigBones.hips=o;if(/upleg|thigh/.test(n))rigBones.upperLegs.push(o);if(/lowerleg|leftleg|rightleg|calf/.test(n))rigBones.lowerLegs.push(o);if(/arm/.test(n)&&!/forearm|hand/.test(n))rigBones.arms.push(o)});
      const agent={model,mixer,actions,rigBones,boneRest,route:routes[ni].map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2]})),target:0,speed:.48+ni*.055,phase:ni*2.1,body:{x:cfg.x,z:cfg.z,radius:.36},pause:ni*.8,state:'walk',currentAction:null};
      npcAgents.push(agent);npcCollisionBodies.push(agent.body);
     }catch(npcError){console.warn('Visiteur 3D non chargé:',cfg.url,npcError)}
@@ -283,9 +283,9 @@ async function start3D(){
     if(agent.state==='sit'&&agent.pause>0&&!agent.actions.sit){
      for(const bone of agent.rigBones.upperLegs){const rest=agent.boneRest.get(bone);bone.rotation.x=rest.x-1.05}
      for(const bone of agent.rigBones.lowerLegs){const rest=agent.boneRest.get(bone);bone.rotation.x=rest.x+1.18}
-     if(agent.rigBones.spine){const rest=agent.boneRest.get(agent.rigBones.spine);agent.rigBones.spine.rotation.x=rest.x-.08}
+     if(agent.rigBones.spine){const rest=agent.boneRest.get(agent.rigBones.spine);agent.rigBones.spine.rotation.x=rest.x-.08}if(agent.rigBones.hips){const rest=agent.boneRest.get(agent.rigBones.hips);agent.rigBones.hips.position.y=rest.py-.10}for(const bone of agent.rigBones.arms){const rest=agent.boneRest.get(bone);bone.rotation.x=rest.x;bone.rotation.y=rest.y;bone.rotation.z=rest.z}
     }else{
-     for(const bone of [...agent.rigBones.upperLegs,...agent.rigBones.lowerLegs,agent.rigBones.spine].filter(Boolean)){const rest=agent.boneRest.get(bone);bone.rotation.x=rest.x}
+     for(const bone of [...agent.rigBones.upperLegs,...agent.rigBones.lowerLegs,agent.rigBones.spine,agent.rigBones.hips].filter(Boolean)){const rest=agent.boneRest.get(bone);bone.rotation.x=rest.x;if(bone===agent.rigBones.hips)bone.position.y=rest.py}
     }
     if(agent.state==='chat'&&agent.pause>0&&!agent.actions.talk&&agent.rigBones.head){const rest=agent.boneRest.get(agent.rigBones.head);agent.rigBones.head.rotation.y=rest.y+Math.sin(now*.003+agent.phase)*.16;}
     else if(agent.rigBones.head){const rest=agent.boneRest.get(agent.rigBones.head);agent.rigBones.head.rotation.y=rest.y;}
