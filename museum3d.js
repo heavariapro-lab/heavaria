@@ -97,7 +97,7 @@ async function start3D(){
   const skyCloudGif='https://commons.wikimedia.org/wiki/Special:FilePath/Nimbostratus_pannus_clouds_moving_in_the_wind.gif';
   const parkCloudGif='https://commons.wikimedia.org/wiki/Special:FilePath/Nubes_movimiento.gif';
   const makeOutdoorScreen=(geometry,texture,position,rotation={x:0,y:0,z:0})=>{
-    const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map:texture,side:THREE.BackSide,fog:false,toneMapped:false}));
+    const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,fog:false,toneMapped:false}));
     mesh.position.copy(position);mesh.rotation.set(rotation.x,rotation.y,rotation.z);mesh.renderOrder=-5;scene.add(mesh);return mesh;
   };
   // Quatre façades extérieures animées, à bonne distance pour éviter l'effet d'image collée.
