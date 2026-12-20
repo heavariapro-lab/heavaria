@@ -73,12 +73,31 @@ async function start3D(){
   // Monde extérieur immersif à 360° : la galerie est entourée d'un décor continu.
   // Les GIF sont dessinés dans des CanvasTexture pour que Three.js actualise chaque image.
   const animatedOutdoorTextures=[];
-  const gifTexture=(url,width=960,height=540)=>{
+  const paintOutdoorFallback=(ctx,w,h,kind)=>{
+    const sky=ctx.createLinearGradient(0,0,0,h);
+    sky.addColorStop(0,'#7db8d8');sky.addColorStop(.58,'#d7e5df');sky.addColorStop(.61,'#849b72');sky.addColorStop(1,'#344b3b');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    if(kind==='sky'){
+      for(let i=0;i<9;i++){const x=(i*173+70)%w,y=70+(i%3)*95;ctx.fillStyle='rgba(255,255,255,.30)';ctx.beginPath();ctx.ellipse(x,y,105,24,0,0,Math.PI*2);ctx.ellipse(x+45,y-12,65,28,0,0,Math.PI*2);ctx.fill();}
+      return;
+    }
+    ctx.fillStyle='#647d67';ctx.fillRect(0,h*.61,w,h*.39);
+    for(let i=0;i<22;i++){
+      const x=i*w/21,base=h*(.68+(i%4)*.025),bw=w/30,bh=h*(.12+(i%5)*.045);
+      ctx.fillStyle=i%3?'#7b8276':'#9a9a88';ctx.fillRect(x,base-bh,bw,bh);
+      ctx.fillStyle='#485c4b';ctx.beginPath();ctx.arc(x+bw*.5,base-bh-16,bw*.9,0,Math.PI*2);ctx.fill();
+    }
+    ctx.fillStyle='#555653';ctx.fillRect(0,h*.86,w,h*.14);
+    ctx.strokeStyle='rgba(245,235,210,.7)';ctx.lineWidth=5;ctx.setLineDash([35,28]);ctx.beginPath();ctx.moveTo(0,h*.93);ctx.lineTo(w,h*.93);ctx.stroke();ctx.setLineDash([]);
+  };
+  const gifTexture=(url,width=960,height=540,kind='landscape')=>{
     const image=new Image();image.crossOrigin='anonymous';image.decoding='async';
     const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
     const ctx=canvas.getContext('2d');
     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
     texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
+    // Un vrai décor de secours est affiché immédiatement, même si le serveur GIF refuse le CORS.
+    paintOutdoorFallback(ctx,width,height,kind);texture.needsUpdate=true;
     image.onload=()=>{
       const draw=()=>{
         const iw=image.naturalWidth||960,ih=image.naturalHeight||540;
@@ -89,7 +108,7 @@ async function start3D(){
       };
       draw();animatedOutdoorTextures.push({image,texture,draw});
     };
-    image.onerror=()=>console.warn('GIF extérieur indisponible :',url);
+    image.onerror=()=>console.warn('GIF extérieur indisponible — décor de secours conservé :',url);
     image.src=url;
     return texture;
   };
@@ -109,7 +128,7 @@ async function start3D(){
   makeOutdoorScreen(new THREE.PlaneGeometry(50,38),farSide,new THREE.Vector3(0,13,-33),{y:Math.PI});
   makeOutdoorScreen(new THREE.PlaneGeometry(50,38),sideA,new THREE.Vector3(0,13,31));
   // Grand plafond de ciel animé : il couvre tout le pavillon, pas seulement les fenêtres.
-  const skyTexture=gifTexture(skyCloudGif,1280,1280);
+  const skyTexture=gifTexture(skyCloudGif,1280,1280,'sky');
   makeOutdoorScreen(new THREE.PlaneGeometry(76,64),skyTexture,new THREE.Vector3(0,32,-1),{x:Math.PI/2});
   // Sol extérieur continu : chaussée, trottoirs et marquages discrets autour du musée.
   const outdoorGround=makeBox(110,.18,110,mat(0x555653,.96),0,-.20,-1,false);
