@@ -235,8 +235,8 @@ async function start3D(){
      const walkClip=gltf.animations.find(a=>/walk/i.test(a.name))||gltf.animations[0],idleClip=gltf.animations.find(a=>/idle|stand|look/i.test(a.name)),sitClip=gltf.animations.find(a=>/sit|seated/i.test(a.name)),talkClip=gltf.animations.find(a=>/talk|chat|convers/i.test(a.name));
      const actions={walk:walkClip?mixer.clipAction(walkClip):null,idle:idleClip?mixer.clipAction(idleClip):null,sit:sitClip?mixer.clipAction(sitClip):null,talk:talkClip?mixer.clipAction(talkClip):null};
      const routes=[
-      [[-3.35,6.8,'observe'],[-3.45,5.15,'sit'],[-1.35,-1.8,'chat'],[-3.35,-5.2,'observe'],[-1.45,1,'walk']],
-      [[3.35,-4.2,'observe'],[3.45,-5.1,'sit'],[1.35,-1.8,'chat'],[3.35,-10.8,'observe'],[1.55,-5.5,'walk']],
+      [[-3.35,6.8,'observe'],[-3.45,5.15,'sit'],[-.65,-1.8,'chat'],[-3.35,-5.2,'observe'],[-1.45,1,'walk']],
+      [[3.35,-4.2,'observe'],[3.45,-5.1,'sit'],[.65,-1.8,'chat'],[3.35,-10.8,'observe'],[1.55,-5.5,'walk']],
       [[-3.35,-10.8,'observe'],[-3.45,-12.55,'sit'],[-1.4,-8.2,'chat'],[-3.35,1.7,'observe'],[-2.35,-11.5,'walk']]
      ];
      const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[]},boneRest=new Map();
