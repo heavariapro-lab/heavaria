@@ -76,7 +76,11 @@ async function start3D(){
   const barkMat=outdoorMat(0x59402c),leafMats=[outdoorMat(0x3f6340),outdoorMat(0x527448),outdoorMat(0x668052),outdoorMat(0x74865a)];
   const hedgeMat=outdoorMat(0x385b3b),facadeMat=outdoorMat(0xd0c5ae),roofMat=outdoorMat(0x65564b),windowMat=outdoorMat(0x526d78,.3);
   const skyMat=new THREE.MeshBasicMaterial({color:0x9bbdce,side:THREE.DoubleSide});skyMat.fog=false;
-  const trunkGeo=new THREE.CylinderGeometry(.13,.22,3.2,9),crownGeo=new THREE.SphereGeometry(1,12,10),shrubGeo=new THREE.SphereGeometry(1,10,8);
+  const trunkGeo=new THREE.CylinderGeometry(.13,.22,3.2,9),shrubGeo=new THREE.SphereGeometry(1,12,10);
+  // Canopées organiques : sphères déformées pour éviter l'aspect boules parfaitement régulières.
+  const crownGeo=new THREE.SphereGeometry(1,20,16);
+  {const p=crownGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=1+.075*Math.sin(x*11+y*7)*Math.cos(z*9-y*5)+.035*Math.sin(z*17+x*4);p.setXYZ(i,x*n,y*n,z*n)}p.needsUpdate=true;crownGeo.computeVertexNormals();}
+  const branchGeo=new THREE.CylinderGeometry(.045,.095,1,7);
   for(const side of [-1,1]){
     const garden=new THREE.Group();scene.add(garden);
     const ground=new THREE.Mesh(new THREE.PlaneGeometry(19,36),grassMat);ground.rotation.x=-Math.PI/2;ground.position.set(side*15,-.12,-1);ground.receiveShadow=true;garden.add(ground);
@@ -95,15 +99,39 @@ async function start3D(){
     for(let ti=0;ti<treeSpots.length;ti++){
       const [dist,z,h]=treeSpots[ti],x=side*dist;
       const trunk=new THREE.Mesh(trunkGeo,barkMat);trunk.scale.y=h/3.2;trunk.position.set(x,h*.48,z);trunk.castShadow=true;garden.add(trunk);
-      for(let k=0;k<5;k++){
-        const crown=new THREE.Mesh(crownGeo,leafMats[(ti+k)%leafMats.length]),angle=k*2.399,rad=k===0?0:1.05;
-        crown.position.set(x+Math.cos(angle)*rad,h*.78+(k%2)*.48,z+Math.sin(angle)*rad);
-        crown.scale.set(1.25+(k%2)*.18,1.18+(k%3)*.12,1.2+(k%2)*.16);crown.castShadow=true;garden.add(crown);
+      // Branches visibles entre le tronc et le feuillage, avec des inclinaisons naturelles.
+      for(let b=0;b<4;b++){
+        const a=b*Math.PI*.5+ti*.73,len=.95+(b%2)*.42,branch=new THREE.Mesh(branchGeo,barkMat);
+        branch.position.set(x+Math.cos(a)*len*.42,h*.58+(b%2)*.22,z+Math.sin(a)*len*.42);
+        branch.scale.y=len;branch.rotation.z=-Math.cos(a)*.72;branch.rotation.x=Math.sin(a)*.72;branch.castShadow=true;garden.add(branch);
+      }
+      // Plusieurs masses de feuillage irrégulières, de tailles et de tons différents.
+      for(let k=0;k<9;k++){
+        const angle=k*2.399+ti*.41,ring=k<3?.28:1.02+(k%3)*.16;
+        const crown=new THREE.Mesh(crownGeo,leafMats[(ti+k)%leafMats.length]);
+        crown.position.set(x+Math.cos(angle)*ring,h*.77+(k%3)*.34,z+Math.sin(angle)*ring);
+        crown.scale.set(1.05+(k%3)*.2,.92+(k%4)*.12,1.02+(k%2)*.2);
+        crown.rotation.set((k%3)*.09,angle*.18,(k%2?1:-1)*.07);crown.castShadow=true;garden.add(crown);
       }
     }
     for(let z=-16;z<=14;z+=4){
-      const hedge=new THREE.Mesh(new THREE.BoxGeometry(1.05,.82,2.7),hedgeMat);hedge.position.set(side*7.8,.28,z);hedge.castShadow=true;garden.add(hedge);
-      for(let n=0;n<3;n++){const bush=new THREE.Mesh(shrubGeo,leafMats[(n+Math.abs(z))%leafMats.length]);bush.position.set(side*(7.2+n*.55),.55,z+(n-1)*.52);bush.scale.set(.55,.48,.62);garden.add(bush)}
+      // Haies basses irrégulières plutôt qu'un simple bloc rectangulaire.
+      for(let n=0;n<5;n++){
+        const bush=new THREE.Mesh(shrubGeo,leafMats[(n+Math.abs(z))%leafMats.length]);
+        bush.position.set(side*(7.45+(n%2)*.24),.42+(n%3)*.09,z+(n-2)*.43);
+        bush.scale.set(.55+(n%2)*.12,.48+(n%3)*.08,.72);bush.castShadow=true;garden.add(bush);
+      }
+    }
+    // Petites touffes d'herbe réparties dans les zones proches des allées.
+    for(let g=0;g<150;g++){
+      const seed=Math.sin((g+1)*91.7+side*13.1),seed2=Math.cos((g+1)*47.3+side*8.4);
+      const gx=side*(8.1+Math.abs(seed)*10.8),gz=-16+Math.abs(seed2)*30;
+      const tuft=new THREE.Group();tuft.position.set(gx,-.08,gz);
+      for(let blade=0;blade<3;blade++){
+        const leaf=new THREE.Mesh(new THREE.ConeGeometry(.035,.22+(blade%2)*.1,4),leafMats[(g+blade)%leafMats.length]);
+        leaf.position.set((blade-1)*.045,.12,0);leaf.rotation.z=(blade-1)*.24;tuft.add(leaf);
+      }
+      garden.add(tuft);
     }
   }
   const daylight=new THREE.DirectionalLight(0xffe6c4,1.15);daylight.position.set(-8,14,6);daylight.castShadow=true;daylight.shadow.mapSize.set(1024,1024);daylight.shadow.camera.left=-28;daylight.shadow.camera.right=28;daylight.shadow.camera.top=22;daylight.shadow.camera.bottom=-22;scene.add(daylight);
