@@ -81,8 +81,10 @@ async function start3D(){
   const crownGeo=new THREE.SphereGeometry(1,20,16);
   {const p=crownGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=1+.075*Math.sin(x*11+y*7)*Math.cos(z*9-y*5)+.035*Math.sin(z*17+x*4);p.setXYZ(i,x*n,y*n,z*n)}p.needsUpdate=true;crownGeo.computeVertexNormals();}
   const branchGeo=new THREE.CylinderGeometry(.045,.095,1,7);
+  const outdoorGardens=[];
+
   for(const side of [-1,1]){
-    const garden=new THREE.Group();scene.add(garden);
+    const garden=new THREE.Group();scene.add(garden);outdoorGardens.push(garden);
     const ground=new THREE.Mesh(new THREE.PlaneGeometry(19,36),grassMat);ground.rotation.x=-Math.PI/2;ground.position.set(side*15,-.12,-1);ground.receiveShadow=true;garden.add(ground);
     const path=new THREE.Mesh(new THREE.PlaneGeometry(2.7,36),pathMat);path.rotation.x=-Math.PI/2;path.position.set(side*11.2,-.105,-1);garden.add(path);
     for(let z=-17;z<=15;z+=2.2){const edge=new THREE.Mesh(new THREE.BoxGeometry(.08,.035,.12),stoneMat);edge.position.set(side*9.78,-.07,z);garden.add(edge)}
@@ -134,6 +136,20 @@ async function start3D(){
       garden.add(tuft);
     }
   }
+  // Photographie panoramique réelle : Jardin des Plantes, Paris.
+  // Auteur : DiscoA340 — Wikimedia Commons — CC BY-SA 4.0.
+  // Source et licence : https://commons.wikimedia.org/wiki/File:Panorama_at_the_Jardin_des_Plantes_-_Trees_over_a_Path.jpg
+  const outdoorPhotoUrl='https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Panorama_at_the_Jardin_des_Plantes_-_Trees_over_a_Path.jpg/1280px-Panorama_at_the_Jardin_des_Plantes_-_Trees_over_a_Path.jpg';
+  new THREE.TextureLoader().load(outdoorPhotoUrl,(photo)=>{
+    photo.colorSpace=THREE.SRGBColorSpace;
+    for(const side of [-1,1]){
+      const view=new THREE.Mesh(new THREE.PlaneGeometry(29.5,9.2),new THREE.MeshBasicMaterial({map:photo,side:THREE.DoubleSide,fog:false,toneMapped:false}));
+      view.rotation.y=Math.PI/2;
+      view.position.set(side*23.82,4.35,-1);
+      scene.add(view);
+    }
+    outdoorGardens.forEach(garden=>{garden.visible=false});
+  },undefined,(error)=>console.warn('Panorama extérieur indisponible, conservation du jardin 3D.',error));
   const daylight=new THREE.DirectionalLight(0xffe6c4,1.15);daylight.position.set(-8,14,6);daylight.castShadow=true;daylight.shadow.mapSize.set(1024,1024);daylight.shadow.camera.left=-28;daylight.shadow.camera.right=28;daylight.shadow.camera.top=22;daylight.shadow.camera.bottom=-22;scene.add(daylight);
   // Murs fermés, avec soubassements en pierre, panneaux bordeaux et lambris bas.
   for(const side of [-1,1]){
