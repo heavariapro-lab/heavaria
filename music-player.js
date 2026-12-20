@@ -1,7 +1,7 @@
 (()=>{
  const root=document.getElementById('heavariaMusic');if(!root)return;
  const audio=new Audio();audio.preload='metadata';
- const tracks=[{title:'Ambiance du Louvre',artist:'Whispers, footsteps · extrait',src:'audio/louvre-extrait-heavaria.mp3',loop:true}];
+ const tracks=[{title:'Mac Miller — Congratulations',artist:'Mac Miller',src:'audio/congratulations.mp3',loop:true},{title:'Ambiance du Louvre',artist:'Whispers, footsteps · extrait',src:'audio/louvre-extrait-heavaria.mp3',loop:true}];
  const select=root.querySelector('#musicTrack'),play=root.querySelector('#musicPlay'),stop=root.querySelector('#musicStop'),volume=root.querySelector('#musicVolume'),toggle=root.querySelector('#musicCollapse'),panel=root.querySelector('.music-controls'),status=root.querySelector('#musicStatus');
  tracks.forEach((t,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=t.title;select.append(o)});let current=0;
  function load(i){current=i;const t=tracks[i];audio.pause();audio.src=t.src;audio.loop=t.loop;audio.load();status.textContent=t.artist;play.textContent='Écouter ♫';play.setAttribute('aria-pressed','false')}
