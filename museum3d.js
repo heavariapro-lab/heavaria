@@ -100,15 +100,17 @@ async function start3D(){
     const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,fog:false,toneMapped:false}));
     mesh.position.copy(position);mesh.rotation.set(rotation.x,rotation.y,rotation.z);mesh.renderOrder=-5;scene.add(mesh);return mesh;
   };
-  // Décor animé placé immédiatement derrière les fenêtres, à l'échelle réelle de la galerie.
+  // Grand pavillon extérieur immersif : le musée est au centre d'un environnement 360°.
+  // Les murs du décor sont volontairement éloignés du bâtiment, comme les limites d'une grande pièce.
   const sideA=gifTexture(treeWindGif),sideB=gifTexture(cherryWindGif);
-  makeOutdoorScreen(new THREE.PlaneGeometry(36,15),sideA,new THREE.Vector3(-5.18,7.45,-1),{y:Math.PI/2});
-  makeOutdoorScreen(new THREE.PlaneGeometry(36,15),sideB,new THREE.Vector3(5.18,7.45,-1),{y:-Math.PI/2});
-  makeOutdoorScreen(new THREE.PlaneGeometry(10.3,15),sideB,new THREE.Vector3(0,7.45,-17.18),{y:Math.PI});
-  makeOutdoorScreen(new THREE.PlaneGeometry(10.3,15),sideA,new THREE.Vector3(0,7.45,15.18));
-  // Ciel animé juste au-dessus du musée, visible par la verrière ouverte.
-  const skyTexture=gifTexture(skyCloudGif,960,960);
-  makeOutdoorScreen(new THREE.PlaneGeometry(36,36),skyTexture,new THREE.Vector3(0,7.65,-1),{x:Math.PI/2});
+  const farSide=gifTexture(cherryWindGif);
+  makeOutdoorScreen(new THREE.PlaneGeometry(76,38),sideA,new THREE.Vector3(-25,13,-1),{y:Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(76,38),sideB,new THREE.Vector3(25,13,-1),{y:-Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(50,38),farSide,new THREE.Vector3(0,13,-33),{y:Math.PI});
+  makeOutdoorScreen(new THREE.PlaneGeometry(50,38),sideA,new THREE.Vector3(0,13,31));
+  // Grand plafond de ciel animé : il couvre tout le pavillon, pas seulement les fenêtres.
+  const skyTexture=gifTexture(skyCloudGif,1280,1280);
+  makeOutdoorScreen(new THREE.PlaneGeometry(76,64),skyTexture,new THREE.Vector3(0,32,-1),{x:Math.PI/2});
   // Sol extérieur continu : chaussée, trottoirs et marquages discrets autour du musée.
   const outdoorGround=makeBox(110,.18,110,mat(0x555653,.96),0,-.20,-1,false);
   const pavementMat=mat(0xaaa49a,.95),roadLineMat=mat(0xd8d1bd,.85);
