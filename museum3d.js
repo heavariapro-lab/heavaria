@@ -100,15 +100,15 @@ async function start3D(){
     const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,fog:false,toneMapped:false}));
     mesh.position.copy(position);mesh.rotation.set(rotation.x,rotation.y,rotation.z);mesh.renderOrder=-5;scene.add(mesh);return mesh;
   };
-  // Quatre façades extérieures animées, à bonne distance pour éviter l'effet d'image collée.
+  // Décor animé placé immédiatement derrière les fenêtres, à l'échelle réelle de la galerie.
   const sideA=gifTexture(treeWindGif),sideB=gifTexture(cherryWindGif);
-  makeOutdoorScreen(new THREE.PlaneGeometry(110,62),sideA,new THREE.Vector3(-55,15,-1),{y:Math.PI/2});
-  makeOutdoorScreen(new THREE.PlaneGeometry(110,62),sideB,new THREE.Vector3(55,15,-1),{y:-Math.PI/2});
-  makeOutdoorScreen(new THREE.PlaneGeometry(110,30),sideB,new THREE.Vector3(0,15,-55),{y:Math.PI});
-  makeOutdoorScreen(new THREE.PlaneGeometry(110,30),sideA,new THREE.Vector3(0,15,55));
-  // Ciel animé au-dessus de toute la scène, visible par la verrière et au-delà des fenêtres.
+  makeOutdoorScreen(new THREE.PlaneGeometry(36,15),sideA,new THREE.Vector3(-5.18,7.45,-1),{y:Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(36,15),sideB,new THREE.Vector3(5.18,7.45,-1),{y:-Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(10.3,15),sideB,new THREE.Vector3(0,7.45,-17.18),{y:Math.PI});
+  makeOutdoorScreen(new THREE.PlaneGeometry(10.3,15),sideA,new THREE.Vector3(0,7.45,15.18));
+  // Ciel animé juste au-dessus du musée, visible par la verrière ouverte.
   const skyTexture=gifTexture(skyCloudGif,960,960);
-  makeOutdoorScreen(new THREE.PlaneGeometry(110,110),skyTexture,new THREE.Vector3(0,38,-1),{x:Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(36,36),skyTexture,new THREE.Vector3(0,7.65,-1),{x:Math.PI/2});
   // Sol extérieur continu : chaussée, trottoirs et marquages discrets autour du musée.
   const outdoorGround=makeBox(110,.18,110,mat(0x555653,.96),0,-.20,-1,false);
   const pavementMat=mat(0xaaa49a,.95),roadLineMat=mat(0xd8d1bd,.85);
