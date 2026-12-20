@@ -115,7 +115,8 @@ async function start3D(){
   for(const z of [-42,40])makeBox(110,.08,4,pavementMat,0,-.08,z,false);
   for(const x of [-42,42])makeBox(4,.08,110,pavementMat,x,-.08,-1,false);
   for(let z=-48;z<48;z+=7)makeBox(.12,.012,2.7,roadLineMat,0,-.095,z,false);
-  // Les façades restent dans les textures animées au loin : aucune cloison 3D ne bouche les fenêtres.\n  const daylight=new THREE.DirectionalLight(0xffe6c4,1.15);daylight.position.set(-8,14,6);daylight.castShadow=true;daylight.shadow.mapSize.set(1024,1024);daylight.shadow.camera.left=-28;daylight.shadow.camera.right=28;daylight.shadow.camera.top=22;daylight.shadow.camera.bottom=-22;scene.add(daylight);
+  // Les façades restent dans les textures animées au loin : aucune cloison 3D ne bouche les fenêtres.
+  const daylight=new THREE.DirectionalLight(0xffe6c4,1.15);daylight.position.set(-8,14,6);daylight.castShadow=true;daylight.shadow.mapSize.set(1024,1024);daylight.shadow.camera.left=-28;daylight.shadow.camera.right=28;daylight.shadow.camera.top=22;daylight.shadow.camera.bottom=-22;scene.add(daylight);
   // Murs fermés, avec soubassements en pierre, panneaux bordeaux et lambris bas.
   for(const side of [-1,1]){
     const x=side*4.92;
