@@ -73,45 +73,62 @@ async function start3D(){
   // Monde extérieur immersif à 360° : la galerie est entourée d'un décor continu.
   // Les GIF sont dessinés dans des CanvasTexture pour que Three.js actualise chaque image.
   const animatedOutdoorTextures=[];
-  // Décor extérieur fixe : photos statiques chargées directement comme textures Three.js.
-  const outdoorTexture=(url,kind='landscape')=>{
-    const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=700;
+  // Décor urbain de ville, généré localement pour ne dépendre d'aucun serveur d'images externe.
+  const cityTexture=(variant='left')=>{
+    const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=900;
     const ctx=canvas.getContext('2d');
-    const grad=ctx.createLinearGradient(0,0,0,700);
-    grad.addColorStop(0,'#9cc6dc');grad.addColorStop(.58,'#d9e5df');grad.addColorStop(.59,'#829879');grad.addColorStop(1,'#405342');
-    ctx.fillStyle=grad;ctx.fillRect(0,0,1200,700);
-    if(kind==='sky'){
-      for(let i=0;i<8;i++){const x=90+i*155,y=150+(i%3)*75;ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.ellipse(x,y,105,28,0,0,Math.PI*2);ctx.fill();}
-    }else{
-      ctx.fillStyle='#667d61';ctx.fillRect(0,420,1200,280);
-      ctx.fillStyle='#555653';ctx.fillRect(0,590,1200,110);
-      for(let i=0;i<18;i++){const x=i*72+12,h=70+(i%4)*24;ctx.fillStyle=i%2?'#8b8b7b':'#a5a08f';ctx.fillRect(x,420-h,58,h);ctx.fillStyle='#52634d';ctx.beginPath();ctx.arc(x+29,420-h-18,38,0,Math.PI*2);ctx.fill();}
+    const sky=ctx.createLinearGradient(0,0,0,900);
+    sky.addColorStop(0,variant==='left'?'#7895ad':'#9bb2c1');
+    sky.addColorStop(.58,'#d7d1c5');sky.addColorStop(1,'#b4a99a');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,1600,900);
+    // Silhouette urbaine dense : immeubles de pierre, toits et façades européennes.
+    const buildings=variant==='left'
+      ? [{x:0,w:210,h:390,c:'#82796f'},{x:185,w:235,h:510,c:'#b2a28c'},{x:400,w:185,h:330,c:'#766f68'},{x:565,w:260,h:455,c:'#c0b29d'},{x:810,w:210,h:360,c:'#8c8275'},{x:1000,w:260,h:500,c:'#b5a58e'},{x:1240,w:210,h:385,c:'#77736e'},{x:1430,w:170,h:450,c:'#a99b89'}]
+      : [{x:0,w:230,h:460,c:'#9b9589'},{x:210,w:220,h:350,c:'#777c7d'},{x:415,w:260,h:520,c:'#c2b6a4'},{x:660,w:205,h:395,c:'#8a8177'},{x:850,w:245,h:485,c:'#b6a895'},{x:1085,w:205,h:340,c:'#777d80'},{x:1275,w:240,h:465,c:'#b7aa98'},{x:1500,w:100,h:390,c:'#8b8177'}];
+    for(const b of buildings){
+      const top=570-b.h;ctx.fillStyle=b.c;ctx.fillRect(b.x,top,b.w,b.h);
+      ctx.fillStyle='rgba(48,53,56,.42)';ctx.fillRect(b.x,top,b.w,13);
+      ctx.fillStyle='#5e5a55';ctx.fillRect(b.x-8,top-12,b.w+16,16);
+      // Fenêtres répétées, avec quelques volets et linteaux.
+      const cols=Math.max(2,Math.floor(b.w/48)),rows=Math.max(3,Math.floor(b.h/72));
+      for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+        const wx=b.x+15+col*((b.w-34)/cols),wy=top+35+row*62;
+        if(wy>560)continue;
+        ctx.fillStyle=(row+col)%3===0?'#394c59':'#52636b';
+        ctx.fillRect(wx,wy,19,30);
+        ctx.fillStyle='rgba(235,220,184,.48)';ctx.fillRect(wx+2,wy+2,6,25);
+        ctx.fillStyle='rgba(55,48,42,.55)';ctx.fillRect(wx-3,wy+29,25,4);
+      }
+      if(b.h>420){ctx.fillStyle='#625b53';ctx.fillRect(b.x+b.w*.42,top-40,b.w*.16,28);ctx.fillRect(b.x+b.w*.35,top-44,b.w*.3,6);}
     }
-    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-    texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
-    const image=new Image();image.crossOrigin='anonymous';image.decoding='async';
-    image.onload=()=>{texture.image=image;texture.needsUpdate=true};
-    image.onerror=()=>console.warn('Photo extérieure indisponible, décor de secours conservé :',url);
-    image.src=url;
-    return texture;
+    // Avenue, trottoirs et circulation au pied des immeubles.
+    ctx.fillStyle='#77736d';ctx.fillRect(0,570,1600,330);
+    ctx.fillStyle='#b8afa1';ctx.fillRect(0,570,1600,48);
+    ctx.fillStyle='#d5cbbb';ctx.fillRect(0,570,1600,7);
+    ctx.fillStyle='#4d5050';ctx.fillRect(0,640,1600,260);
+    ctx.strokeStyle='rgba(238,226,201,.8)';ctx.lineWidth=7;ctx.setLineDash([70,55]);ctx.beginPath();ctx.moveTo(0,790);ctx.lineTo(1600,790);ctx.stroke();ctx.setLineDash([]);
+    // Quelques voitures discrètes pour donner une échelle urbaine.
+    for(const [x,y,w,col] of [[150,700,125,'#5b6265'],[650,750,145,'#8a5548'],[1160,680,130,'#d0c5ae']]){
+      ctx.fillStyle=col;ctx.fillRect(x,y,w,42);ctx.beginPath();ctx.arc(x+28,y+42,13,0,Math.PI*2);ctx.arc(x+w-28,y+42,13,0,Math.PI*2);ctx.fillStyle='#282a2b';ctx.fill();
+    }
+    const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.magFilter=THREE.LinearFilter;return tex;
   };
-  const makeOutdoorScreen=(geometry,texture,position,rotation={x:0,y:0,z:0})=>{
-    const material=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,fog:false,toneMapped:false,depthWrite:false});
-    const mesh=new THREE.Mesh(geometry,material);
-    mesh.position.copy(position);mesh.rotation.set(rotation.x,rotation.y,rotation.z);mesh.renderOrder=1;scene.add(mesh);return mesh;
+  const skyTexture=()=>{
+    const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=700;const ctx=canvas.getContext('2d');
+    const g=ctx.createLinearGradient(0,0,0,700);g.addColorStop(0,'#7898b2');g.addColorStop(1,'#e6ded0');ctx.fillStyle=g;ctx.fillRect(0,0,1200,700);
+    for(let i=0;i<9;i++){ctx.fillStyle='rgba(255,255,255,.42)';ctx.beginPath();ctx.ellipse(80+i*145,150+(i%3)*70,105,24,0,0,Math.PI*2);ctx.fill();}
+    const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;return t;
   };
-  // Le musée se trouve dans une grande cour extérieure : les vues sont à plusieurs mètres des fenêtres.
-  const parkPhoto=outdoorTexture('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1600&q=85');
-  const streetPhoto=outdoorTexture('https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1600&q=85');
-  const skylinePhoto=outdoorTexture('https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1600&q=85');
-  const skyPhoto=outdoorTexture('https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1600&q=85','sky');
-  // Façades paysagères hors du bâtiment, alignées avec les grandes fenêtres latérales.
-  makeOutdoorScreen(new THREE.PlaneGeometry(42,16),parkPhoto,new THREE.Vector3(-5.38,6,-1),{y:Math.PI/2});
-  makeOutdoorScreen(new THREE.PlaneGeometry(42,16),streetPhoto,new THREE.Vector3(5.38,6,-1),{y:-Math.PI/2});
-  makeOutdoorScreen(new THREE.PlaneGeometry(24,16),skylinePhoto,new THREE.Vector3(0,6,-17.55),{y:Math.PI});
-  makeOutdoorScreen(new THREE.PlaneGeometry(24,16),parkPhoto,new THREE.Vector3(0,6,15.55));
-  // Photo du ciel au-dessus de la verrière, à faible distance pour être réellement visible.
+  const leftCity=cityTexture('left'),rightCity=cityTexture('right'),skyPhoto=skyTexture();
+  // Deux panoramas urbains, visibles uniquement par les fenêtres latérales.
+  makeOutdoorScreen(new THREE.PlaneGeometry(42,16),leftCity,new THREE.Vector3(-5.38,6,-1),{y:Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(42,16),rightCity,new THREE.Vector3(5.38,6,-1),{y:-Math.PI/2});
+  // Le ciel reste au-dessus de la verrière. Aucun panneau photo devant ou derrière l'entrée.
   makeOutdoorScreen(new THREE.PlaneGeometry(4.5,25),skyPhoto,new THREE.Vector3(0,6.35,-1),{x:Math.PI/2});
+  // Mur de fond derrière le visiteur au point de départ, avant le premier portail.
+  makeBox(10,5.25,.36,ivory,0,2.58,15.55);
+  makeBox(9.7,2.7,.08,redWall,0,3.8,15.78,false);
+  makeBox(9.7,1.08,.1,ivory,0,.56,15.78);
   // Sol extérieur continu : chaussée et trottoirs autour du musée.
   const outdoorGround=makeBox(110,.18,110,mat(0x555653,.96),0,-.20,-1,false);
   const pavementMat=mat(0xaaa49a,.95),roadLineMat=mat(0xd8d1bd,.85);
