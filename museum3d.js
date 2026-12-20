@@ -114,19 +114,7 @@ async function start3D(){
   for(const z of [-42,40])makeBox(110,.08,4,pavementMat,0,-.08,z,false);
   for(const x of [-42,42])makeBox(4,.08,110,pavementMat,x,-.08,-1,false);
   for(let z=-48;z<48;z+=7)makeBox(.12,.012,2.7,roadLineMat,0,-.095,z,false);
-  // Quelques façades et silhouettes de rue en volume pour donner de la profondeur au décor.
-  const cityWallMat=mat(0xb7aa98,.92),cityDarkMat=mat(0x554b42,.85),windowMat=new THREE.MeshBasicMaterial({color:0x9ca9a5});
-  for(const side of [-1,1]){
-    for(let i=0;i<5;i++){
-      const z=-20+i*9.5,h=7+(i%3)*1.5,w=5.5;
-      makeBox(1.0,h,w,cityWallMat,side*27,h/2-0.1,z,false);
-      for(let yy=2;yy<h-1;yy+=2.4)for(const zz of [z-1.45,z+1.45]){
-        const win=new THREE.Mesh(new THREE.PlaneGeometry(.04,1.05),windowMat);win.rotation.y=Math.PI/2;win.position.set(side*26.48,yy,zz);scene.add(win);
-      }
-      makeBox(1.4,.28,w+.3,cityDarkMat,side*27,h+.08,z,false);
-    }
-  }
-  const daylight=new THREE.DirectionalLight(0xffe6c4,1.15);daylight.position.set(-8,14,6);daylight.castShadow=true;daylight.shadow.mapSize.set(1024,1024);daylight.shadow.camera.left=-28;daylight.shadow.camera.right=28;daylight.shadow.camera.top=22;daylight.shadow.camera.bottom=-22;scene.add(daylight);
+  // Les façades restent dans les textures animées au loin : aucune cloison 3D ne bouche les fenêtres.\n  const daylight=new THREE.DirectionalLight(0xffe6c4,1.15);daylight.position.set(-8,14,6);daylight.castShadow=true;daylight.shadow.mapSize.set(1024,1024);daylight.shadow.camera.left=-28;daylight.shadow.camera.right=28;daylight.shadow.camera.top=22;daylight.shadow.camera.bottom=-22;scene.add(daylight);
   // Murs fermés, avec soubassements en pierre, panneaux bordeaux et lambris bas.
   for(const side of [-1,1]){
     const x=side*4.92;
