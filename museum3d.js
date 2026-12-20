@@ -94,13 +94,14 @@ async function start3D(){
     return texture;
   };
   const treeWindGif='https://commons.wikimedia.org/wiki/Special:FilePath/Wind_01.gif';
+  const cherryWindGif='https://commons.wikimedia.org/wiki/Special:FilePath/Cherry_tree_moving_in_the_wind_1.gif';
   const skyCloudGif='https://commons.wikimedia.org/wiki/Special:FilePath/Nimbostratus_pannus_clouds_moving_in_the_wind.gif';
   const makeOutdoorScreen=(geometry,texture,position,rotation={x:0,y:0,z:0})=>{
     const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,fog:false,toneMapped:false}));
     mesh.position.copy(position);mesh.rotation.set(rotation.x,rotation.y,rotation.z);mesh.renderOrder=-5;scene.add(mesh);return mesh;
   };
   // Quatre façades extérieures animées, à bonne distance pour éviter l'effet d'image collée.
-  const sideA=gifTexture(treeWindGif),sideB=gifTexture(treeWindGif);
+  const sideA=gifTexture(treeWindGif),sideB=gifTexture(cherryWindGif);
   makeOutdoorScreen(new THREE.PlaneGeometry(110,62),sideA,new THREE.Vector3(-55,15,-1),{y:Math.PI/2});
   makeOutdoorScreen(new THREE.PlaneGeometry(110,62),sideB,new THREE.Vector3(55,15,-1),{y:-Math.PI/2});
   makeOutdoorScreen(new THREE.PlaneGeometry(110,30),sideB,new THREE.Vector3(0,15,-55),{y:Math.PI});
