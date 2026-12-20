@@ -73,13 +73,19 @@ async function start3D(){
   // Murs fermés, avec soubassements en pierre, panneaux bordeaux et lambris bas.
   for(const side of [-1,1]){
     const x=side*4.92;
-    makeBox(.34,5.25,32,ivory,x,2.58,-1);
-    makeBox(.08,2.72,31.8,redWall,side*4.73,3.8,-1,false);
-    makeBox(.12,1.08,31.8,ivory,x-side*.2,.56,-1);
-    makeBox(.2,.16,31.8,gold,side*4.62,1.16,-1);
-    makeBox(.18,.12,31.8,ivoryLight,side*4.62,1.28,-1);
-    makeBox(.28,.2,31.8,ivoryLight,x,5.08,-1);
-    makeBox(.32,.12,31.8,gold,x,4.91,-1);
+    const windowCenters=[7,-2,-11],windowWidth=2.65,windowBottom=1.62,windowTop=4.32;
+    const addWallRun=(zStart,zEnd)=>{const len=zStart-zEnd;if(len<=0)return;const mid=(zStart+zEnd)/2;makeBox(.34,5.25,len,ivory,x,2.58,mid);makeBox(.08,2.72,len-.08,redWall,side*4.73,3.8,mid,false)};
+    let wallCursor=14.8;for(const wz of windowCenters){addWallRun(wallCursor,wz+windowWidth/2);wallCursor=wz-windowWidth/2}addWallRun(wallCursor,-17);
+    for(const wz of windowCenters){
+      const paneW=windowWidth-.12,paneH=windowTop-windowBottom;
+      makeBox(.34,windowBottom,windowWidth,ivory,x,windowBottom/2,wz);makeBox(.34,5.25-windowTop,windowWidth,ivory,x,(5.25+windowTop)/2,wz);
+      const skyMat=mat(0xb9d8e6,.95),landMat=mat(0x829b78,.98);makeBox(.035,paneH,paneW,skyMat,side*5.10,(windowBottom+windowTop)/2,wz,false);makeBox(.04,.55,paneW,landMat,side*5.075,1.88,wz,false);
+      const glassPane=new THREE.Mesh(new THREE.PlaneGeometry(paneW,paneH),glass);glassPane.rotation.y=Math.PI/2;glassPane.position.set(side*4.735,(windowBottom+windowTop)/2,wz);scene.add(glassPane);
+      for(const zz of [wz-windowWidth/2,wz+windowWidth/2])makeBox(.14,paneH+.2,.14,gold,side*4.66,(windowBottom+windowTop)/2,zz,false);
+      for(const yy of [windowBottom,windowTop])makeBox(.16,.14,windowWidth+.12,gold,side*4.66,yy,wz,false);
+      makeBox(.12,.07,paneW,ivoryLight,side*4.65,(windowBottom+windowTop)/2,wz,false);
+    }
+    makeBox(.12,1.08,31.8,ivory,x-side*.2,.56,-1);makeBox(.2,.16,31.8,gold,side*4.62,1.16,-1);makeBox(.18,.12,31.8,ivoryLight,side*4.62,1.28,-1);makeBox(.28,.2,31.8,ivoryLight,x,5.08,-1);makeBox(.32,.12,31.8,gold,x,4.91,-1);
     // Série de cadres de boiseries en relief, sous la ligne de cimaises.
     for(let z=13;z>=-15;z-=2.55){
       makeBox(.055,2.35,.055,ivoryLight,side*4.60,2.95,z);
@@ -97,6 +103,15 @@ async function start3D(){
       makeBox(.62,.13,.62,ivoryLight,side*4.56,1.18,z);
       const capital=new THREE.Mesh(new THREE.CylinderGeometry(.34,.27,.22,12),ivoryLight);capital.position.set(side*4.56,4.66,z);scene.add(capital);
     }
+  }
+  const benchMat=mat(0x4a3024,.55),seatMat=mat(0x9b7470,.88);
+  for(const [bx,bz] of [[-3.48,5.15],[3.48,-5.1],[-3.48,-12.55]]){
+    const bench=new THREE.Group();bench.position.set(bx,0,bz);scene.add(bench);
+    const seat=new THREE.Mesh(new THREE.BoxGeometry(1.42,.16,.48),seatMat);seat.position.y=.57;seat.castShadow=true;bench.add(seat);
+    const base=new THREE.Mesh(new THREE.BoxGeometry(1.48,.13,.5),benchMat);base.position.y=.43;bench.add(base);
+    const back=new THREE.Mesh(new THREE.BoxGeometry(1.42,.72,.13),benchMat);back.position.set(0,.91,-.22);bench.add(back);
+    for(const lx of [-.58,.58]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,.48,.13),benchMat);leg.position.set(lx,.22,0);bench.add(leg);}
+    const trimSeat=new THREE.Mesh(new THREE.BoxGeometry(1.5,.045,.53),gold);trimSeat.position.y=.68;bench.add(trimSeat);
   }
   // Mur de fond fermé.
   makeBox(10,5.25,.36,ivory,0,2.58,-17);
@@ -217,9 +232,14 @@ async function start3D(){
      model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide}}});
      scene.add(model);
      const mixer=new THREE.AnimationMixer(model);
-     const walkClip=gltf.animations.find(a=>/walk/i.test(a.name))||gltf.animations[0];
-     if(walkClip)mixer.clipAction(walkClip).play();
-     const agent={model,mixer,route:cfg.route.map(p=>new THREE.Vector3(p[0],0,p[1])),target:1,speed:.58+ni*.08,phase:ni*2.1,body:{x:cfg.x,z:cfg.z,radius:.34},pause:ni*1.8};
+     const walkClip=gltf.animations.find(a=>/walk/i.test(a.name))||gltf.animations[0],idleClip=gltf.animations.find(a=>/idle|stand|look/i.test(a.name)),sitClip=gltf.animations.find(a=>/sit|seated/i.test(a.name)),talkClip=gltf.animations.find(a=>/talk|chat|convers/i.test(a.name));
+     const actions={walk:walkClip?mixer.clipAction(walkClip):null,idle:idleClip?mixer.clipAction(idleClip):null,sit:sitClip?mixer.clipAction(sitClip):null,talk:talkClip?mixer.clipAction(talkClip):null};
+     const routes=[
+      [[-3.35,6.8,'observe'],[-3.45,5.15,'sit'],[-1.35,-1.8,'chat'],[-3.35,-5.2,'observe'],[-1.45,1,'walk']],
+      [[3.35,-4.2,'observe'],[3.45,-5.1,'sit'],[1.35,-1.8,'chat'],[3.35,-10.8,'observe'],[1.55,-5.5,'walk']],
+      [[-3.35,-10.8,'observe'],[-3.45,-12.55,'sit'],[-1.4,-8.2,'chat'],[-3.35,1.7,'observe'],[-2.35,-11.5,'walk']]
+     ];
+     const agent={model,mixer,actions,route:routes[ni].map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2]})),target:0,speed:.48+ni*.055,phase:ni*2.1,body:{x:cfg.x,z:cfg.z,radius:.36},pause:ni*.8,state:'walk',currentAction:null};
      npcAgents.push(agent);npcCollisionBodies.push(agent.body);
     }catch(npcError){console.warn('Visiteur 3D non chargé:',cfg.url,npcError)}
    }
@@ -258,9 +278,11 @@ async function start3D(){
     agent.mixer.update(dt);
     agent.pause=Math.max(0,agent.pause-dt);
     const target=agent.route[agent.target];
-    const dx=target.x-agent.model.position.x,dz=target.z-agent.model.position.z,dist=Math.hypot(dx,dz);
-    if(dist<.22){agent.target=(agent.target+1)%agent.route.length;agent.pause=1.5+(agent.phase%2);agent.model.rotation.y+=Math.PI*.35;continue}
-    if(agent.pause>0)continue;
+    const dx=target.point.x-agent.model.position.x,dz=target.point.z-agent.model.position.z,dist=Math.hypot(dx,dz);
+    const playAgentAction=name=>{if(agent.currentAction===name)return;const next=agent.actions[name]||agent.actions.idle||agent.actions.walk;if(!next)return;Object.values(agent.actions).forEach(action=>{if(action&&action!==next)action.fadeOut(.22)});next.reset().fadeIn(.22).play();agent.currentAction=name};
+    if(dist<.24){agent.state=target.activity||'observe';agent.target=(agent.target+1)%agent.route.length;agent.pause=agent.state==='sit'?5.5:agent.state==='chat'?3.8:agent.state==='observe'?3.2:1;if(agent.state==='observe')agent.model.rotation.y=agent.model.position.x<0?-Math.PI/2:Math.PI/2;playAgentAction(agent.state==='sit'?'sit':agent.state==='chat'?'talk':'idle');continue}
+    if(agent.pause>0){if(agent.state==='chat'){const partner=npcAgents.find(o=>o!==agent&&Math.hypot(o.model.position.x-agent.model.position.x,o.model.position.z-agent.model.position.z)<2.2);if(partner){agent.model.rotation.y=Math.atan2(partner.model.position.x-agent.model.position.x,partner.model.position.z-agent.model.position.z);playAgentAction('talk')}}continue}
+    playAgentAction('walk');
     let vx=dx/Math.max(dist,.001),vz=dz/Math.max(dist,.001);
     // Évitement doux des autres visiteurs et du visiteur contrôlé.
     for(const other of npcAgents){if(other===agent)continue;const ox=agent.model.position.x-other.model.position.x,oz=agent.model.position.z-other.model.position.z,od=Math.hypot(ox,oz);if(od<.95&&od>.001){vx+=ox/od*.9;vz+=oz/od*.9}}
