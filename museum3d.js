@@ -95,26 +95,25 @@ async function start3D(){
   };
   const treeWindGif='https://commons.wikimedia.org/wiki/Special:FilePath/Wind_01.gif';
   const skyCloudGif='https://commons.wikimedia.org/wiki/Special:FilePath/Nimbostratus_pannus_clouds_moving_in_the_wind.gif';
-  const parkCloudGif='https://commons.wikimedia.org/wiki/Special:FilePath/Nubes_movimiento.gif';
   const makeOutdoorScreen=(geometry,texture,position,rotation={x:0,y:0,z:0})=>{
     const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,fog:false,toneMapped:false}));
     mesh.position.copy(position);mesh.rotation.set(rotation.x,rotation.y,rotation.z);mesh.renderOrder=-5;scene.add(mesh);return mesh;
   };
   // Quatre façades extérieures animées, à bonne distance pour éviter l'effet d'image collée.
-  const sideA=gifTexture(treeWindGif),sideB=gifTexture(parkCloudGif);
-  makeOutdoorScreen(new THREE.PlaneGeometry(58,23),sideA,new THREE.Vector3(-25,11,-1),{y:Math.PI/2});
-  makeOutdoorScreen(new THREE.PlaneGeometry(58,23),sideB,new THREE.Vector3(25,11,-1),{y:-Math.PI/2});
-  makeOutdoorScreen(new THREE.PlaneGeometry(50,23),sideB,new THREE.Vector3(0,11,-27),{y:Math.PI});
-  makeOutdoorScreen(new THREE.PlaneGeometry(50,23),sideA,new THREE.Vector3(0,11,25));
+  const sideA=gifTexture(treeWindGif),sideB=gifTexture(treeWindGif);
+  makeOutdoorScreen(new THREE.PlaneGeometry(110,30),sideA,new THREE.Vector3(-55,15,-1),{y:Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(110,30),sideB,new THREE.Vector3(55,15,-1),{y:-Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(110,30),sideB,new THREE.Vector3(0,15,-55),{y:Math.PI});
+  makeOutdoorScreen(new THREE.PlaneGeometry(110,30),sideA,new THREE.Vector3(0,15,55));
   // Ciel animé au-dessus de toute la scène, visible par la verrière et au-delà des fenêtres.
   const skyTexture=gifTexture(skyCloudGif);
-  makeOutdoorScreen(new THREE.PlaneGeometry(58,58),skyTexture,new THREE.Vector3(0,23,-1),{x:Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(110,110),skyTexture,new THREE.Vector3(0,38,-1),{x:Math.PI/2});
   // Sol extérieur continu : chaussée, trottoirs et marquages discrets autour du musée.
-  const outdoorGround=makeBox(58,.18,58,mat(0x555653,.96),0,-.20,-1,false);
+  const outdoorGround=makeBox(110,.18,110,mat(0x555653,.96),0,-.20,-1,false);
   const pavementMat=mat(0xaaa49a,.95),roadLineMat=mat(0xd8d1bd,.85);
-  for(const z of [-19,17])makeBox(58,.08,4,pavementMat,0,-.08,z,false);
-  for(const x of [-19,19])makeBox(4,.08,58,pavementMat,x,-.08,-1,false);
-  for(let z=-24;z<24;z+=7)makeBox(.12,.012,2.7,roadLineMat,0,-.095,z,false);
+  for(const z of [-42,40])makeBox(110,.08,4,pavementMat,0,-.08,z,false);
+  for(const x of [-42,42])makeBox(4,.08,110,pavementMat,x,-.08,-1,false);
+  for(let z=-48;z<48;z+=7)makeBox(.12,.012,2.7,roadLineMat,0,-.095,z,false);
   // Quelques façades et silhouettes de rue en volume pour donner de la profondeur au décor.
   const cityWallMat=mat(0xb7aa98,.92),cityDarkMat=mat(0x554b42,.85),windowMat=new THREE.MeshBasicMaterial({color:0x9ca9a5});
   for(const side of [-1,1]){
