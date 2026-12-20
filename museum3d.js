@@ -255,10 +255,13 @@ async function start3D(){
     {url:'https://www.innerscene.com/api/library/relaxed-walk-harper-3d-person-animated-b504cbac/download',x:1.55,z:-5.5,route:[[1.55,-5.5],[1.55,-10],[2.25,-12],[2.25,-7]]},
     {url:'https://www.innerscene.com/api/library/relaxed-walk-sam-3d-person-animated-732f1206/download',x:-2.35,z:-11.5,route:[[-2.35,-11.5],[-2.35,-7],[-1.8,-4],[-1.8,-9]]}
    ];
+   // Les trois modèles pèsent lourd : les télécharger en parallèle évite une attente séquentielle.
+   const npcLoads=await Promise.allSettled(npcSources.map(cfg=>npcLoader.loadAsync(cfg.url)));
    for(let ni=0;ni<npcSources.length;ni++){
     const cfg=npcSources[ni];
     try{
-     const gltf=await npcLoader.loadAsync(cfg.url);
+     const loaded=npcLoads[ni];if(loaded.status!=='fulfilled')throw loaded.reason;
+     const gltf=loaded.value;
      if(!active)break;
      const model=cloneSkinned(gltf.scene);
      const bounds=new THREE.Box3().setFromObject(model),height=Math.max(.1,bounds.max.y-bounds.min.y);
@@ -282,7 +285,8 @@ async function start3D(){
      npcAgents.push(agent);npcCollisionBodies.push(agent.body);
     }catch(npcError){console.warn('Visiteur 3D non chargé:',cfg.url,npcError)}
    }
-   if(npcAgents.length)console.info(npcAgents.length+' visiteurs humains animés chargés');
+   console.info(npcAgents.length+' visiteurs humains animés chargés sur '+npcSources.length+' attendus');
+   if(!npcAgents.length)setHint('Les visiteurs 3D ne se sont pas chargés. Vérifiez la connexion puis rechargez le musée.');
   }catch(npcSetupError){console.warn('Chargement des visiteurs 3D impossible',npcSetupError)}
   const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now();
   function inspect(){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit){const w=hit.object.userData.work;$('museum3dCardTitle').textContent=w.name||'Œuvre HEAVARIA';$('museum3dCard').hidden=false;$('museum3dCard').dataset.work=String(w.id||w.name);selected=w}else{$('museum3dCard').hidden=true;selected=null}}
