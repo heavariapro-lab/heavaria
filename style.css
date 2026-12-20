@@ -697,3 +697,17 @@
 
 /* Lecteur musical HEAVARIA */
 .music-player{position:fixed;z-index:1200;right:22px;bottom:20px;width:min(330px,calc(100vw - 28px));padding:15px 16px;border:1px solid rgba(115,79,66,.22);border-radius:18px;background:rgba(250,246,238,.96);box-shadow:0 12px 40px rgba(48,31,25,.18);backdrop-filter:blur(16px);color:#392b27;font-family:'Instrument Sans',sans-serif}.music-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.music-brand{font-family:'Fraunces',serif;font-size:17px}.music-collapse{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:7px 0 7px 8px}.music-controls{padding-top:12px}.music-controls select{width:100%;padding:10px 12px;border:1px solid rgba(80,55,45,.2);border-radius:10px;background:#fffdf9;color:inherit;font:inherit}.music-status{min-height:18px;margin:8px 0 10px;font-size:12px;opacity:.72}.music-actions{display:flex;gap:8px}.music-actions button{border:1px solid #6c4a3d;border-radius:999px;padding:8px 13px;background:#49342d;color:white;font:inherit;font-size:13px;cursor:pointer}.music-actions button#musicStop{background:transparent;color:#49342d}.music-volume{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px}.music-volume input{flex:1;accent-color:#79564a;min-width:0}@media(max-width:600px){.music-player{right:10px;bottom:10px;padding:12px 13px}.music-brand{font-size:15px}}
+
+
+/* Lecteur musical : visible après l'introduction, déplaçable et masqué dans le musée */
+.music-player{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s ease,visibility .35s ease,box-shadow .2s ease;z-index:90}
+.music-player.music-ready{opacity:1;visibility:visible;pointer-events:auto}
+.music-player.museum-active{display:none!important}
+.music-head{cursor:grab;user-select:none}
+.music-player.is-dragging .music-head{cursor:grabbing}
+.music-player.is-dragging{box-shadow:0 18px 55px rgba(48,31,25,.28)}
+.music-player.is-collapsed{width:62px;min-width:62px;padding:10px 12px;border-radius:16px}
+.music-player.is-collapsed .music-brand{display:none}
+.music-player.is-collapsed .music-head{justify-content:center;gap:0}
+.music-player.is-collapsed .music-collapse{padding:4px 7px;font-size:19px;line-height:1}
+@media(max-width:600px){.music-player.is-collapsed{width:54px;min-width:54px;padding:8px}}
