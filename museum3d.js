@@ -73,9 +73,9 @@ async function start3D(){
   // Monde extérieur immersif à 360° : la galerie est entourée d'un décor continu.
   // Les GIF sont dessinés dans des CanvasTexture pour que Three.js actualise chaque image.
   const animatedOutdoorTextures=[];
-  const gifTexture=(url)=>{
+  const gifTexture=(url,width=960,height=540)=>{
     const image=new Image();image.crossOrigin='anonymous';image.decoding='async';
-    const canvas=document.createElement('canvas');canvas.width=960;canvas.height=540;
+    const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
     const ctx=canvas.getContext('2d');
     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
     texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
@@ -101,12 +101,12 @@ async function start3D(){
   };
   // Quatre façades extérieures animées, à bonne distance pour éviter l'effet d'image collée.
   const sideA=gifTexture(treeWindGif),sideB=gifTexture(treeWindGif);
-  makeOutdoorScreen(new THREE.PlaneGeometry(110,30),sideA,new THREE.Vector3(-55,15,-1),{y:Math.PI/2});
-  makeOutdoorScreen(new THREE.PlaneGeometry(110,30),sideB,new THREE.Vector3(55,15,-1),{y:-Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(110,62),sideA,new THREE.Vector3(-55,15,-1),{y:Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(110,62),sideB,new THREE.Vector3(55,15,-1),{y:-Math.PI/2});
   makeOutdoorScreen(new THREE.PlaneGeometry(110,30),sideB,new THREE.Vector3(0,15,-55),{y:Math.PI});
   makeOutdoorScreen(new THREE.PlaneGeometry(110,30),sideA,new THREE.Vector3(0,15,55));
   // Ciel animé au-dessus de toute la scène, visible par la verrière et au-delà des fenêtres.
-  const skyTexture=gifTexture(skyCloudGif);
+  const skyTexture=gifTexture(skyCloudGif,960,960);
   makeOutdoorScreen(new THREE.PlaneGeometry(110,110),skyTexture,new THREE.Vector3(0,38,-1),{x:Math.PI/2});
   // Sol extérieur continu : chaussée, trottoirs et marquages discrets autour du musée.
   const outdoorGround=makeBox(110,.18,110,mat(0x555653,.96),0,-.20,-1,false);
