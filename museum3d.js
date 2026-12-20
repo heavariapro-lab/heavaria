@@ -70,6 +70,43 @@ async function start3D(){
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,32),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-.04,-1);floor.receiveShadow=true;scene.add(floor);
   const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(10,32),ceilingMat);ceiling.rotation.x=Math.PI/2;ceiling.position.set(0,5.25,-1);scene.add(ceiling);
   const makeBox=(w,h,d,material,x,y,z,cast=true)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m};
+  // Extérieurs 3D visibles par les fenêtres : jardins, allées, arbres et architecture lointaine.
+  const outdoorMat=(color,rough=.9)=>{const m=new THREE.MeshStandardMaterial({color,roughness:rough});m.fog=false;return m};
+  const grassMat=outdoorMat(0x526d45),pathMat=outdoorMat(0xb6a58a),stoneMat=outdoorMat(0x9d9788);
+  const barkMat=outdoorMat(0x59402c),leafMats=[outdoorMat(0x3f6340),outdoorMat(0x527448),outdoorMat(0x668052),outdoorMat(0x74865a)];
+  const hedgeMat=outdoorMat(0x385b3b),facadeMat=outdoorMat(0xd0c5ae),roofMat=outdoorMat(0x65564b),windowMat=outdoorMat(0x526d78,.3);
+  const skyMat=new THREE.MeshBasicMaterial({color:0x9bbdce,side:THREE.DoubleSide});skyMat.fog=false;
+  const trunkGeo=new THREE.CylinderGeometry(.13,.22,3.2,9),crownGeo=new THREE.SphereGeometry(1,12,10),shrubGeo=new THREE.SphereGeometry(1,10,8);
+  for(const side of [-1,1]){
+    const garden=new THREE.Group();scene.add(garden);
+    const ground=new THREE.Mesh(new THREE.PlaneGeometry(19,36),grassMat);ground.rotation.x=-Math.PI/2;ground.position.set(side*15,-.12,-1);ground.receiveShadow=true;garden.add(ground);
+    const path=new THREE.Mesh(new THREE.PlaneGeometry(2.7,36),pathMat);path.rotation.x=-Math.PI/2;path.position.set(side*11.2,-.105,-1);garden.add(path);
+    for(let z=-17;z<=15;z+=2.2){const edge=new THREE.Mesh(new THREE.BoxGeometry(.08,.035,.12),stoneMat);edge.position.set(side*9.78,-.07,z);garden.add(edge)}
+    const sky=new THREE.Mesh(new THREE.PlaneGeometry(36,16),skyMat);sky.rotation.y=Math.PI/2;sky.position.set(side*27,8,-1);garden.add(sky);
+    const facade=new THREE.Mesh(new THREE.BoxGeometry(.55,7.2,35),facadeMat);facade.position.set(side*24,3.55,-1);facade.castShadow=true;garden.add(facade);
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(1.05,.42,35.8),roofMat);roof.position.set(side*24,7.28,-1);garden.add(roof);
+    const cornice=new THREE.Mesh(new THREE.BoxGeometry(.82,.22,35.3),stoneMat);cornice.position.set(side*23.65,6.85,-1);garden.add(cornice);
+    for(let z=-15;z<=13;z+=3.5){
+      const win=new THREE.Mesh(new THREE.BoxGeometry(.08,1.45,1.05),windowMat);win.position.set(side*23.69,3.9,z);garden.add(win);
+      for(const dz of [-.57,.57]){const frame=new THREE.Mesh(new THREE.BoxGeometry(.12,1.62,.08),stoneMat);frame.position.set(side*23.62,3.9,z+dz);garden.add(frame)}
+      const sill=new THREE.Mesh(new THREE.BoxGeometry(.32,.1,1.25),stoneMat);sill.position.set(side*23.55,3.08,z);garden.add(sill);
+    }
+    const treeSpots=[[8.7,8,5.5],[13.2,4,4.7],[17.1,10,5.8],[9.1,-1.2,4.8],[15.8,-4.7,5.6],[19.1,-1.5,4.5],[8.8,-10.8,5.4],[13.7,-14,4.8],[18.2,-10,5.7]];
+    for(let ti=0;ti<treeSpots.length;ti++){
+      const [dist,z,h]=treeSpots[ti],x=side*dist;
+      const trunk=new THREE.Mesh(trunkGeo,barkMat);trunk.scale.y=h/3.2;trunk.position.set(x,h*.48,z);trunk.castShadow=true;garden.add(trunk);
+      for(let k=0;k<5;k++){
+        const crown=new THREE.Mesh(crownGeo,leafMats[(ti+k)%leafMats.length]),angle=k*2.399,rad=k===0?0:1.05;
+        crown.position.set(x+Math.cos(angle)*rad,h*.78+(k%2)*.48,z+Math.sin(angle)*rad);
+        crown.scale.set(1.25+(k%2)*.18,1.18+(k%3)*.12,1.2+(k%2)*.16);crown.castShadow=true;garden.add(crown);
+      }
+    }
+    for(let z=-16;z<=14;z+=4){
+      const hedge=new THREE.Mesh(new THREE.BoxGeometry(1.05,.82,2.7),hedgeMat);hedge.position.set(side*7.8,.28,z);hedge.castShadow=true;garden.add(hedge);
+      for(let n=0;n<3;n++){const bush=new THREE.Mesh(shrubGeo,leafMats[(n+Math.abs(z))%leafMats.length]);bush.position.set(side*(7.2+n*.55),.55,z+(n-1)*.52);bush.scale.set(.55,.48,.62);garden.add(bush)}
+    }
+  }
+  const daylight=new THREE.DirectionalLight(0xffe6c4,1.15);daylight.position.set(-8,14,6);daylight.castShadow=true;daylight.shadow.mapSize.set(1024,1024);daylight.shadow.camera.left=-28;daylight.shadow.camera.right=28;daylight.shadow.camera.top=22;daylight.shadow.camera.bottom=-22;scene.add(daylight);
   // Murs fermés, avec soubassements en pierre, panneaux bordeaux et lambris bas.
   for(const side of [-1,1]){
     const x=side*4.92;
@@ -79,7 +116,7 @@ async function start3D(){
     for(const wz of windowCenters){
       const paneW=windowWidth-.12,paneH=windowTop-windowBottom;
       makeBox(.34,windowBottom,windowWidth,ivory,x,windowBottom/2,wz);makeBox(.34,5.25-windowTop,windowWidth,ivory,x,(5.25+windowTop)/2,wz);
-      const skyMat=mat(0xb9d8e6,.95),landMat=mat(0x829b78,.98);makeBox(.035,paneH,paneW,skyMat,side*5.10,(windowBottom+windowTop)/2,wz,false);makeBox(.04,.55,paneW,landMat,side*5.075,1.88,wz,false);
+      // Le jardin 3D extérieur est placé derrière les vitrages, sans décor plaqué.
       const glassPane=new THREE.Mesh(new THREE.PlaneGeometry(paneW,paneH),glass);glassPane.rotation.y=Math.PI/2;glassPane.position.set(side*4.735,(windowBottom+windowTop)/2,wz);scene.add(glassPane);
       for(const zz of [wz-windowWidth/2,wz+windowWidth/2])makeBox(.14,paneH+.2,.14,gold,side*4.66,(windowBottom+windowTop)/2,zz,false);
       for(const yy of [windowBottom,windowTop])makeBox(.16,.14,windowWidth+.12,gold,side*4.66,yy,wz,false);
