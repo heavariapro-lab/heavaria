@@ -106,10 +106,10 @@ async function start3D(){
   const skylinePhoto=outdoorTexture('https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1600&q=85');
   const skyPhoto=outdoorTexture('https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1600&q=85','sky');
   // Façades paysagères hors du bâtiment, alignées avec les grandes fenêtres latérales.
-  makeOutdoorScreen(new THREE.PlaneGeometry(42,16),parkPhoto,new THREE.Vector3(-10,6,-1),{y:Math.PI/2});
-  makeOutdoorScreen(new THREE.PlaneGeometry(42,16),streetPhoto,new THREE.Vector3(10,6,-1),{y:-Math.PI/2});
-  makeOutdoorScreen(new THREE.PlaneGeometry(24,16),skylinePhoto,new THREE.Vector3(0,6,-22),{y:Math.PI});
-  makeOutdoorScreen(new THREE.PlaneGeometry(24,16),parkPhoto,new THREE.Vector3(0,6,20));
+  makeOutdoorScreen(new THREE.PlaneGeometry(42,16),parkPhoto,new THREE.Vector3(-5.38,6,-1),{y:Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(42,16),streetPhoto,new THREE.Vector3(5.38,6,-1),{y:-Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(24,16),skylinePhoto,new THREE.Vector3(0,6,-17.55),{y:Math.PI});
+  makeOutdoorScreen(new THREE.PlaneGeometry(24,16),parkPhoto,new THREE.Vector3(0,6,15.55));
   // Photo du ciel au-dessus de la verrière, à faible distance pour être réellement visible.
   makeOutdoorScreen(new THREE.PlaneGeometry(4.5,25),skyPhoto,new THREE.Vector3(0,6.35,-1),{x:Math.PI/2});
   // Sol extérieur continu : chaussée et trottoirs autour du musée.
