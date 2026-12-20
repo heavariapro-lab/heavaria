@@ -73,64 +73,46 @@ async function start3D(){
   // Monde extérieur immersif à 360° : la galerie est entourée d'un décor continu.
   // Les GIF sont dessinés dans des CanvasTexture pour que Three.js actualise chaque image.
   const animatedOutdoorTextures=[];
-  const paintOutdoorFallback=(ctx,w,h,kind)=>{
-    const sky=ctx.createLinearGradient(0,0,0,h);
-    sky.addColorStop(0,'#7db8d8');sky.addColorStop(.58,'#d7e5df');sky.addColorStop(.61,'#849b72');sky.addColorStop(1,'#344b3b');
-    ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-    if(kind==='sky'){
-      for(let i=0;i<9;i++){const x=(i*173+70)%w,y=70+(i%3)*95;ctx.fillStyle='rgba(255,255,255,.30)';ctx.beginPath();ctx.ellipse(x,y,105,24,0,0,Math.PI*2);ctx.ellipse(x+45,y-12,65,28,0,0,Math.PI*2);ctx.fill();}
-      return;
-    }
-    ctx.fillStyle='#647d67';ctx.fillRect(0,h*.61,w,h*.39);
-    for(let i=0;i<22;i++){
-      const x=i*w/21,base=h*(.68+(i%4)*.025),bw=w/30,bh=h*(.12+(i%5)*.045);
-      ctx.fillStyle=i%3?'#7b8276':'#9a9a88';ctx.fillRect(x,base-bh,bw,bh);
-      ctx.fillStyle='#485c4b';ctx.beginPath();ctx.arc(x+bw*.5,base-bh-16,bw*.9,0,Math.PI*2);ctx.fill();
-    }
-    ctx.fillStyle='#555653';ctx.fillRect(0,h*.86,w,h*.14);
-    ctx.strokeStyle='rgba(245,235,210,.7)';ctx.lineWidth=5;ctx.setLineDash([35,28]);ctx.beginPath();ctx.moveTo(0,h*.93);ctx.lineTo(w,h*.93);ctx.stroke();ctx.setLineDash([]);
-  };
-  const gifTexture=(url,width=960,height=540,kind='landscape')=>{
-    const image=new Image();image.crossOrigin='anonymous';image.decoding='async';
-    const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  // Décor extérieur fixe : photos statiques chargées directement comme textures Three.js.
+  const outdoorTexture=(url,kind='landscape')=>{
+    const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=700;
     const ctx=canvas.getContext('2d');
+    const grad=ctx.createLinearGradient(0,0,0,700);
+    grad.addColorStop(0,'#9cc6dc');grad.addColorStop(.58,'#d9e5df');grad.addColorStop(.59,'#829879');grad.addColorStop(1,'#405342');
+    ctx.fillStyle=grad;ctx.fillRect(0,0,1200,700);
+    if(kind==='sky'){
+      for(let i=0;i<8;i++){const x=90+i*155,y=150+(i%3)*75;ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.ellipse(x,y,105,28,0,0,Math.PI*2);ctx.fill();}
+    }else{
+      ctx.fillStyle='#667d61';ctx.fillRect(0,420,1200,280);
+      ctx.fillStyle='#555653';ctx.fillRect(0,590,1200,110);
+      for(let i=0;i<18;i++){const x=i*72+12,h=70+(i%4)*24;ctx.fillStyle=i%2?'#8b8b7b':'#a5a08f';ctx.fillRect(x,420-h,58,h);ctx.fillStyle='#52634d';ctx.beginPath();ctx.arc(x+29,420-h-18,38,0,Math.PI*2);ctx.fill();}
+    }
     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
     texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
-    // Un vrai décor de secours est affiché immédiatement, même si le serveur GIF refuse le CORS.
-    paintOutdoorFallback(ctx,width,height,kind);texture.needsUpdate=true;
-    image.onload=()=>{
-      const draw=()=>{
-        const iw=image.naturalWidth||960,ih=image.naturalHeight||540;
-        const scale=Math.max(canvas.width/iw,canvas.height/ih),w=iw*scale,h=ih*scale;
-        ctx.clearRect(0,0,canvas.width,canvas.height);
-        ctx.drawImage(image,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
-        texture.needsUpdate=true;
-      };
-      draw();animatedOutdoorTextures.push({image,texture,draw});
-    };
-    image.onerror=()=>console.warn('GIF extérieur indisponible — décor de secours conservé :',url);
+    const image=new Image();image.crossOrigin='anonymous';image.decoding='async';
+    image.onload=()=>{texture.image=image;texture.needsUpdate=true};
+    image.onerror=()=>console.warn('Photo extérieure indisponible, décor de secours conservé :',url);
     image.src=url;
     return texture;
   };
-  const treeWindGif='https://commons.wikimedia.org/wiki/Special:FilePath/Wind_01.gif';
-  const cherryWindGif='https://commons.wikimedia.org/wiki/Special:FilePath/Cherry_tree_moving_in_the_wind_1.gif';
-  const skyCloudGif='https://commons.wikimedia.org/wiki/Special:FilePath/Nimbostratus_pannus_clouds_moving_in_the_wind.gif';
   const makeOutdoorScreen=(geometry,texture,position,rotation={x:0,y:0,z:0})=>{
-    const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,fog:false,toneMapped:false}));
-    mesh.position.copy(position);mesh.rotation.set(rotation.x,rotation.y,rotation.z);mesh.renderOrder=-5;scene.add(mesh);return mesh;
+    const material=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,fog:false,toneMapped:false,depthWrite:false});
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.position.copy(position);mesh.rotation.set(rotation.x,rotation.y,rotation.z);mesh.renderOrder=1;scene.add(mesh);return mesh;
   };
-  // Grand pavillon extérieur immersif : le musée est au centre d'un environnement 360°.
-  // Les murs du décor sont volontairement éloignés du bâtiment, comme les limites d'une grande pièce.
-  const sideA=gifTexture(treeWindGif),sideB=gifTexture(cherryWindGif);
-  const farSide=gifTexture(cherryWindGif);
-  makeOutdoorScreen(new THREE.PlaneGeometry(76,38),sideA,new THREE.Vector3(-25,13,-1),{y:Math.PI/2});
-  makeOutdoorScreen(new THREE.PlaneGeometry(76,38),sideB,new THREE.Vector3(25,13,-1),{y:-Math.PI/2});
-  makeOutdoorScreen(new THREE.PlaneGeometry(50,38),farSide,new THREE.Vector3(0,13,-33),{y:Math.PI});
-  makeOutdoorScreen(new THREE.PlaneGeometry(50,38),sideA,new THREE.Vector3(0,13,31));
-  // Grand plafond de ciel animé : il couvre tout le pavillon, pas seulement les fenêtres.
-  const skyTexture=gifTexture(skyCloudGif,1280,1280,'sky');
-  makeOutdoorScreen(new THREE.PlaneGeometry(76,64),skyTexture,new THREE.Vector3(0,32,-1),{x:Math.PI/2});
-  // Sol extérieur continu : chaussée, trottoirs et marquages discrets autour du musée.
+  // Le musée se trouve dans une grande cour extérieure : les vues sont à plusieurs mètres des fenêtres.
+  const parkPhoto=outdoorTexture('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1600&q=85');
+  const streetPhoto=outdoorTexture('https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1600&q=85');
+  const skylinePhoto=outdoorTexture('https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1600&q=85');
+  const skyPhoto=outdoorTexture('https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1600&q=85','sky');
+  // Façades paysagères hors du bâtiment, alignées avec les grandes fenêtres latérales.
+  makeOutdoorScreen(new THREE.PlaneGeometry(42,16),parkPhoto,new THREE.Vector3(-10,6,-1),{y:Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(42,16),streetPhoto,new THREE.Vector3(10,6,-1),{y:-Math.PI/2});
+  makeOutdoorScreen(new THREE.PlaneGeometry(24,16),skylinePhoto,new THREE.Vector3(0,6,-22),{y:Math.PI});
+  makeOutdoorScreen(new THREE.PlaneGeometry(24,16),parkPhoto,new THREE.Vector3(0,6,20));
+  // Photo du ciel au-dessus de la verrière, à faible distance pour être réellement visible.
+  makeOutdoorScreen(new THREE.PlaneGeometry(4.5,25),skyPhoto,new THREE.Vector3(0,6.35,-1),{x:Math.PI/2});
+  // Sol extérieur continu : chaussée et trottoirs autour du musée.
   const outdoorGround=makeBox(110,.18,110,mat(0x555653,.96),0,-.20,-1,false);
   const pavementMat=mat(0xaaa49a,.95),roadLineMat=mat(0xd8d1bd,.85);
   for(const z of [-42,40])makeBox(110,.08,4,pavementMat,0,-.08,z,false);
