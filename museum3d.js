@@ -220,8 +220,8 @@ async function start3D(){
   for(let z=11;z>-16;z-=5){const fixture=new THREE.Mesh(new THREE.BoxGeometry(.9,.08,.28),gold);fixture.position.set(0,4.85,z);scene.add(fixture)}
   // Bras et mains proceduraux : aucun modèle distant, donc pas de matériaux noirs ou de textures manquantes.
   const handsRoot=new THREE.Group();camera.add(handsRoot);const handArms=[];
-  const skin=new THREE.MeshStandardMaterial({color:0xc58f70,roughness:.92,metalness:0});
-  const sleeve=new THREE.MeshStandardMaterial({color:0x343238,roughness:.96,metalness:0});
+  const skin=new THREE.MeshStandardMaterial({color:0xb98265,roughness:.88,metalness:0});
+  const sleeve=new THREE.MeshStandardMaterial({color:0x55515a,roughness:.94,metalness:0});
   const makeLimb=(parent,a,b,rA,rB,material,radial=10)=>{
    const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start);
    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rB,rA,delta.length(),radial),material);
@@ -243,7 +243,7 @@ async function start3D(){
    });
    const thumbBase=[-sx*.105,-.535,-.105],thumbMid=[-sx*.075,-.595,-.115],thumbTip=[-sx*.055,-.635,-.11];
    makeLimb(arm,thumbBase,thumbMid,.021,.015,skin,8);makeJoint(arm,thumbMid,.015,skin);makeLimb(arm,thumbMid,thumbTip,.015,.009,skin,8);makeJoint(arm,thumbTip,.009,skin);
-   arm.position.set(side*.49,-.25,-.55);handsRoot.add(arm);handArms.push({arm,side,phase:side<0?0:Math.PI});
+   arm.scale.setScalar(.68);arm.position.set(side*.59,-.39,-.92);handsRoot.add(arm);handArms.push({arm,side,phase:side<0?0:Math.PI});
   };
   createHand(-1);createHand(1);handsRoot.userData.loaded=true;
   // Visiteurs humains riggés et animés — modèles MakeHuman / Innerscene, licence CC0.
@@ -282,60 +282,48 @@ async function start3D(){
      npcAgents.push(agent);npcCollisionBodies.push(agent.body);npcLoaded++;setHint(npcLoaded+' visiteur(s) chargé(s) dans la galerie…');
     }catch(npcError){npcFailed++;console.warn('Visiteur 3D non chargé:',cfg.url,npcError);setHint('Échec de chargement des visiteurs ('+npcFailed+').')}});
    await Promise.allSettled(npcLoads);
-   // Filet de sécurité : si le serveur externe bloque les GLB, afficher immédiatement des visiteurs procéduraux.
+   // Repli sur un véritable personnage humain riggé (CC0), léger et animé.
+   // Le modèle est chargé une seule fois puis cloné pour préserver les performances.
    if(npcAgents.length===0){
-    const mat=(color,roughness=.82)=>new THREE.MeshStandardMaterial({color,roughness,metalness:0});
-    const skinM=mat(0xb98265),darkSkin=mat(0x875b49),shirtM=[mat(0x35414b),mat(0x6a4638),mat(0x454b42),mat(0xddd4c4)],pantsM=[mat(0x252a30),mat(0x45413c),mat(0x303b43)],shoeM=mat(0x17191c),hairM=[mat(0x211b18),mat(0x49352b),mat(0x302a28)];
-    const sphere=(parent,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o};
-    const capsule=(parent,m,x,y,z,r,len)=>{const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,3,8),m);o.position.set(x,y,z);parent.add(o);return o};
-    const makeVisitor=(idx,x,z)=>{
-     const root=new THREE.Group(),figure=new THREE.Group();root.add(figure);scene.add(root);
-     const shirt=shirtM[idx%shirtM.length],pants=pantsM[idx%pantsM.length],hair=hairM[idx%hairM.length];
-     capsule(figure,shirt,0,1.08,0,.235,.43);
-     sphere(figure,shirt,0,1.34,0,.255,.16,.14);
-     capsule(figure,pants,-.105,.62,0,.095,.48);capsule(figure,pants,.105,.62,0,.095,.48);
-     sphere(figure,shoeM,-.105,.31,.045,.105,.075,.19);sphere(figure,shoeM,.105,.31,.045,.105,.075,.19);
-     const neck=capsule(figure,skinM,0,1.48,0,.065,.09);
-     sphere(figure,skinM,0,1.66,0,.125,.16,.12);
-     sphere(figure,hair,0,1.77,-.012,.13,.075,.125);
-     sphere(figure,hair,-.105,1.67,-.005,.035,.105,.12);
-     sphere(figure,hair,.105,1.67,-.005,.035,.105,.12);
-     // Traits du visage orientés vers l'avant du visiteur.
-     const eyeM=mat(0x211b18,.5),whiteM=mat(0xe9e3d8,.45);
-     sphere(figure,whiteM,-.045,1.68,.105,.018,.012,.008);sphere(figure,whiteM,.045,1.68,.105,.018,.012,.008);
-     sphere(figure,eyeM,-.045,1.68,.112,.008,.009,.006);sphere(figure,eyeM,.045,1.68,.112,.008,.009,.006);
-     sphere(figure,skinM,0,1.635,.125,.018,.026,.025);
-     const arms=[];
-     for(const side of [-1,1]){
-      const pivot=new THREE.Group();pivot.position.set(side*.255,1.29,0);figure.add(pivot);
-      capsule(pivot,shirt,0,-.17,0,.075,.24);
-      sphere(pivot,skinM,0,-.34,.005,.065,.075,.065);
-      arms.push(pivot);
+    try{
+     setHint('Chargement des visiteurs réalistes…');
+     const gltf=await npcLoader.loadAsync('https://tevy.dev/models/casual-walker/v1/lod1.glb');
+     if(!active)return;
+     const layouts=[
+      {x:-1.55,z:2.4,route:[[-1.55,2.4,'observe'],[-1.55,.6,'walk'],[-1.55,-1.7,'observe'],[-1.55,.2,'walk']]},
+      {x:1.55,z:-.2,route:[[1.55,-.2,'observe'],[1.55,-2.1,'walk'],[1.15,-3.5,'observe'],[1.55,-1.2,'walk']]},
+      {x:-1.35,z:-4.8,route:[[-1.35,-4.8,'observe'],[-1.35,-2.8,'walk'],[-1.1,-1.2,'observe'],[-1.35,-3.8,'walk']]}
+     ];
+     const walkClip=gltf.animations.find(c=>/walk/i.test(c.name));
+     const idleClip=gltf.animations.find(c=>/idle/i.test(c.name));
+     const lookClip=gltf.animations.find(c=>/look/i.test(c.name));
+     for(let ni=0;ni<layouts.length;ni++){
+      const cfg=layouts[ni],model=cloneSkinned(gltf.scene);
+      const bounds=new THREE.Box3().setFromObject(model),height=Math.max(.1,bounds.max.y-bounds.min.y);
+      model.scale.setScalar(1.72/height*(ni===1?.98:ni===2?1.02:1));
+      const scaled=new THREE.Box3().setFromObject(model);
+      model.position.set(cfg.x,-scaled.min.y,cfg.z);
+      model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material)o.material.side=THREE.FrontSide}});
+      scene.add(model);
+      const mixer=new THREE.AnimationMixer(model);
+      const actions={walk:walkClip?mixer.clipAction(walkClip):null,idle:idleClip?mixer.clipAction(idleClip):null,talk:null,sit:null};
+      if(lookClip)actions.talk=mixer.clipAction(lookClip);
+      const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[]},boneRest=new Map();
+      model.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase();boneRest.set(o,{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z,py:o.position.y});if(/head|neck/.test(n)&&!rigBones.head)rigBones.head=o;if(/spine|chest/.test(n)&&!rigBones.spine)rigBones.spine=o;if(/hips|pelvis/.test(n)&&!rigBones.hips)rigBones.hips=o;if(/upleg|thigh/.test(n))rigBones.upperLegs.push(o);if(/lowerleg|leftleg|rightleg|calf/.test(n))rigBones.lowerLegs.push(o);if(/arm/.test(n)&&!/forearm|hand/.test(n))rigBones.arms.push(o)});
+      const route=cfg.route.map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2]}));
+      const agent={model,mixer,actions,rigBones,boneRest,route,target:0,speed:.28+ni*.025,phase:ni*2.1,body:{x:cfg.x,z:cfg.z,radius:.34},pause:ni*1.1,state:'observe',currentAction:null};
+      npcAgents.push(agent);npcCollisionBodies.push(agent.body);
+      const initial=actions.idle||actions.walk;if(initial){initial.play();agent.currentAction=actions.idle?'idle':'walk'}
      }
-     root.position.set(x,0,z);
-     const routes=[
-      [[x,z],[x*.75,z-2.2],[x,z-4.1],[x*1.1,z-1.1]],
-      [[x,z],[x*.8,z+1.6],[x*.8,z-1.8],[x,z-3.4]],
-      [[x,z],[x*1.15,z-1.5],[x*.75,z-3.2],[x,z-.6]],
-      [[x,z],[x*.8,z-2],[x*1.05,z-4],[x,z-1]]
-     ][idx].map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:'walk'}));
-     const agent={model:root,mixer:{update(){}},actions:{},rigBones:{head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[]},boneRest:new Map(),route:routes,target:0,speed:.32+idx*.035,phase:idx*1.7,body:{x,z,radius:.34},pause:idx*.6,state:'walk',currentAction:null,procedural:true,proceduralArms:arms};
-     npcAgents.push(agent);npcCollisionBodies.push(agent.body);
-    };
-    makeVisitor(0,-1.45,3.0);makeVisitor(1,1.45,.1);makeVisitor(2,-1.5,-3.3);makeVisitor(3,1.5,-6.2);
-    console.info('Visiteurs procéduraux de secours affichés');
-    setHint('4 visiteurs présents dans cette galerie.');
-   }
-   // Deux visiteurs supplémentaires sont des copies animées des modèles déjà téléchargés : pas de nouveau gros fichier à charger.
-   const extraRoutes=[[[2.15,2.1,'observe'],[2.15,.2,'walk'],[1.1,-.8,'chat'],[2.15,1.2,'observe']], [[-2.15,-1.7,'observe'],[-2.15,-3.8,'walk'],[-1.1,-2.8,'chat'],[-2.15,-.8,'observe']]];
-   for(let ei=0;ei<2&&npcAgents.length;ei++){
-    const template=npcAgents[ei%npcAgents.length],model=cloneSkinned(template.model);model.position.set(ei===0?2.15:-2.15,template.model.position.y,ei===0?2.1:-1.7);model.rotation.y=template.model.rotation.y;scene.add(model);
-    const mixer=new THREE.AnimationMixer(model),actions={};for(const key of ['walk','idle','sit','talk']){const sourceAction=template.actions[key];actions[key]=sourceAction?mixer.clipAction(sourceAction.getClip()):null;}
-    const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[]},boneRest=new Map();model.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase();boneRest.set(o,{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z,py:o.position.y});if(/head|neck/.test(n)&&!rigBones.head)rigBones.head=o;if(/spine|chest/.test(n)&&!rigBones.spine)rigBones.spine=o;if(/hips|pelvis/.test(n)&&!rigBones.hips)rigBones.hips=o;if(/upleg|thigh/.test(n))rigBones.upperLegs.push(o);if(/lowerleg|leftleg|rightleg|calf/.test(n))rigBones.lowerLegs.push(o);if(/arm/.test(n)&&!/forearm|hand/.test(n))rigBones.arms.push(o)});
-    const start=extraRoutes[ei][0];const agent={model,mixer,actions,rigBones,boneRest,route:extraRoutes[ei].map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2]})),target:0,speed:.43+ei*.04,phase:5+ei*1.7,body:{x:start[0],z:start[1],radius:.36},pause:ei*.7,state:'walk',currentAction:null};npcAgents.push(agent);npcCollisionBodies.push(agent.body);
+     console.info('3 visiteurs réalistes chargés depuis le modèle CC0');
+     setHint('3 visiteurs réalistes présents dans cette galerie.');
+    }catch(fallbackError){
+     console.warn('Modèle humain de secours indisponible:',fallbackError);
+     setHint('Les visiteurs ne peuvent pas être téléchargés pour le moment.');
+    }
    }
    console.info(npcAgents.length+' visiteurs humains animés chargés');
-   if(!npcAgents.length)setHint('Les modèles visiteurs sont bloqués par leur serveur de téléchargement.');else setHint(npcAgents.length+' visiteurs présents dans cette galerie.');
+   if(!npcAgents.length)setHint('Aucun visiteur 3D n’a pu être chargé.');else if(npcAgents.length>3)setHint(npcAgents.length+' visiteurs présents dans cette galerie.');
   }catch(npcSetupError){console.warn('Chargement des visiteurs 3D impossible',npcSetupError)}})();
   const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now(),handWalkBlend=0;
   function inspect(){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit){const w=hit.object.userData.work;$('museum3dCardTitle').textContent=w.name||'Œuvre HEAVARIA';$('museum3dCard').hidden=false;$('museum3dCard').dataset.work=String(w.id||w.name);selected=w}else{$('museum3dCard').hidden=true;selected=null}}
@@ -403,7 +391,7 @@ async function start3D(){
     if(!blocked){agent.model.position.x=nx;agent.model.position.z=nz;agent.body.x=nx;agent.body.z=nz;agent.model.rotation.y=Math.atan2(vx,vz)}
     else{agent.pause=.45;agent.target=(agent.target+1)%agent.route.length}
    }
-    if(handsRoot?.userData.loaded){const walkAmount=Math.min(1,velocity.length()/1.9);handWalkBlend+=(walkAmount-handWalkBlend)*(1-Math.exp(-8*dt));for(const item of handArms){const phase=now*.0078+item.phase;const swing=Math.sin(phase)*.20*handWalkBlend;item.arm.rotation.x=.025+Math.sin(phase)*.045*handWalkBlend;item.arm.rotation.z=item.side*swing;item.arm.rotation.y=Math.cos(phase)*.025*handWalkBlend;}handsRoot.position.y=-.012+Math.sin(now*.015)*.003*handWalkBlend;handsRoot.rotation.set(0,0,0);}
+    if(handsRoot?.userData.loaded){const walkAmount=Math.min(1,velocity.length()/1.9);handWalkBlend+=(walkAmount-handWalkBlend)*(1-Math.exp(-8*dt));for(const item of handArms){const phase=now*.0078+item.phase;const swing=Math.sin(phase)*.11*handWalkBlend;item.arm.rotation.x=.01+Math.sin(phase)*.025*handWalkBlend;item.arm.rotation.z=item.side*swing;item.arm.rotation.y=Math.cos(phase)*.025*handWalkBlend;}handsRoot.position.y=-.012+Math.sin(now*.015)*.003*handWalkBlend;handsRoot.rotation.set(0,0,0);}
   }
   const resize=()=>{if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)};window.addEventListener('resize',resize);
   setHint('WASD / ZQSD pour avancer · Souris pour regarder autour · Clique sur une toile');
