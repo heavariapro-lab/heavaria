@@ -459,9 +459,30 @@ async function start3D(){
 }
 function parquetTexture(){const c=document.createElement('canvas');c.width=1024;c.height=1024;const g=c.getContext('2d');g.fillStyle='#4b2e20';g.fillRect(0,0,1024,1024);const colors=['#8c6240','#a47750','#6f4932','#bb9064','#795137'];for(let y=0;y<1024;y+=128){for(let x=0;x<1024;x+=128){g.save();g.translate(x+64,y+64);g.rotate(Math.PI/4);g.fillStyle=colors[(Math.floor(x/128)+Math.floor(y/128))%colors.length];g.fillRect(-42,-42,84,84);g.strokeStyle='#d2b18a';g.lineWidth=3;g.strokeRect(-42,-42,84,84);g.strokeStyle='#493020';g.lineWidth=5;g.strokeRect(-49,-49,98,98);g.restore();}}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,5);t.anisotropy=8;return t}
 function brickTexture(){const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.fillStyle='#594432';x.fillRect(0,0,512,512);for(let y=0;y<512;y+=42){const offset=(Math.floor(y/42)%2)*54;for(let xx=-60;xx<570;xx+=108){x.fillStyle=['#80654a','#72583f','#8b7052','#685039'][Math.floor(Math.random()*4)];x.fillRect(xx+offset+2,y+2,104,38)}}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,5);return t}
-function open(){works=usable(window.HEAVARIA_WORKS||[]);intro.hidden=true;hall.hidden=false;finale.hidden=true;root.classList.add('open');root.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';start3D()}
+function open(){
+ if(active)return;
+ works=usable(window.HEAVARIA_WORKS||[]);
+ intro.hidden=true;hall.hidden=false;finale.hidden=true;
+ root.classList.add('open');root.setAttribute('aria-hidden','false');
+ document.body.style.overflow='hidden';
+ try{
+  const launch=start3D();
+  if(launch&&typeof launch.catch==='function')launch.catch(error=>{
+   console.error('Impossible de démarrer le musée HEAVARIA :',error);
+   active=false;
+   const panel=$('museum3dCenter');
+   if(panel){panel.textContent='Le musée n’a pas pu démarrer : '+(error?.message||'erreur de chargement')+'. Réessayez dans quelques instants.';panel.classList.remove('hidden')}
+  });
+ }catch(error){
+  console.error('Erreur au lancement du musée HEAVARIA :',error);
+  active=false;
+  const panel=$('museum3dCenter');
+  if(panel){panel.textContent='Le musée n’a pas pu démarrer : '+(error?.message||'erreur de chargement');panel.classList.remove('hidden')}
+ }
+}
 function enter(){openDoors();if(!('ontouchstart'in window))controls?.lock?.();}
-$('museumLaunch').addEventListener('click',open);$('museumEnter')?.addEventListener('click',enter);$('museumClose').addEventListener('click',close);$('museumExit')?.addEventListener('click',close);
+$('museumLaunch')?.addEventListener('click',open);
+document.addEventListener('click',event=>{const launch=event.target.closest?.('#museumLaunch');if(launch){event.preventDefault();open()}},true);$('museumEnter')?.addEventListener('click',enter);$('museumClose').addEventListener('click',close);$('museumExit')?.addEventListener('click',close);
 $('museumArtModalClose').addEventListener('click',()=>{modal.classList.remove('open');modal.setAttribute('aria-hidden','true')});
 root.addEventListener('touchstart',e=>{if(e.target.closest('.museum3d-stage'))return},{passive:true});
 document.addEventListener('keydown',e=>{if(!root.classList.contains('open'))return;if(e.key==='Escape'&&modal.classList.contains('open')){modal.classList.remove('open');modal.setAttribute('aria-hidden','true')}});
