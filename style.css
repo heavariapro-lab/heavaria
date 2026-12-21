@@ -752,3 +752,20 @@
 .guestbook-turn{border-color:#b99a62;background:#fbf6eb;color:#493b28}
 .guestbook-turn:hover:not(:disabled){background:#eee1c5}
 @media(max-width:760px){.guestbook-entries{width:calc(100% - 24px)}.guestbook-spread{min-height:250px}.guestbook-paper{padding:24px 14px}}
+
+
+/* Livre d’or — proportions plus courtes et compactes */
+.guestbook-entries{max-width:560px;width:calc(100% - 32px)}
+.guestbook-book{padding:10px 9px 9px}
+.guestbook-book:before{top:9px;bottom:9px;width:10px}
+.guestbook-spread{min-height:205px}
+.guestbook-paper{padding:18px 22px}
+.guestbook-paper blockquote{font-size:clamp(15px,1.5vw,18px);line-height:1.45;margin-bottom:14px}
+.guestbook-page-number{bottom:8px}
+.guestbook-turn-controls{margin-top:13px}
+@media(max-width:760px){
+ .guestbook-entries{width:calc(100% - 24px)}
+ .guestbook-spread{min-height:185px}
+ .guestbook-paper{padding:16px 13px}
+ .guestbook-paper blockquote{font-size:15px;line-height:1.4}
+}
