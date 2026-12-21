@@ -243,7 +243,7 @@ async function start3D(){
    // Chaque visiteur est ajouté dès que son modèle arrive : inutile d'attendre les trois téléchargements.
    const npcLoads=npcSources.map(async(cfg,ni)=>{try{
      const gltf=await npcLoader.loadAsync(cfg.url);
-     if(!active)break;
+     if(!active)return;
      const model=cloneSkinned(gltf.scene);
      const bounds=new THREE.Box3().setFromObject(model),height=Math.max(.1,bounds.max.y-bounds.min.y);
      model.scale.setScalar(1.72/height);
