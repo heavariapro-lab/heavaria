@@ -125,7 +125,7 @@ async function start3D(){
   // Contrôles souris natifs : aucun module de contrôle externe requis.
   if(!active)return;
   scene=new THREE.Scene();scene.background=new THREE.Color(0x17130f);scene.fog=new THREE.FogExp2(0x17130f,.027);
-  camera=new THREE.PerspectiveCamera(73,innerWidth/innerHeight,.1,100);camera.position.set(0,1.68,22.8);scene.add(camera);
+  camera=new THREE.PerspectiveCamera(73,innerWidth/innerHeight,.1,100);camera.position.set(0,1.68,25.0);camera.lookAt(0,1.55,20.0);scene.add(camera);
   renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,.9));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   controls={isLocked:false,lock(){renderer.domElement.requestPointerLock?.()},unlock(){if(document.pointerLockElement)document.exitPointerLock?.()}};document.addEventListener('pointerlockchange',()=>{locked=!!document.pointerLockElement;controls.isLocked=locked;if(locked){$('museum3dCenter').classList.add('hidden')}else if(active){$('museum3dCenter').classList.remove('hidden')}});document.addEventListener('mousemove',e=>{if(!controls.isLocked)return;camera.rotation.order='YXZ';camera.rotation.y-=e.movementX*.0022;camera.rotation.x=clamp(camera.rotation.x-e.movementY*.0022,-1.35,1.35)});scene.add(new THREE.HemisphereLight(0xffe9c8,0x21170f,1.05));
   const ambient=new THREE.AmbientLight(0xffd9a0,.25);scene.add(ambient);
@@ -148,7 +148,50 @@ async function start3D(){
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,32),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-.04,-1);floor.receiveShadow=true;scene.add(floor);;const lobbyFloor=new THREE.Mesh(new THREE.PlaneGeometry(10,20),floorMat);lobbyFloor.rotation.x=-Math.PI/2;lobbyFloor.position.set(0,-.045,19.5);scene.add(lobbyFloor);
   // Pas de plafond opaque : la verrière reste ouverte visuellement sur le ciel animé extérieur.
   const makeBox=(w,h,d,material,x,y,z,cast=true)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m};
-  // Hall d'accueil HEAVARIA : guichet, réceptionniste et lecteur QR avant l'exposition.;  for(const side of [-1,1]){makeBox(.22,4.8,18,ivoryLight,side*4.82,2.4,19.4);makeBox(.12,4.8,18,gold,side*4.69,2.4,19.4,false)};  const deskMat=mat(0x573a2b,.48),deskTop=mat(0xe9dfcd,.45),uniformMat=mat(0x292b31,.78),skinMat=mat(0xd8ad91,.82),hairMat=mat(0x30231f,.8);;  makeBox(3.35,1.05,.82,deskMat,0,.62,18.05);makeBox(3.48,.13,.94,deskTop,0,1.2,18.05);makeBox(2.7,.12,.12,gold,0,.18,17.62,false);;  receptionist=new THREE.Group();receptionist.position.set(0,0,16.95);scene.add(receptionist);const recPart=(geo,material,x,y,z)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;receptionist.add(m);return m};;  recPart(new THREE.BoxGeometry(.78,1.05,.42),uniformMat,0,1.48,0);recPart(new THREE.SphereGeometry(.31,24,18),skinMat,0,2.25,0);recPart(new THREE.SphereGeometry(.32,24,16,0,Math.PI*2,0,Math.PI*.52),hairMat,0,2.34,-.025);;  recLeftArm=recPart(new THREE.BoxGeometry(.12,.48,.14),skinMat,-.48,1.62,.02);recLeftArm.rotation.z=-.22;recRightArm=recPart(new THREE.BoxGeometry(.12,.48,.14),skinMat,.48,1.62,.02);recRightArm.rotation.z=.22;const recLeftSleeve=recPart(new THREE.BoxGeometry(.13,.5,.15),uniformMat,-.48,1.82,.02);recLeftSleeve.rotation.z=-.22;const recRightSleeve=recPart(new THREE.BoxGeometry(.13,.5,.15),uniformMat,.48,1.82,.02);recRightSleeve.rotation.z=.22;recPart(new THREE.BoxGeometry(.36,.09,.08),mat(0xeee8df,.5),0,1.73,.218);;  makeBox(.72,.055,.48,mat(0x25282c,.35),-.72,1.31,17.95);makeBox(.68,.035,.43,mat(0x8ba0a0,.25),-.72,1.36,17.95,false);makeBox(.42,.12,.34,mat(0x25282c,.3),1.18,1.3,17.96);makeBox(.32,.025,.25,mat(0x76a99b,.25),1.18,1.37,17.96,false);;  ticketMesh=new THREE.Mesh(new THREE.BoxGeometry(.52,.72,.025),mat(0xf5eddb,.7));ticketMesh.position.set(.55,1.62,16.78);ticketMesh.rotation.x=-.18;ticketMesh.visible=false;scene.add(ticketMesh);;  const stairMat=mat(0x8b7865,.9),stairTrim=mat(0xb28b4f,.42);for(let i=0;i<8;i++){const z=-17.1-i*.78,y=-.12-i*.19;makeBox(4.8,.22,.82,stairMat,0,y,z);makeBox(4.82,.035,.84,stairTrim,0,y+.12,z,false)}makeBox(5,.18,1,ivoryLight,0,-1.62,-23.45);;  // Monde extérieur B : véritable photographie panoramique 360° d'une rue européenne.
+  // Hall d'accueil HEAVARIA : guichet avancé, bien visible dès l'arrivée.
+  for(const side of [-1,1]){
+    makeBox(.22,4.8,18,ivoryLight,side*4.82,2.4,19.4);
+    makeBox(.12,4.8,18,gold,side*4.69,2.4,19.4,false);
+  }
+  const deskMat=mat(0x573a2b,.48),deskTop=mat(0xe9dfcd,.45),uniformMat=mat(0x292b31,.78),skinMat=mat(0xd8ad91,.82),hairMat=mat(0x30231f,.8);
+  // Comptoir massif, plateau clair et panneau d'accueil tourné vers le visiteur.
+  makeBox(3.75,1.12,.9,deskMat,0,.62,22.05);
+  makeBox(3.92,.14,1.02,deskTop,0,1.25,22.05);
+  makeBox(2.7,.1,.1,gold,0,.18,21.56,false);
+  makeBox(1.35,.42,.09,darkWood,0,1.68,22.57);
+  makeBox(1.25,.32,.025,gold,0,1.68,22.625,false);
+  // Lettrage visible sur la façade du comptoir.
+  const receptionSignCanvas=document.createElement('canvas');receptionSignCanvas.width=512;receptionSignCanvas.height=128;
+  const receptionSignCtx=receptionSignCanvas.getContext('2d');receptionSignCtx.fillStyle='#f0e5d1';receptionSignCtx.font='bold 54px Georgia';receptionSignCtx.textAlign='center';receptionSignCtx.textBaseline='middle';receptionSignCtx.fillText('ACCUEIL',256,64);
+  const receptionSignTexture=new THREE.CanvasTexture(receptionSignCanvas);
+  const receptionSign=new THREE.Mesh(new THREE.PlaneGeometry(1.18,.29),new THREE.MeshBasicMaterial({map:receptionSignTexture,transparent:true}));
+  receptionSign.position.set(0,1.68,22.646);scene.add(receptionSign);
+  // Réceptionniste visible au-dessus du comptoir, face au visiteur.
+  receptionist=new THREE.Group();receptionist.position.set(0,0,20.92);scene.add(receptionist);
+  const recPart=(geo,material,x,y,z)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;receptionist.add(m);return m};
+  recPart(new THREE.CylinderGeometry(.13,.16,.28,16),skinMat,0,1.05,0);
+  recPart(new THREE.BoxGeometry(.78,1.05,.42),uniformMat,0,1.48,0);
+  recPart(new THREE.SphereGeometry(.31,24,18),skinMat,0,2.25,0);
+  recPart(new THREE.SphereGeometry(.32,24,16,0,Math.PI*2,0,Math.PI*.52),hairMat,0,2.34,-.025);
+  const eyeMat=mat(0x29221e,.5),whiteEye=mat(0xf5eee4,.5);
+  recPart(new THREE.SphereGeometry(.045,12,10),whiteEye,-.105,2.29,.278);
+  recPart(new THREE.SphereGeometry(.045,12,10),whiteEye,.105,2.29,.278);
+  recPart(new THREE.SphereGeometry(.022,10,8),eyeMat,-.105,2.29,.316);
+  recPart(new THREE.SphereGeometry(.022,10,8),eyeMat,.105,2.29,.316);
+  recPart(new THREE.SphereGeometry(.045,12,8),skinMat,0,2.19,.3);
+  recLeftArm=recPart(new THREE.BoxGeometry(.13,.5,.15),skinMat,-.48,1.62,.02);recLeftArm.rotation.z=-.22;
+  recRightArm=recPart(new THREE.BoxGeometry(.13,.5,.15),skinMat,.48,1.62,.02);recRightArm.rotation.z=.22;
+  const recLeftSleeve=recPart(new THREE.BoxGeometry(.15,.5,.16),uniformMat,-.48,1.82,.02);recLeftSleeve.rotation.z=-.22;
+  const recRightSleeve=recPart(new THREE.BoxGeometry(.15,.5,.16),uniformMat,.48,1.82,.02);recRightSleeve.rotation.z=.22;
+  recPart(new THREE.BoxGeometry(.36,.09,.08),mat(0xeee8df,.5),0,1.73,.218);
+  // Écran, clavier et lecteur de billets sur le plateau.
+  makeBox(.72,.055,.48,mat(0x25282c,.35),-.82,1.36,21.95);
+  makeBox(.68,.035,.43,mat(0x8ba0a0,.25),-.82,1.41,21.95,false);
+  makeBox(.42,.12,.34,mat(0x25282c,.3),1.2,1.35,21.96);
+  makeBox(.32,.025,.25,mat(0x76a99b,.25),1.2,1.42,21.96,false);
+  ticketMesh=new THREE.Mesh(new THREE.BoxGeometry(.52,.72,.025),mat(0xf5eddb,.7));
+  ticketMesh.position.set(.55,1.72,21.12);ticketMesh.rotation.x=-.18;ticketMesh.visible=false;scene.add(ticketMesh);
+  const stairMat=mat(0x8b7865,.9),stairTrim=mat(0xb28b4f,.42);for(let i=0;i<8;i++){const z=-17.1-i*.78,y=-.12-i*.19;makeBox(4.8,.22,.82,stairMat,0,y,z);makeBox(4.82,.035,.84,stairTrim,0,y+.12,z,false)}makeBox(5,.18,1,ivoryLight,0,-1.62,-23.45);;  // Monde extérieur B : véritable photographie panoramique 360° d'une rue européenne.
   // Panorama équirectangulaire CC0 Poly Haven (Urban Street 01, Andreas Mischok).
   // La sphère entoure tout le musée : le décor n'est pas collé aux fenêtres.
   const animatedOutdoorTextures=[];
