@@ -218,28 +218,34 @@ async function start3D(){
    paintings.push({mesh:art,work:w,plaque});
   }
   for(let z=11;z>-16;z-=5){const fixture=new THREE.Mesh(new THREE.BoxGeometry(.9,.08,.28),gold);fixture.position.set(0,4.85,z);scene.add(fixture)}
-  // Mains humaines détaillées avec textures de peau intégrées (modèle CC0), attachées à la caméra.
+  // Bras et mains proceduraux : aucun modèle distant, donc pas de matériaux noirs ou de textures manquantes.
   const handsRoot=new THREE.Group();camera.add(handsRoot);const handArms=[];
-  try{
-   const {GLTFLoader}=await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
-   const handLoader=new GLTFLoader();
-   handLoader.load('https://cdn.mint.gg/owned-artifacts/e85a4d40e2d244d1f8915167eeb9f93569a5c91fbf9bd5c60131b89d312a9ea6',gltf=>{
-    if(!active)return;
-    const source=gltf.scene;const bounds=new THREE.Box3().setFromObject(source),centerPoint=bounds.getCenter(new THREE.Vector3());
-    const createHand=side=>{
-     const arm=new THREE.Group(),hand=source.clone(true),skin=new THREE.MeshStandardMaterial({color:0xb98262,roughness:.88}),sleeve=new THREE.MeshStandardMaterial({color:0x343238,roughness:.94}),sx=side<0?-1:1;
-     const segment=(a,b,rA,rB,material)=>{const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start),mesh=new THREE.Mesh(new THREE.CylinderGeometry(rB,rA,delta.length(),8),material);mesh.position.copy(start.add(end).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());mesh.castShadow=false;arm.add(mesh)};
-     const shoulder=[0,0,0],elbow=[-sx*.075,-.25,-.035],wrist=[-sx*.15,-.48,-.10];
-     segment(shoulder,elbow,.105,.082,sleeve);segment(elbow,wrist,.082,.052,sleeve);
-     const handScale=.105;hand.scale.set(sx<0?-handScale:handScale,handScale,handScale);
-     hand.position.set(-centerPoint.x*handScale*(sx<0?-1:1)-sx*.15,-centerPoint.y*handScale-.49,-centerPoint.z*handScale-.12);
-     hand.rotation.set(-.30,side<0?.10:-.10,side<0?-.12:.12);arm.position.set(side*.49,-.25,-.55);arm.add(hand);
-     hand.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
-     handsRoot.add(arm);handArms.push({arm,side,phase:side<0?0:Math.PI});
-    };
-    createHand(-1);createHand(1);handsRoot.userData.loaded=true;console.info('Mains humaines CC0 chargées');
-   },undefined,err=>console.warn('Modèle de mains indisponible',err));
-  }catch(handError){console.warn('Chargement du modèle de mains impossible',handError)}
+  const skin=new THREE.MeshStandardMaterial({color:0xc58f70,roughness:.92,metalness:0});
+  const sleeve=new THREE.MeshStandardMaterial({color:0x343238,roughness:.96,metalness:0});
+  const makeLimb=(parent,a,b,rA,rB,material,radial=10)=>{
+   const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start);
+   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rB,rA,delta.length(),radial),material);
+   mesh.position.copy(start.add(end).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());mesh.castShadow=false;mesh.receiveShadow=false;parent.add(mesh);
+  };
+  const makeJoint=(parent,pos,radius,material)=>{
+   const mesh=new THREE.Mesh(new THREE.SphereGeometry(radius,12,8),material);mesh.position.set(...pos);mesh.scale.set(1,1.08,.92);mesh.castShadow=false;parent.add(mesh);
+  };
+  const createHand=side=>{
+   const arm=new THREE.Group(),sx=side<0?-1:1;
+   const shoulder=[0,0,0],elbow=[-sx*.075,-.25,-.035],wrist=[-sx*.15,-.48,-.10];
+   makeLimb(arm,shoulder,elbow,.105,.082,sleeve,12);makeLimb(arm,elbow,wrist,.082,.052,sleeve,12);makeJoint(arm,wrist,.052,sleeve);
+   const palm=[-sx*.16,-.565,-.105],palmMesh=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),skin);
+   palmMesh.position.set(...palm);palmMesh.scale.set(.071,.105,.038);palmMesh.castShadow=false;arm.add(palmMesh);
+   const fingerOffsets=[-.215,-.178,-.141,-.104],fingerLengths=[.105,.125,.119,.098];
+   fingerOffsets.forEach((x,i)=>{
+    const x0=sx*x,base=[x0,-.625,-.108],mid=[x0+sx*.008,-.625-fingerLengths[i]*.55,-.112],tip=[x0+sx*.014,-.625-fingerLengths[i],-.105];
+    makeLimb(arm,base,mid,.014,.011,skin,8);makeJoint(arm,mid,.011,skin);makeLimb(arm,mid,tip,.011,.0075,skin,8);makeJoint(arm,tip,.008,skin);
+   });
+   const thumbBase=[-sx*.105,-.535,-.105],thumbMid=[-sx*.075,-.595,-.115],thumbTip=[-sx*.055,-.635,-.11];
+   makeLimb(arm,thumbBase,thumbMid,.021,.015,skin,8);makeJoint(arm,thumbMid,.015,skin);makeLimb(arm,thumbMid,thumbTip,.015,.009,skin,8);makeJoint(arm,thumbTip,.009,skin);
+   arm.position.set(side*.49,-.25,-.55);handsRoot.add(arm);handArms.push({arm,side,phase:side<0?0:Math.PI});
+  };
+  createHand(-1);createHand(1);handsRoot.userData.loaded=true;
   // Visiteurs humains riggés et animés — modèles MakeHuman / Innerscene, licence CC0.
   // Deux personnages distincts sont chargés une seule fois puis animés dans la galerie.
   const npcCollisionBodies=[];
