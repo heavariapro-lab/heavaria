@@ -255,7 +255,7 @@ async function start3D(){
     nail.position.set(points[3][0],points[3][1]-.003,points[3][2]-.006);nail.scale.set(.006,.012,.003);arm.add(nail);
    });
    // Pouce opposable, lui aussi en deux segments.
-   const thumbBase=[-sx*.105,-.535,-.105],thumbMid=[-sx*.075,-.595,-.115],thumbTip=[-sx*.055,-.635,-.11];
+   const thumbBase=[sx*.105,-.535,-.105],thumbMid=[sx*.155,-.585,-.12],thumbTip=[sx*.18,-.625,-.115];
    makeLimb(arm,thumbBase,thumbMid,.021,.015,skin,10);makeJoint(arm,thumbMid,.015,skin);
    makeLimb(arm,thumbMid,thumbTip,.015,.009,skin,10);makeJoint(arm,thumbTip,.009,skin);
    arm.position.set(side*.49,-.25,-.55);handsRoot.add(arm);handArms.push({arm,side,phase:side<0?0:Math.PI});
@@ -419,7 +419,7 @@ async function start3D(){
     if(!blocked){agent.model.position.x=nx;agent.model.position.z=nz;agent.body.x=nx;agent.body.z=nz;agent.model.rotation.y=Math.atan2(vx,vz)}
     else{agent.pause=.45;agent.target=(agent.target+1)%agent.route.length}
    }
-    if(handsRoot?.userData.loaded){const walkAmount=Math.min(1,velocity.length()/1.9);handWalkBlend+=(walkAmount-handWalkBlend)*(1-Math.exp(-8*dt));for(const item of handArms){const phase=now*.0078+item.phase;const swing=Math.sin(phase)*.20*handWalkBlend;item.arm.rotation.x=.025+Math.sin(phase)*.045*handWalkBlend;item.arm.rotation.z=item.side*swing;item.arm.rotation.y=Math.cos(phase)*.025*handWalkBlend;}handsRoot.position.y=-.012+Math.sin(now*.015)*.003*handWalkBlend;handsRoot.rotation.set(0,0,0);}
+    if(handsRoot?.userData.loaded){const walkAmount=Math.min(1,velocity.length()/1.65);handWalkBlend+=(walkAmount-handWalkBlend)*(1-Math.exp(-10*dt));for(const item of handArms){const phase=now*.009+item.phase;const swing=Math.sin(phase)*.34*handWalkBlend;item.arm.rotation.x=.035+Math.sin(phase)*.075*handWalkBlend;item.arm.rotation.z=swing;item.arm.rotation.y=Math.cos(phase)*.045*handWalkBlend;}handsRoot.position.y=-.012+Math.sin(now*.018)*.009*handWalkBlend;handsRoot.rotation.set(0,0,Math.sin(now*.009)*.012*handWalkBlend);}
   }
   const resize=()=>{if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)};window.addEventListener('resize',resize);
   setHint('WASD / ZQSD pour avancer · Souris pour regarder autour · Clique sur une toile');
