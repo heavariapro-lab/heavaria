@@ -271,7 +271,7 @@ async function start3D(){
   for(const z of [-8.18,-6.82])benchPart(new THREE.BoxGeometry(.48,.46,.09),benchMetal,3.68,.24,z);
   scene.add(benchGroup);
   const npcCollisionBodies=[];
-  const npcAgents=[];
+  const npcAgents=[];let receptionHuman=null;
   (async()=>{
    try{
     // Utiliser les modules Three.js de la même distribution que le moteur (évite les doubles instances THREE).
@@ -302,6 +302,8 @@ async function start3D(){
     const idleClip=findClip([/idle/i,/stand/i]);
     const sitClip=findClip([/sit/i]);
     const carryClip=findClip([/carry/i,/phone/i]);
+    const receptionModel=cloneSkinned(gltf.scene);const receptionBounds=new THREE.Box3().setFromObject(receptionModel);const receptionHeight=Math.max(.1,receptionBounds.max.y-receptionBounds.min.y);receptionModel.scale.setScalar(1.72/receptionHeight);const receptionScaled=new THREE.Box3().setFromObject(receptionModel);receptionModel.position.set(0,-receptionScaled.min.y,16.86);receptionModel.rotation.y=Math.PI;receptionModel.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material=o.material.clone();o.material.side=THREE.FrontSide}}});scene.add(receptionModel);const receptionMixer=new THREE.AnimationMixer(receptionModel);const receptionIdle=idleClip||walkClip;if(receptionIdle)receptionMixer.clipAction(receptionIdle).play();const receptionArms=[];receptionModel.traverse(o=>{if(o.isBone&&/arm/i.test(o.name)&&!/forearm|hand/i.test(o.name))receptionArms.push({bone:o,rest:o.rotation.x})});receptionHuman={model:receptionModel,mixer:receptionMixer,arms:receptionArms};receptionist.visible=false;
+
     const layouts=[
      {x:-1.55,z:3.0,route:[[-1.55,3.0,'walk'],[-1.55,1.0,'observe'],[-1.55,-1.7,'walk'],[-1.55,-2.1,'chat'],[-1.55,2.4,'walk']]},
      {x:1.55,z:-.4,route:[[1.55,-.4,'walk'],[1.55,-2.4,'observe'],[1.55,-4.8,'walk'],[1.55,-5.1,'photo'],[3.0,-7.5,'sit'],[1.55,-1.2,'walk']]},
@@ -391,6 +393,7 @@ async function start3D(){
    nx=camera.position.x;nz=proposed.z;if(!collides(nx,nz))camera.position.z=nz;else velocity.z=0;
    camera.position.x=clamp(camera.position.x,-4.05,4.05);camera.position.z=clamp(camera.position.z,-24.0,25.2);const stairProgress=clamp((-camera.position.z-16.2)/7.0,0,1);const targetEye=isSeated?1.08:1.68-stairProgress*1.35;camera.position.y=THREE.MathUtils.damp(camera.position.y,targetEye,5,dt);if(camera.position.z<-14.7)openExit();if(camera.position.z<-23.1&&!finale.dataset.shown){finale.dataset.shown='true';finale.hidden=false;finale.style.display='flex';showSouvenirTicket();}
    // Déplacement des visiteurs : trajectoires lentes, pauses d'observation et évitement des murs, du public et des autres visiteurs.
+   if(receptionHuman){receptionHuman.mixer.update(dt);if(receptionistTyping)for(let i=0;i<receptionHuman.arms.length;i++){const a=receptionHuman.arms[i];a.bone.rotation.x=a.rest+Math.sin(now*.018+i*1.3)*.22}}
    for(const agent of npcAgents){
     agent.mixer.update(dt);
     if(agent.procedural){const swing=Math.sin(now*.0045+agent.phase)*.24*(agent.pause>0?0.12:1);for(let ai=0;ai<agent.proceduralArms.length;ai++)agent.proceduralArms[ai].rotation.x=ai===0?swing:-swing;for(let li=0;li<(agent.proceduralLegs||[]).length;li++)agent.proceduralLegs[li].rotation.x=Math.sin(now*.0045+agent.phase+(li?Math.PI:0))*.16*(agent.pause>0?0:1);}
