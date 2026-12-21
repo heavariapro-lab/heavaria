@@ -150,7 +150,7 @@ async function start3D(){
   const makeBox=(w,h,d,material,x,y,z,cast=true)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m};
   // Hall d'accueil HEAVARIA : guichet avancé, bien visible dès l'arrivée.
   for(const side of [-1,1]){
-    makeBox(.22,4.8,18,ivoryLight,side*4.82,2.4,19.4);
+    makeBox(.22,4.8,18,redWall,side*4.82,2.4,19.4);
     makeBox(.12,4.8,18,gold,side*4.69,2.4,19.4,false);
   }
   const deskMat=mat(0x573a2b,.48),deskTop=mat(0xe9dfcd,.45),uniformMat=mat(0x292b31,.78),skinMat=mat(0xd8ad91,.82),hairMat=mat(0x30231f,.8);
@@ -198,9 +198,9 @@ async function start3D(){
   // Murs continus : aucune image panoramique extérieure ne vient se plaquer sur les côtés.
   // Passage central dégagé derrière le guichet : aucun panneau plein devant le visiteur.
   for(const side of [-1,1]){
-   makeBox(2.35,5.25,.36,ivory,side*3.82,2.58,15.55);
+   makeBox(2.35,5.25,.36,redWall,side*3.82,2.58,15.55);
    makeBox(2.2,2.7,.08,redWall,side*3.82,3.8,15.78,false);
-   makeBox(2.2,1.08,.1,ivory,side*3.82,.56,15.78);
+   makeBox(2.2,1.08,.1,redWall,side*3.82,.56,15.78);
   }
   // Le sol et la chaussée visibles au-delà des fenêtres font partie du panorama photo 360°.
   const daylight=new THREE.DirectionalLight(0xffe6c4,1.15);daylight.position.set(-8,14,6);daylight.castShadow=false;scene.add(daylight);
