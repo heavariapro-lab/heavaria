@@ -300,6 +300,8 @@ async function start3D(){
   stage.addEventListener('dblclick',()=>{raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit?.object.userData.infoPlate)showDetails(hit.object.userData.work)});
   clock=new THREE.Clock();
   function animate(now){if(!active)return;raf=requestAnimationFrame(animate);
+   // Dessiner immédiatement chaque image : une erreur secondaire (PNJ/animation) ne doit jamais laisser le canvas vide.
+   try{renderer.render(scene,camera)}catch(renderError){console.error('Rendu du musée:',renderError)}
    for(const layer of animatedOutdoorTextures)layer.draw();const dt=Math.min((now-prev)/1000,.05);prev=now;
    direction.set(move.r-move.l,0,move.b-move.f);const moving=direction.lengthSq()>0;if(moving){direction.normalize();const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));const wish=forward.multiplyScalar(-direction.z).add(right.multiplyScalar(direction.x));velocity.lerp(wish.multiplyScalar(2.75),1-Math.exp(-12*dt));}else velocity.multiplyScalar(Math.exp(-14*dt));const previous=camera.position.clone(),proposed=previous.clone().addScaledVector(velocity,dt),radius=.38;
    const collides=(x,z)=>{
@@ -347,7 +349,7 @@ async function start3D(){
     if(!blocked){agent.model.position.x=nx;agent.model.position.z=nz;agent.body.x=nx;agent.body.z=nz;agent.model.rotation.y=Math.atan2(vx,vz)}
     else{agent.pause=.45;agent.target=(agent.target+1)%agent.route.length}
    }
-    if(handsRoot?.userData.loaded){const walkAmount=Math.min(1,velocity.length()/1.9);handWalkBlend+=(walkAmount-handWalkBlend)*(1-Math.exp(-8*dt));for(const item of handArms){const phase=now*.0078+item.phase;const swing=Math.sin(phase)*.20*handWalkBlend;item.arm.rotation.x=.025+Math.sin(phase)*.045*handWalkBlend;item.arm.rotation.z=item.side*swing;item.arm.rotation.y=Math.cos(phase)*.025*handWalkBlend;}handsRoot.position.y=-.012+Math.sin(now*.015)*.003*handWalkBlend;handsRoot.rotation.set(0,0,0);}renderer.render(scene,camera);
+    if(handsRoot?.userData.loaded){const walkAmount=Math.min(1,velocity.length()/1.9);handWalkBlend+=(walkAmount-handWalkBlend)*(1-Math.exp(-8*dt));for(const item of handArms){const phase=now*.0078+item.phase;const swing=Math.sin(phase)*.20*handWalkBlend;item.arm.rotation.x=.025+Math.sin(phase)*.045*handWalkBlend;item.arm.rotation.z=item.side*swing;item.arm.rotation.y=Math.cos(phase)*.025*handWalkBlend;}handsRoot.position.y=-.012+Math.sin(now*.015)*.003*handWalkBlend;handsRoot.rotation.set(0,0,0);}
   }
   const resize=()=>{if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)};window.addEventListener('resize',resize);
   setHint('WASD / ZQSD pour avancer · Souris pour regarder autour · Clique sur une toile');
