@@ -220,7 +220,7 @@ async function start3D(){
   for(let z=11;z>-16;z-=5){const fixture=new THREE.Mesh(new THREE.BoxGeometry(.9,.08,.28),gold);fixture.position.set(0,4.85,z);scene.add(fixture)}
   // Bras et mains proceduraux : aucun modèle distant, donc pas de matériaux noirs ou de textures manquantes.
   const handsRoot=new THREE.Group();camera.add(handsRoot);const handArms=[];
-  const skin=new THREE.MeshStandardMaterial({color:0xc58f70,roughness:.92,metalness:0});
+  const skin=new THREE.MeshStandardMaterial({color:0xc58f70,roughness:.78,metalness:0});
   const sleeve=new THREE.MeshStandardMaterial({color:0x343238,roughness:.96,metalness:0});
   const makeLimb=(parent,a,b,rA,rB,material,radial=10)=>{
    const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start);
@@ -233,120 +233,116 @@ async function start3D(){
   const createHand=side=>{
    const arm=new THREE.Group(),sx=side<0?-1:1;
    const shoulder=[0,0,0],elbow=[-sx*.075,-.25,-.035],wrist=[-sx*.15,-.48,-.10];
-   makeLimb(arm,shoulder,elbow,.105,.082,sleeve,12);makeLimb(arm,elbow,wrist,.082,.052,sleeve,12);makeJoint(arm,wrist,.052,sleeve);
-   const palm=[-sx*.16,-.565,-.105],palmMesh=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),skin);
+   makeLimb(arm,shoulder,elbow,.105,.082,sleeve,16);makeLimb(arm,elbow,wrist,.082,.052,sleeve,16);makeJoint(arm,wrist,.052,sleeve);
+   const palm=[-sx*.16,-.565,-.105],palmMesh=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),skin);
    palmMesh.position.set(...palm);palmMesh.scale.set(.071,.105,.038);palmMesh.castShadow=false;arm.add(palmMesh);
+   // Quatre doigts articulés, avec trois phalanges et des jointures arrondies.
    const fingerOffsets=[-.215,-.178,-.141,-.104],fingerLengths=[.105,.125,.119,.098];
    fingerOffsets.forEach((x,i)=>{
-    const x0=sx*x,base=[x0,-.625,-.108],mid=[x0+sx*.008,-.625-fingerLengths[i]*.55,-.112],tip=[x0+sx*.014,-.625-fingerLengths[i],-.105];
-    makeLimb(arm,base,mid,.014,.011,skin,8);makeJoint(arm,mid,.011,skin);makeLimb(arm,mid,tip,.011,.0075,skin,8);makeJoint(arm,tip,.008,skin);
+    const x0=sx*x,len=fingerLengths[i],baseY=-.625;
+    const points=[
+     [x0,baseY,-.108],
+     [x0+sx*.003,baseY-len*.34,-.112],
+     [x0+sx*.009,baseY-len*.69,-.113],
+     [x0+sx*.014,baseY-len,-.105]
+    ];
+    const radii=[.014,.0115,.009,.0065];
+    for(let j=0;j<3;j++){
+     makeLimb(arm,points[j],points[j+1],radii[j],radii[j+1],skin,10);
+     makeJoint(arm,points[j+1],radii[j+1]*1.08,skin);
+    }
+    const nail=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),new THREE.MeshStandardMaterial({color:0xd9b7a7,roughness:.55}));
+    nail.position.set(points[3][0],points[3][1]-.003,points[3][2]-.006);nail.scale.set(.006,.012,.003);arm.add(nail);
    });
+   // Pouce opposable, lui aussi en deux segments.
    const thumbBase=[-sx*.105,-.535,-.105],thumbMid=[-sx*.075,-.595,-.115],thumbTip=[-sx*.055,-.635,-.11];
-   makeLimb(arm,thumbBase,thumbMid,.021,.015,skin,8);makeJoint(arm,thumbMid,.015,skin);makeLimb(arm,thumbMid,thumbTip,.015,.009,skin,8);makeJoint(arm,thumbTip,.009,skin);
+   makeLimb(arm,thumbBase,thumbMid,.021,.015,skin,10);makeJoint(arm,thumbMid,.015,skin);
+   makeLimb(arm,thumbMid,thumbTip,.015,.009,skin,10);makeJoint(arm,thumbTip,.009,skin);
    arm.position.set(side*.49,-.25,-.55);handsRoot.add(arm);handArms.push({arm,side,phase:side<0?0:Math.PI});
   };
   createHand(-1);createHand(1);handsRoot.userData.loaded=true;
-  // Visiteurs humains riggés et animés — modèles MakeHuman / Innerscene, licence CC0.
-  // Deux personnages distincts sont chargés une seule fois puis animés dans la galerie.
+  // Visiteurs humains : un seul GLB CC0, chargé une fois puis cloné pour limiter le poids et les risques réseau.
   const npcCollisionBodies=[];
   const npcAgents=[];
-  (async()=>{try{
-   const {GLTFLoader}=await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
-   const {clone:cloneSkinned}=await import('https://esm.sh/three@0.160.0/examples/jsm/utils/SkeletonUtils.js');
-   const npcLoader=new GLTFLoader();npcLoader.setCrossOrigin('anonymous');
-   const npcSources=[
-    {url:'https://www.innerscene.com/api/library/locomotion-collection-jordan-3d-person-animated-911f1584/download',x:-1.35,z:3.2,route:[[-1.35,3.2],[-1.45,1.4],[-1.45,-1.2],[-1.35,2.2]]},
-    {url:'https://www.innerscene.com/api/library/locomotion-collection-harper-3d-person-animated-797e1e2a/download',x:1.35,z:-.4,route:[[1.35,-.4],[1.45,-2.5],[1.45,1.2],[1.35,-1.2]]},
-    {url:'https://www.innerscene.com/api/library/relaxed-walk-sam-3d-person-animated-732f1206/download',x:-1.45,z:-3.8,route:[[-1.45,-3.8],[-1.55,-1.8],[-1.55,-5.5],[-1.45,-3.0]]}
-   ];
-   // Chaque visiteur est ajouté dès que son modèle arrive : inutile d'attendre les trois téléchargements.
-   let npcLoaded=0,npcFailed=0;setHint('Chargement des visiteurs dans cette galerie…');
-   const npcLoads=npcSources.map(async(cfg,ni)=>{try{
-     const gltf=await npcLoader.loadAsync(cfg.url);
-     if(!active)return;
-     const model=cloneSkinned(gltf.scene);
+  (async()=>{
+   try{
+    // Utiliser les modules Three.js de la même distribution que le moteur (évite les doubles instances THREE).
+    const [{GLTFLoader},{clone:cloneSkinned}]=await Promise.all([
+     import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'),
+     import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
+    ]);
+    const loader=new GLTFLoader();loader.setCrossOrigin('anonymous');
+    setHint('Chargement des visiteurs réalistes…');
+    const sources=[
+     'https://www.innerscene.com/api/library/locomotion-collection-harper-3d-person-animated-797e1e2a/download',
+     'https://www.innerscene.com/api/library/locomotion-collection-jordan-3d-person-animated-911f1584/download',
+     'https://www.innerscene.com/api/library/relaxed-walk-sam-3d-person-animated-732f1206/download'
+    ];
+    let gltf=null,lastError=null;
+    for(const url of sources){
+     try{
+      // Délai maximal par source : un serveur qui ne répond pas ne bloque pas indéfiniment le musée.
+      gltf=await Promise.race([loader.loadAsync(url),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai de chargement dépassé')),18000))]);
+      if(gltf?.scene)break;
+     }catch(err){lastError=err;console.warn('Modèle visiteur indisponible :',url,err)}
+    }
+    if(!gltf?.scene)throw lastError||new Error('Aucun modèle humain n’a pu être chargé.');
+    if(!active)return;
+    const clips=gltf.animations||[];
+    const findClip=patterns=>clips.find(c=>patterns.some(p=>p.test(c.name)));
+    const walkClip=findClip([/relaxed.*walk/i,/walk/i]);
+    const idleClip=findClip([/idle/i,/stand/i]);
+    const sitClip=findClip([/sit/i]);
+    const carryClip=findClip([/carry/i,/phone/i]);
+    const layouts=[
+     {x:-1.55,z:3.0,route:[[-1.55,3.0,'walk'],[-1.55,1.0,'observe'],[-1.55,-1.7,'walk'],[-1.55,-2.1,'chat'],[-1.55,2.4,'walk']]},
+     {x:1.55,z:-.4,route:[[1.55,-.4,'walk'],[1.55,-2.4,'observe'],[1.55,-4.8,'walk'],[1.55,-5.1,'photo'],[1.55,-1.2,'walk']]},
+     {x:-1.4,z:-5.2,route:[[-1.4,-5.2,'walk'],[-1.4,-3.0,'observe'],[-1.4,-.7,'walk'],[-1.4,-.4,'chat'],[-1.4,-4.7,'walk']]}
+    ];
+    for(let i=0;i<layouts.length;i++){
+     const cfg=layouts[i],model=cloneSkinned(gltf.scene);
      const bounds=new THREE.Box3().setFromObject(model),height=Math.max(.1,bounds.max.y-bounds.min.y);
-     model.scale.setScalar(1.72/height);
-     const scaledBounds=new THREE.Box3().setFromObject(model);
-     model.position.y=-scaledBounds.min.y;
-     model.position.x=cfg.x;model.position.z=cfg.z;
-     model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide}}});
+     model.scale.setScalar(1.72/height*(i===1?.985:i===2?1.015:1));
+     const scaled=new THREE.Box3().setFromObject(model);
+     model.position.set(cfg.x,-scaled.min.y,cfg.z);
+     model.traverse(o=>{
+      if(!o.isMesh)return;
+      o.castShadow=false;o.receiveShadow=false;
+      if(o.material){o.material=o.material.clone();o.material.side=THREE.FrontSide}
+     });
      scene.add(model);
      const mixer=new THREE.AnimationMixer(model);
-     const walkClip=gltf.animations.find(a=>/walk/i.test(a.name))||gltf.animations[0],idleClip=gltf.animations.find(a=>/idle|stand|look/i.test(a.name)),sitClip=gltf.animations.find(a=>/sit|seated/i.test(a.name)),talkClip=gltf.animations.find(a=>/talk|chat|convers/i.test(a.name));
-     const actions={walk:walkClip?mixer.clipAction(walkClip):null,idle:idleClip?mixer.clipAction(idleClip):null,sit:sitClip?mixer.clipAction(sitClip):null,talk:talkClip?mixer.clipAction(talkClip):null};
-     const routes=cfg.route.map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:'walk'}));
+     const actions={
+      walk:walkClip?mixer.clipAction(walkClip):null,
+      idle:idleClip?mixer.clipAction(idleClip):null,
+      sit:sitClip?mixer.clipAction(sitClip):null,
+      talk:idleClip?mixer.clipAction(idleClip):null,
+      photo:carryClip?mixer.clipAction(carryClip):null
+     };
      const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[]},boneRest=new Map();
-     model.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase();boneRest.set(o,{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z,py:o.position.y});if(/head|neck/.test(n)&&!rigBones.head)rigBones.head=o;if(/spine|chest/.test(n)&&!rigBones.spine)rigBones.spine=o;if(/hips|pelvis/.test(n)&&!rigBones.hips)rigBones.hips=o;if(/upleg|thigh/.test(n))rigBones.upperLegs.push(o);if(/lowerleg|leftleg|rightleg|calf/.test(n))rigBones.lowerLegs.push(o);if(/arm/.test(n)&&!/forearm|hand/.test(n))rigBones.arms.push(o)});
-     const agent={model,mixer,actions,rigBones,boneRest,route:routes,target:0,speed:.48+ni*.055,phase:ni*2.1,body:{x:cfg.x,z:cfg.z,radius:.36},pause:ni*.8,state:'walk',currentAction:null};
-     npcAgents.push(agent);npcCollisionBodies.push(agent.body);npcLoaded++;setHint(npcLoaded+' visiteur(s) chargé(s) dans la galerie…');
-    }catch(npcError){npcFailed++;console.warn('Visiteur 3D non chargé:',cfg.url,npcError);setHint('Échec de chargement des visiteurs ('+npcFailed+').')}});
-   await Promise.allSettled(npcLoads);
-   // Repli sur un véritable personnage humain riggé (CC0), léger et animé.
-   // Le modèle est chargé une seule fois puis cloné pour préserver les performances.
-   if(npcAgents.length===0){
-    try{
-     setHint('Chargement des visiteurs réalistes…');
-     const gltf=await npcLoader.loadAsync('https://tevy.dev/models/casual-walker/v1/lod1.glb');
-     if(!active)return;
-     const layouts=[
-      {x:-1.55,z:2.4,route:[[-1.55,2.4,'observe'],[-1.55,.6,'walk'],[-1.55,-1.7,'observe'],[-1.55,.2,'walk']]},
-      {x:1.55,z:-.2,route:[[1.55,-.2,'observe'],[1.55,-2.1,'walk'],[1.15,-3.5,'observe'],[1.55,-1.2,'walk']]},
-      {x:-1.35,z:-4.8,route:[[-1.35,-4.8,'observe'],[-1.35,-2.8,'walk'],[-1.1,-1.2,'observe'],[-1.35,-3.8,'walk']]}
-     ];
-     const walkClip=gltf.animations.find(c=>/walk/i.test(c.name));
-     const idleClip=gltf.animations.find(c=>/idle/i.test(c.name));
-     const lookClip=gltf.animations.find(c=>/look/i.test(c.name));
-     for(let ni=0;ni<layouts.length;ni++){
-      const cfg=layouts[ni],model=cloneSkinned(gltf.scene);
-      const bounds=new THREE.Box3().setFromObject(model),height=Math.max(.1,bounds.max.y-bounds.min.y);
-      model.scale.setScalar(1.72/height*(ni===1?.98:ni===2?1.02:1));
-      const scaled=new THREE.Box3().setFromObject(model);
-      model.position.set(cfg.x,-scaled.min.y,cfg.z);
-      model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material)o.material.side=THREE.FrontSide}});
-      scene.add(model);
-      const mixer=new THREE.AnimationMixer(model);
-      const actions={walk:walkClip?mixer.clipAction(walkClip):null,idle:idleClip?mixer.clipAction(idleClip):null,talk:null,sit:null};
-      if(lookClip)actions.talk=mixer.clipAction(lookClip);
-      const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[]},boneRest=new Map();
-      model.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase();boneRest.set(o,{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z,py:o.position.y});if(/head|neck/.test(n)&&!rigBones.head)rigBones.head=o;if(/spine|chest/.test(n)&&!rigBones.spine)rigBones.spine=o;if(/hips|pelvis/.test(n)&&!rigBones.hips)rigBones.hips=o;if(/upleg|thigh/.test(n))rigBones.upperLegs.push(o);if(/lowerleg|leftleg|rightleg|calf/.test(n))rigBones.lowerLegs.push(o);if(/arm/.test(n)&&!/forearm|hand/.test(n))rigBones.arms.push(o)});
-      const route=cfg.route.map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2]}));
-      const agent={model,mixer,actions,rigBones,boneRest,route,target:0,speed:.28+ni*.025,phase:ni*2.1,body:{x:cfg.x,z:cfg.z,radius:.34},pause:ni*1.1,state:'observe',currentAction:null};
-      npcAgents.push(agent);npcCollisionBodies.push(agent.body);
-      const initial=actions.idle||actions.walk;if(initial){initial.play();agent.currentAction=actions.idle?'idle':'walk'}
-     }
-     console.info('3 visiteurs réalistes chargés depuis le modèle CC0');
-     setHint('3 visiteurs réalistes présents dans cette galerie.');
-    }catch(fallbackError){
-     console.warn('Modèle humain de secours indisponible:',fallbackError);
-     setHint('Les visiteurs ne peuvent pas être téléchargés pour le moment.');
-    }
-   }
-   console.info(npcAgents.length+' visiteurs humains animés chargés');
-   if(!npcAgents.length){
-    // Dernier recours local : conserver des visiteurs visibles même si les serveurs de modèles refusent le téléchargement.
-    const makeFallbackVisitor=(x,z,index)=>{
-     const model=new THREE.Group(),cloth=new THREE.MeshStandardMaterial({color:[0x45424b,0x344653,0x665044][index],roughness:.95}),trousers=new THREE.MeshStandardMaterial({color:[0x24252a,0x30343a,0x292d32][index],roughness:.96}),skinMat=new THREE.MeshStandardMaterial({color:[0xc58f70,0xb98265,0xd0a080][index],roughness:.9}),shoe=new THREE.MeshStandardMaterial({color:0x19191b,roughness:.95});
-     const part=(g,geo,mat,xp,yp,zp)=>{const m=new THREE.Mesh(geo,mat);m.position.set(xp,yp,zp);m.castShadow=false;model.add(m);return m};
-     part(model,new THREE.CapsuleGeometry(.22,.48,4,8),cloth,0,1.18,0);
-     part(model,new THREE.SphereGeometry(.145,16,12),skinMat,0,1.78,0);
-     part(model,new THREE.CylinderGeometry(.065,.075,.11,10),skinMat,0,1.63,0);
-     const legs=[],arms=[];
-     for(const side of [-1,1]){
-      const leg=part(model,new THREE.CapsuleGeometry(.075,.48,3,7),trousers,side*.105,.53,0);legs.push(leg);
-      part(model,new THREE.BoxGeometry(.14,.08,.27),shoe,side*.105,.12,-.045);
-      const arm=part(model,new THREE.CapsuleGeometry(.055,.43,3,7),cloth,side*.285,1.23,0);arm.rotation.z=side*.12;arms.push(arm);
-      part(model,new THREE.SphereGeometry(.052,10,8),skinMat,side*.30,.94,0);
-     }
-     model.position.set(x,0,z);scene.add(model);
-     const route=[new THREE.Vector3(x,0,z),new THREE.Vector3(x+(index%2?.28:-.25),0,z-1.6),new THREE.Vector3(x,0,z-3.1),new THREE.Vector3(x,0,z-.7)].map(point=>({point,activity:'observe'}));
-     const mixer=new THREE.AnimationMixer(model),agent={model,mixer,actions:{walk:null,idle:null,talk:null,sit:null},rigBones:{head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[]},boneRest:new Map(),route,target:0,speed:.16+index*.025,phase:index*2.1,body:{x,z,radius:.34},pause:index*.8,state:'walk',currentAction:null,procedural:true,proceduralArms:arms,proceduralLegs:legs};
+     model.traverse(o=>{
+      if(!o.isBone)return;
+      const n=o.name.toLowerCase();
+      boneRest.set(o,{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z,py:o.position.y});
+      if(/head|neck/.test(n)&&!rigBones.head)rigBones.head=o;
+      if(/spine|chest/.test(n)&&!rigBones.spine)rigBones.spine=o;
+      if(/hips|pelvis/.test(n)&&!rigBones.hips)rigBones.hips=o;
+      if(/upleg|thigh/.test(n))rigBones.upperLegs.push(o);
+      if(/lowerleg|leftleg|rightleg|calf/.test(n))rigBones.lowerLegs.push(o);
+      if(/arm/.test(n)&&!/forearm|hand/.test(n))rigBones.arms.push(o);
+     });
+     const route=cfg.route.map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2]}));
+     const agent={model,mixer,actions,rigBones,boneRest,route,target:0,speed:.24+i*.025,phase:i*2.1,body:{x:cfg.x,z:cfg.z,radius:.34},pause:i*.65,state:'walk',currentAction:null};
      npcAgents.push(agent);npcCollisionBodies.push(agent.body);
-    };
-    [[-1.45,2.1],[1.45,-1.0],[-1.35,-4.2]].forEach((p,i)=>makeFallbackVisitor(p[0],p[1],i));
-    setHint('Visiteurs de secours affichés dans la galerie.');
-   }else if(npcAgents.length>3)setHint(npcAgents.length+' visiteurs présents dans cette galerie.');
-  }catch(npcSetupError){console.warn('Chargement des visiteurs 3D impossible',npcSetupError)}})();
+     const first=actions.idle||actions.walk;if(first){first.play();agent.currentAction=actions.idle?'idle':'walk'}
+    }
+    console.info('3 visiteurs humains réalistes chargés depuis un modèle CC0, cloné pour préserver les performances.');
+    setHint('3 visiteurs réalistes présents dans la galerie.');
+   }catch(err){
+    console.error('Chargement des visiteurs réalistes impossible :',err);
+    setHint('Visiteurs indisponibles : le serveur du modèle 3D ne répond pas. Aucun personnage provisoire en pâte à modeler ne sera affiché.');
+   }
+  })();
   const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now(),handWalkBlend=0;
   function inspect(){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit){const w=hit.object.userData.work;$('museum3dCardTitle').textContent=w.name||'Œuvre HEAVARIA';$('museum3dCard').hidden=false;$('museum3dCard').dataset.work=String(w.id||w.name);selected=w}else{$('museum3dCard').hidden=true;selected=null}}
   canvas.addEventListener('click',()=>{if(!controls.isLocked&&!('ontouchstart'in window)){controls.lock();$('museum3dCenter').classList.add('hidden')}else if(controls.isLocked){inspect();if(selected)showDetails(selected)}});
@@ -396,8 +392,8 @@ async function start3D(){
     const target=agent.route[agent.target];
     const dx=target.point.x-agent.model.position.x,dz=target.point.z-agent.model.position.z,dist=Math.hypot(dx,dz);
     const playAgentAction=name=>{if(agent.currentAction===name)return;const next=agent.actions[name]||agent.actions.idle||agent.actions.walk;if(!next)return;Object.values(agent.actions).forEach(action=>{if(action&&action!==next)action.fadeOut(.22)});next.reset().fadeIn(.22).play();agent.currentAction=name};
-    if(dist<.24){agent.state=target.activity||'observe';agent.target=(agent.target+1)%agent.route.length;agent.pause=agent.state==='sit'?5.5:agent.state==='chat'?3.8:agent.state==='observe'?3.2:1;if(agent.state==='observe')agent.model.rotation.y=agent.model.position.x<0?-Math.PI/2:Math.PI/2;playAgentAction(agent.state==='sit'?'sit':agent.state==='chat'?'talk':'idle');continue}
-    if(agent.pause>0){if(agent.state==='chat'){const partner=npcAgents.find(o=>o!==agent&&Math.hypot(o.model.position.x-agent.model.position.x,o.model.position.z-agent.model.position.z)<2.2);if(partner){agent.model.rotation.y=Math.atan2(partner.model.position.x-agent.model.position.x,partner.model.position.z-agent.model.position.z);playAgentAction('talk')}}continue}
+    if(dist<.24){agent.state=target.activity||'observe';agent.target=(agent.target+1)%agent.route.length;agent.pause=agent.state==='sit'?5.5:agent.state==='chat'?3.8:agent.state==='observe'?3.2:1;if(agent.state==='observe')agent.model.rotation.y=agent.model.position.x<0?-Math.PI/2:Math.PI/2;playAgentAction(agent.state==='sit'?'sit':agent.state==='photo'?'photo':agent.state==='chat'?'talk':'idle');continue}
+    if(agent.pause>0){if(agent.state==='chat'||agent.state==='photo'){const partner=npcAgents.find(o=>o!==agent&&Math.hypot(o.model.position.x-agent.model.position.x,o.model.position.z-agent.model.position.z)<2.2);if(partner){agent.model.rotation.y=Math.atan2(partner.model.position.x-agent.model.position.x,partner.model.position.z-agent.model.position.z);playAgentAction(agent.state==='photo'?'photo':'talk')}}continue}
     playAgentAction('walk');
     let vx=dx/Math.max(dist,.001),vz=dz/Math.max(dist,.001);
     // Évitement doux des autres visiteurs et du visiteur contrôlé.
