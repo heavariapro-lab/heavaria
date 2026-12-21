@@ -334,7 +334,7 @@ async function start3D(){
   for(const z of [-8.18,-6.82])benchPart(new THREE.BoxGeometry(.48,.46,.09),benchMetal,3.68,.24,z);
   scene.add(benchGroup);
   const npcCollisionBodies=[];
-  const npcAgents=[];let receptionHuman=null;
+  const npcAgents=[];
   (async()=>{
    try{
     // Utiliser les modules Three.js de la même distribution que le moteur (évite les doubles instances THREE).
