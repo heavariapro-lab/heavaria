@@ -10,13 +10,29 @@ function stopMuseumAudio(){[musicAudio,ambienceAudio].forEach(a=>{if(a){a.pause(
 function guideNarration(work){
  if(!work)return;
  if(!('speechSynthesis'in window)){const status=$('museumAudioStatus');if(status)status.textContent="L’audioguide vocal n’est pas disponible sur ce navigateur.";return}
- window.speechSynthesis.cancel();
- const parts=[work.name?("Vous découvrez "+work.name+"."):"Vous découvrez une œuvre HEAVARIA.",work.description||"Prenez le temps d’observer les couleurs, les détails et l’atmosphère de cette création.",work.dimensions?("Ses dimensions sont "+work.dimensions+"."):""];
- const utterance=new SpeechSynthesisUtterance(parts.join(" "));
- utterance.lang='fr-FR';utterance.rate=.92;utterance.pitch=1;
- const voices=window.speechSynthesis.getVoices();const french=voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith('fr'));if(french)utterance.voice=french;
- const status=$('museumAudioStatus');if(status)status.textContent="Audioguide : "+(work.name||"œuvre HEAVARIA");
- window.speechSynthesis.speak(utterance);
+ const synth=window.speechSynthesis;synth.cancel();
+ const clean=value=>String(value||'').replace(/\\s+/g,' ').trim();
+ const title=clean(work.name)||"une œuvre HEAVARIA";
+ const description=clean(work.description)||"Prenez le temps d’observer les couleurs, les détails et l’atmosphère de cette création.";
+ const dimensions=clean(work.dimensions);
+ const narration="Bienvenue. Vous découvrez "+title+". ... "+description+(dimensions?". Cette œuvre mesure "+dimensions+".":"")+" ... Prenez encore quelques instants pour la contempler.";
+ const utterance=new SpeechSynthesisUtterance(narration);
+ utterance.lang='fr-FR';utterance.rate=.86;utterance.pitch=.92;utterance.volume=.92;
+ const chooseVoice=()=>{
+  const voices=synth.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('fr'));
+  const natural=voices.find(v=>/neural|natural|premium|denise|audrey|amelie|amélie|hortense|julie/i.test(v.name));
+  const exact=voices.find(v=>v.lang.toLowerCase()==='fr-fr');
+  const chosen=natural||exact||voices[0];
+  if(chosen)utterance.voice=chosen;
+ };
+ chooseVoice();
+ const status=$('museumAudioStatus');
+ utterance.onstart=()=>{if(status)status.textContent="Audioguide en cours · "+(work.name||"œuvre HEAVARIA")};
+ utterance.onend=()=>{if(status)status.textContent="Fin de l’audioguide · prenez le temps de contempler."};
+ utterance.onerror=()=>{if(status)status.textContent="La voix n’a pas pu démarrer. Vérifie les voix françaises installées sur ton appareil."};
+ if(!synth.getVoices().length)synth.addEventListener('voiceschanged',chooseVoice,{once:true});
+ if(status)status.textContent="Préparation de l’audioguide…";
+ synth.speak(utterance);
 }
 function addGuideButton(){
  const details=modal.querySelector('div');if(!details||$('museumModalGuide'))return;
@@ -345,11 +361,11 @@ async function start3D(){
   $('museum3dCardOpen').addEventListener('click',()=>showDetails(selected));
   $('museum3dGuide').addEventListener('click',()=>guideNarration(selected));
   const sitButton=$('museum3dSit');
-  const toggleSeat=()=>{if(isSeated){isSeated=false;sitButton.textContent='S’asseoir';setHint('Vous êtes debout. Bonne visite !')}else if(Math.abs(camera.position.x-3.02)<1.15&&Math.abs(camera.position.z+7.5)<1.45){isSeated=true;camera.position.x=3.02;camera.position.z=-7.5;move={f:0,b:0,l:0,r:0};setHint('Prenez un instant pour admirer la galerie. Appuyez sur E pour vous relever.')}};
+  const atNuitRoseeBench=()=>Math.abs(camera.position.x-3.02)<.62&&Math.abs(camera.position.z+7.5)<.95;const toggleSeat=()=>{if(isSeated){isSeated=false;sitButton.textContent='S’asseoir';setHint('Vous êtes debout. Bonne visite !')}else if(atNuitRoseeBench()){isSeated=true;camera.position.x=3.02;camera.position.z=-7.5;move={f:0,b:0,l:0,r:0};setHint('Prenez un instant pour admirer la galerie. Appuyez sur E pour vous relever.')}};
   sitButton.addEventListener('click',toggleSeat);
   document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;const on=e=>{e.preventDefault();move[k]=1},off=e=>{e.preventDefault();move[k]=0};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)});
   const keys={KeyW:'f',KeyZ:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',KeyQ:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r'};
-  const down=e=>{if(e.code==='KeyE'){if(isSeated||Math.abs(camera.position.x-3.02)<1.15&&Math.abs(camera.position.z+7.5)<1.45)toggleSeat();return}if(keys[e.code]&&!isSeated){move[keys[e.code]]=1;e.preventDefault()}},up=e=>{if(keys[e.code])move[keys[e.code]]=0};document.addEventListener('keydown',down);document.addEventListener('keyup',up);
+  const down=e=>{if(e.code==='KeyE'){if(isSeated||atNuitRoseeBench())toggleSeat();return}if(keys[e.code]&&!isSeated){move[keys[e.code]]=1;e.preventDefault()}},up=e=>{if(keys[e.code])move[keys[e.code]]=0};document.addEventListener('keydown',down);document.addEventListener('keyup',up);
   stage.addEventListener('touchstart',e=>{if(e.target.closest('.museum3d-mobile'))return;lastTouch={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});
   stage.addEventListener('touchmove',e=>{if(!lastTouch||e.target.closest('.museum3d-mobile'))return;const t=e.touches[0],dx=t.clientX-lastTouch.x,dy=t.clientY-lastTouch.y;camera.rotation.order='YXZ';camera.rotation.y-=dx*.004;camera.rotation.x=clamp(camera.rotation.x-dy*.004,-1.25,1.25);lastTouch={x:t.clientX,y:t.clientY}},{passive:true});
   stage.addEventListener('touchend',e=>{if(lastTouch){const t=e.changedTouches[0];const dx=t.clientX-lastTouch.x,dy=t.clientY-lastTouch.y;if(Math.abs(dx)+Math.abs(dy)<18){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit?.object.userData.infoPlate)showDetails(hit.object.userData.work)}}lastTouch=null});
@@ -359,7 +375,7 @@ async function start3D(){
    // Dessiner immédiatement chaque image : une erreur secondaire (PNJ/animation) ne doit jamais laisser le canvas vide.
    try{renderer.render(scene,camera)}catch(renderError){console.error('Rendu du musée:',renderError)}
    for(const layer of animatedOutdoorTextures)layer.draw();const dt=Math.min((now-prev)/1000,.05);prev=now;
-   const nearBench=Math.abs(camera.position.x-3.02)<1.15&&Math.abs(camera.position.z+7.5)<1.45;
+   const nearBench=Math.abs(camera.position.x-3.02)<.62&&Math.abs(camera.position.z+7.5)<.95;
    sitButton.hidden=!(nearBench||isSeated);sitButton.textContent=isSeated?'Se relever':'S’asseoir · E';$('museum3dSeatHint').hidden=!(nearBench||isSeated);$('museum3dSeatHint').textContent=isSeated?'PAUSE EN COURS · APPUYEZ SUR E POUR VOUS RELEVER':'ESPACE DÉTENTE · APPUYEZ SUR E POUR VOUS ASSEOIR';
    if(isSeated)move={f:0,b:0,l:0,r:0};
    direction.set(move.r-move.l,0,move.b-move.f);const moving=direction.lengthSq()>0;if(moving){direction.normalize();const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));const wish=forward.multiplyScalar(-direction.z).add(right.multiplyScalar(direction.x));velocity.lerp(wish.multiplyScalar(2.75),1-Math.exp(-12*dt));}else velocity.multiplyScalar(Math.exp(-14*dt));const previous=camera.position.clone(),proposed=previous.clone().addScaledVector(velocity,dt),radius=.38;
