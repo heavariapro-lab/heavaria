@@ -282,6 +282,50 @@ async function start3D(){
      npcAgents.push(agent);npcCollisionBodies.push(agent.body);npcLoaded++;setHint(npcLoaded+' visiteur(s) chargé(s) dans la galerie…');
     }catch(npcError){npcFailed++;console.warn('Visiteur 3D non chargé:',cfg.url,npcError);setHint('Échec de chargement des visiteurs ('+npcFailed+').')}});
    await Promise.allSettled(npcLoads);
+   // Filet de sécurité : si le serveur externe bloque les GLB, afficher immédiatement des visiteurs procéduraux.
+   if(npcAgents.length===0){
+    const mat=(color,roughness=.82)=>new THREE.MeshStandardMaterial({color,roughness,metalness:0});
+    const skinM=mat(0xb98265),darkSkin=mat(0x875b49),shirtM=[mat(0x35414b),mat(0x6a4638),mat(0x454b42),mat(0xddd4c4)],pantsM=[mat(0x252a30),mat(0x45413c),mat(0x303b43)],shoeM=mat(0x17191c),hairM=[mat(0x211b18),mat(0x49352b),mat(0x302a28)];
+    const sphere=(parent,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o};
+    const capsule=(parent,m,x,y,z,r,len)=>{const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,3,8),m);o.position.set(x,y,z);parent.add(o);return o};
+    const makeVisitor=(idx,x,z)=>{
+     const root=new THREE.Group(),figure=new THREE.Group();root.add(figure);scene.add(root);
+     const shirt=shirtM[idx%shirtM.length],pants=pantsM[idx%pantsM.length],hair=hairM[idx%hairM.length];
+     capsule(figure,shirt,0,1.08,0,.235,.43);
+     sphere(figure,shirt,0,1.34,0,.255,.16,.14);
+     capsule(figure,pants,-.105,.62,0,.095,.48);capsule(figure,pants,.105,.62,0,.095,.48);
+     sphere(figure,shoeM,-.105,.31,.045,.105,.075,.19);sphere(figure,shoeM,.105,.31,.045,.105,.075,.19);
+     const neck=capsule(figure,skinM,0,1.48,0,.065,.09);
+     sphere(figure,skinM,0,1.66,0,.125,.16,.12);
+     sphere(figure,hair,0,1.77,-.012,.13,.075,.125);
+     sphere(figure,hair,-.105,1.67,-.005,.035,.105,.12);
+     sphere(figure,hair,.105,1.67,-.005,.035,.105,.12);
+     // Traits du visage orientés vers l'avant du visiteur.
+     const eyeM=mat(0x211b18,.5),whiteM=mat(0xe9e3d8,.45);
+     sphere(figure,whiteM,-.045,1.68,.105,.018,.012,.008);sphere(figure,whiteM,.045,1.68,.105,.018,.012,.008);
+     sphere(figure,eyeM,-.045,1.68,.112,.008,.009,.006);sphere(figure,eyeM,.045,1.68,.112,.008,.009,.006);
+     sphere(figure,skinM,0,1.635,.125,.018,.026,.025);
+     const arms=[];
+     for(const side of [-1,1]){
+      const pivot=new THREE.Group();pivot.position.set(side*.255,1.29,0);figure.add(pivot);
+      capsule(pivot,shirt,0,-.17,0,.075,.24);
+      sphere(pivot,skinM,0,-.34,.005,.065,.075,.065);
+      arms.push(pivot);
+     }
+     root.position.set(x,0,z);
+     const routes=[
+      [[x,z],[x*.75,z-2.2],[x,z-4.1],[x*1.1,z-1.1]],
+      [[x,z],[x*.8,z+1.6],[x*.8,z-1.8],[x,z-3.4]],
+      [[x,z],[x*1.15,z-1.5],[x*.75,z-3.2],[x,z-.6]],
+      [[x,z],[x*.8,z-2],[x*1.05,z-4],[x,z-1]]
+     ][idx].map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:'walk'}));
+     const agent={model:root,mixer:{update(){}},actions:{},rigBones:{head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[]},boneRest:new Map(),route:routes,target:0,speed:.32+idx*.035,phase:idx*1.7,body:{x,z,radius:.34},pause:idx*.6,state:'walk',currentAction:null,procedural:true,proceduralArms:arms};
+     npcAgents.push(agent);npcCollisionBodies.push(agent.body);
+    };
+    makeVisitor(0,-1.45,3.0);makeVisitor(1,1.45,.1);makeVisitor(2,-1.5,-3.3);makeVisitor(3,1.5,-6.2);
+    console.info('Visiteurs procéduraux de secours affichés');
+    setHint('4 visiteurs présents dans cette galerie.');
+   }
    // Deux visiteurs supplémentaires sont des copies animées des modèles déjà téléchargés : pas de nouveau gros fichier à charger.
    const extraRoutes=[[[2.15,2.1,'observe'],[2.15,.2,'walk'],[1.1,-.8,'chat'],[2.15,1.2,'observe']], [[-2.15,-1.7,'observe'],[-2.15,-3.8,'walk'],[-1.1,-2.8,'chat'],[-2.15,-.8,'observe']]];
    for(let ei=0;ei<2&&npcAgents.length;ei++){
@@ -327,6 +371,7 @@ async function start3D(){
    // Déplacement des visiteurs : trajectoires lentes, pauses d'observation et évitement des murs, du public et des autres visiteurs.
    for(const agent of npcAgents){
     agent.mixer.update(dt);
+    if(agent.procedural){const swing=Math.sin(now*.0045+agent.phase)*.24*(agent.pause>0?0.12:1);for(let ai=0;ai<agent.proceduralArms.length;ai++)agent.proceduralArms[ai].rotation.x=ai===0?swing:-swing;}
     agent.pause=Math.max(0,agent.pause-dt);
     // Pose assise procédurale si le modèle n'inclut pas d'animation dédiée.
     if(agent.state==='sit'&&agent.pause>0&&!agent.actions.sit){
