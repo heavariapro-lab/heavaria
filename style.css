@@ -985,3 +985,69 @@
 
 /* Un seul lecteur musical HEAVARIA, identique sur le site et dans le musée. */
 .music-player.museum-active{display:block!important;z-index:2000!important;}
+
+/* HEAVARIA — boîte à idées, passeport visiteur et ambiance nocturne */
+.night-mode-toggle{border:1px solid #b9b0a2;background:transparent;color:inherit;border-radius:30px;padding:8px 13px;font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+.ideas-section{padding:105px 9vw;background:#f2ecdf}
+.ideas-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8vw;align-items:start}
+.idea-form{display:grid;gap:17px;padding:30px;background:#faf7f0;border:1px solid #d9cfbd}
+.idea-form label{display:grid;gap:7px;font-size:12px;color:var(--muted)}
+.idea-form input,.idea-form textarea{width:100%;border:1px solid #d4c9b8;background:#fffdf8;color:#201b17;padding:13px 14px;font:14px/1.5 var(--sans);border-radius:2px;resize:vertical}
+.idea-form .idea-trap{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden}
+.idea-form .pill{justify-self:start;margin-top:0}
+.idea-form small{font-size:11px;color:var(--muted)}
+.form-message{font-size:12px;color:var(--muted);min-height:1em}
+.ideas-public>.eyebrow{margin-bottom:15px}
+.public-ideas-list{display:grid;gap:12px}
+.public-idea-card{padding:22px 24px;border-left:2px solid var(--rose);background:#faf7f0;box-shadow:0 12px 30px #201b1709}
+.public-idea-card p{font:italic 20px/1.45 var(--serif);margin:0 0 12px}
+.public-idea-card small{color:var(--muted);font-size:11px;letter-spacing:.08em}
+.passport-section{padding:110px 9vw;background:#e8dfd0}
+.passport-heading{display:grid;grid-template-columns:1fr 1fr;gap:8vw;align-items:end;margin-bottom:45px}
+.passport-heading>p{max-width:430px;color:var(--muted);margin:0 0 8px}
+.passport-cover{max-width:850px;margin:0 auto 28px;padding:30px 38px;min-height:190px;display:flex;align-items:center;gap:25px;position:relative;overflow:hidden;background:linear-gradient(115deg,#34272c,#6c424d 58%,#9a6970);color:#f8eddd;border:1px solid #c8a878;box-shadow:0 22px 45px #201b1726}
+.passport-cover:before{content:"";position:absolute;inset:10px;border:1px solid #d8c49b66;pointer-events:none}
+.passport-cover-mark{font:64px var(--serif);color:#d8bd8b}
+.passport-cover span{font-size:9px;letter-spacing:.25em;color:#e3cda9}
+.passport-cover h3{font:500 clamp(35px,5vw,58px)/1 var(--serif);letter-spacing:.18em;margin:8px 0}
+.passport-cover p{font:italic 14px var(--serif);color:#eadbc9;margin:0}
+.passport-cover-seal{margin-left:auto;width:64px;height:64px;border:1px solid #d8bd8b;border-radius:50%;display:grid;place-items:center;font:30px var(--serif);color:#e4cda5}
+.passport-stamps{max-width:850px;margin:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.passport-stamp{min-height:170px;padding:18px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;background:#f8f3e9;border:1px solid #cbbd9f}
+.passport-stamp.locked{opacity:.52;border-style:dashed}
+.passport-seal{width:55px;height:55px;border:1px solid #b99b67;border-radius:50%;display:grid;place-items:center;color:#967744;font:30px var(--serif);box-shadow:inset 0 0 0 4px #b99b6722}
+.passport-stamp strong{font:500 17px var(--serif)}
+.passport-stamp small{font-size:10px;line-height:1.45;color:var(--muted)}
+.passport-stamp time{font-size:9px;color:#987b4d;letter-spacing:.08em}
+.passport-note{grid-column:1/-1;text-align:center;color:var(--muted);font-size:12px}
+.passport-locked{grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px}
+.passport-stamps>.pill{grid-column:1/-1;justify-self:center}
+.ideas-admin-panel{margin-top:24px}
+.ideas-admin-panel #adminIdeasList{display:grid;gap:12px}
+.ideas-admin-panel .community-admin-row{padding:18px;border:1px solid #ded5c7;background:#faf8f2}
+.ideas-admin-panel .community-admin-row p{white-space:pre-line}
+body.night-mode{--paper:#17151b;--paper2:#302a32;--ink:#eee8df;--muted:#b9aeb0;--blue:#d2a2b3;--rose:#d28da7;background:#17151b;color:#eee8df}
+body.night-mode .topbar{background:#1b1820e8;border-color:#ffffff16}
+body.night-mode .topbar nav a:after{background:#eee8df}
+body.night-mode .hero-glow{background:radial-gradient(circle,#9c526b38,transparent 68%)}
+body.night-mode .hero-art{border-color:#342d35;box-shadow:0 30px 60px #0008}
+body.night-mode .gallery-section,body.night-mode .ideas-section,body.night-mode .passport-section{background:#211d25}
+body.night-mode .idea-form,body.night-mode .public-idea-card,body.night-mode .passport-stamp{background:#2b2630;border-color:#554650;color:#eee8df}
+body.night-mode .idea-form input,body.night-mode .idea-form textarea{background:#1d1921;border-color:#655560;color:#f3eae5}
+body.night-mode .passport-cover{box-shadow:0 22px 45px #0007}
+body.night-mode .story-section,body.night-mode .intro-section,body.night-mode .favorites-section,body.night-mode .community-section,body.night-mode .exhibitions-section,body.night-mode .contact-section,body.night-mode .newsletter-section{background:#17151b;color:#eee8df}
+body.night-mode .likes-account-panel,body.night-mode .report-panel,body.night-mode .room-modal-inner{background:#26212a;color:#eee8df}
+body.night-mode footer{background:#100e13;color:#eee8df}
+body.night-mode .pill.outline{color:#eee8df}
+body.night-mode .night-mode-toggle{border-color:#8e7c83;color:#f0e5e3}
+@media(max-width:760px){
+ .ideas-section,.passport-section{padding:75px 7vw}
+ .ideas-layout,.passport-heading{grid-template-columns:1fr;gap:35px}
+ .idea-form{padding:22px 18px}
+ .passport-cover{padding:24px 20px;gap:14px;min-height:160px}
+ .passport-cover-mark{font-size:42px}
+ .passport-cover-seal{width:48px;height:48px;flex:0 0 48px}
+ .passport-stamps{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .passport-stamp{min-height:155px;padding:14px 8px}
+ .night-mode-toggle{font-size:10px;padding:7px 10px}
+}
