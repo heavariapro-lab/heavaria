@@ -958,5 +958,10 @@
 @media(max-width:600px){.museum-reception{padding:14px 12px max(18px,env(safe-area-inset-bottom))}.museum-reception-card{padding:17px 14px 14px}.museum-reception-card button{padding:10px 13px;font-size:11px}.museum-ticket-preview{gap:9px}.museum-ticket-paper{width:120px;min-height:154px}.museum-qr-art{width:62px;height:62px}}
 
 /* Action contextuelle du lecteur : visible uniquement après un clic sur le scanner. */
-.museum-scanner-prompt{position:absolute;z-index:42;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap;box-shadow:0 8px 28px #0008!important;background:#f3e7d0!important;border:1px solid #c5a46c!important;padding:13px 22px!important;font-weight:600!important}
-.museum-scanner-prompt:hover{transform:translateX(-50%) translateY(-2px)!important}
+.museum-scanner-prompt{position:absolute;z-index:42;left:-9999px;top:-9999px;transform:translate(-50%,-50%);white-space:nowrap;box-shadow:0 8px 28px #0008!important;background:#f3e7d0!important;border:1px solid #c5a46c!important;padding:11px 17px!important;font-weight:600!important;animation:scannerPromptIn .28s ease-out both}
+.museum-scanner-prompt:hover{transform:translate(-50%,-50%) scale(1.04)!important}
+.museum-scanner-notice{position:absolute;z-index:41;left:50%;top:16%;transform:translateX(-50%);max-width:min(420px,calc(100% - 32px));padding:12px 18px;border:1px solid rgba(197,164,108,.8);border-radius:5px;background:rgba(248,241,226,.97);color:#382a22;box-shadow:0 10px 32px #0006;text-align:center;font:13px/1.4 Georgia,serif;pointer-events:none;animation:scannerNoticeIn .35s ease-out both}
+.museum-scanner-notice[hidden]{display:none}
+@keyframes scannerPromptIn{from{opacity:0;scale:.86}to{opacity:1;scale:1}}
+@keyframes scannerNoticeIn{from{opacity:0;translate:0 -8px}to{opacity:1;translate:0 0}}
+@media(max-width:600px){.museum-scanner-prompt{padding:10px 13px!important;font-size:11px!important}.museum-scanner-notice{top:12%;font-size:12px}}
