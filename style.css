@@ -978,3 +978,7 @@
  .museum3d-mobile>span{display:block}
 }
 @media(max-width:390px){.museum3d-joystick{width:112px;height:112px}.museum3d-joystick-ring{width:98px;height:98px}.museum3d-joystick-knob{width:43px;height:43px}.museum3d-look-label{font-size:8px;padding:6px 8px}}
+
+/* Crédit discret des modèles 3D du musée */
+.museum-model-credit{margin:12px auto 0!important;font:10px/1.45 Arial,sans-serif!important;letter-spacing:.02em;color:rgba(245,232,211,.68)!important;text-align:center;}
+.museum-model-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px;}
