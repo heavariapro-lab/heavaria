@@ -25,11 +25,9 @@ create table if not exists public.visitor_passport_visits (
  unique(user_id,visited_on)
 );
 alter table public.visitor_passport_visits enable row level security;
-drop policy if exists "Visitors record own passport visit" on public.visitor_passport_visits;
-create policy "Visitors record own passport visit" on public.visitor_passport_visits for insert to authenticated with check (auth.uid()=user_id);
 drop policy if exists "Visitors read own passport visits" on public.visitor_passport_visits;
 create policy "Visitors read own passport visits" on public.visitor_passport_visits for select to authenticated using (auth.uid()=user_id);
-grant insert,select on public.visitor_passport_visits to authenticated;
+grant select on public.visitor_passport_visits to authenticated;
 
 create table if not exists public.visitor_passport_stamps (
  id uuid primary key default gen_random_uuid(),
