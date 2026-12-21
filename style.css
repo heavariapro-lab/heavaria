@@ -965,3 +965,16 @@
 @keyframes scannerPromptIn{from{opacity:0;scale:.86}to{opacity:1;scale:1}}
 @keyframes scannerNoticeIn{from{opacity:0;translate:0 -8px}to{opacity:1;translate:0 0}}
 @media(max-width:600px){.museum-scanner-prompt{padding:10px 13px!important;font-size:11px!important}.museum-scanner-notice{top:12%;font-size:12px}}
+
+
+/* Contrôles mobiles du musée — joystick analogique façon jeu mobile */
+@media(max-width:760px){
+ .museum3d-mobile{left:14px;right:14px;bottom:66px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none}
+ .museum3d-joystick{width:128px;height:128px;display:grid;place-items:center;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+ .museum3d-joystick-ring{width:112px;height:112px;border:1px solid rgba(230,210,174,.62);border-radius:50%;background:radial-gradient(circle,rgba(244,230,204,.16),rgba(22,16,12,.48));box-shadow:inset 0 0 24px #0005,0 5px 22px #0005;display:grid;place-items:center;backdrop-filter:blur(3px)}
+ .museum3d-joystick-knob{width:48px;height:48px;border:1px solid #e1c895;border-radius:50%;background:linear-gradient(145deg,rgba(245,231,207,.82),rgba(112,82,55,.8));box-shadow:0 3px 12px #0008;transform:translate(0,0);will-change:transform}
+ .museum3d-look-label{margin:0 2px 15px 0;padding:7px 10px;border:1px solid #d5bd8a55;border-radius:20px;background:#17120d77;color:#f1e4ce;font-size:9px;letter-spacing:.04em;pointer-events:none;white-space:nowrap}
+ .museum3d-pad{display:none!important}
+ .museum3d-mobile>span{display:block}
+}
+@media(max-width:390px){.museum3d-joystick{width:112px;height:112px}.museum3d-joystick-ring{width:98px;height:98px}.museum3d-joystick-knob{width:43px;height:43px}.museum3d-look-label{font-size:8px;padding:6px 8px}}
