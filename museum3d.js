@@ -579,15 +579,15 @@ async function start3D(){
       model.traverse(o=>{
        if(!o.isMesh)return;
        o.castShadow=false;o.receiveShadow=false;
-       const mats=Array.isArray(o.material)?o.material:[o.material];
-       o.material=mats.map(material=>{
+       const wasArray=Array.isArray(o.material),mats=wasArray?o.material:[o.material];
+       const recolored=mats.map(material=>{
         const m=material.clone(),tag=(String(m.name||'')+' '+String(o.name||'')).toLowerCase();
         if(m.color&&!/skin|face|body|hand|head|hair|eye|teeth/i.test(tag)){
          const h=outfitHues[i];m.color.setHSL(h,.30,.34+(i%2)*.08);
         }
         return m;
        });
-       if(!Array.isArray(o.material))o.material=o.material[0];
+       o.material=wasArray?recolored:recolored[0];
       });
       // Accessoires discrets et différents pour éviter une rangée de clones identiques.
       const accessoryMat=new THREE.MeshStandardMaterial({color:[0x6b3f32,0x263e4a,0x8c7044,0x4c5546,0x593d56][i],roughness:.82});
