@@ -385,7 +385,7 @@ async function start3D(){
   const printTicket=()=>{
    receptionLine.textContent='Le réceptionniste saisit vos informations sur son ordinateur…';receptionist.rotation.y=.08;receptionistTyping=true;
    playReceptionAudio(9,12);
-   setTimeout(()=>{if(!active)return;receptionistTyping=false;ticketPrinted=true;ticketMesh.visible=true;ticketPreview.hidden=false;receptionFoot.textContent='Votre billet est prêt. Cliquez dessus pour le récupérer.';speakReception('Et voilà votre billet ! Vous pouvez le récupérer juste ici, dans ma main.',13,17)},4000);
+   setTimeout(()=>{if(!active)return;receptionistTyping=false;ticketPrinted=true;if(ticketMesh)ticketMesh.visible=true;ticketPreview.hidden=false;receptionFoot.textContent='Votre billet est prêt. Cliquez dessus pour le récupérer.';speakReception('Et voilà votre billet ! Vous pouvez le récupérer juste ici, dans ma main.',13,17)},2800);
   };
   $('museumReceptionYes').addEventListener('click',()=>{
    receptionActions.hidden=true;receptionFoot.textContent='Le réceptionniste prépare votre billet…';
@@ -471,7 +471,7 @@ async function start3D(){
    }
   }
   const resize=()=>{if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)};window.addEventListener('resize',resize);
-  setHint('WASD / ZQSD pour avancer · Souris pour regarder autour · Clique sur une toile');
+  setHint('Cliquez sur la réceptionniste pour lui parler · ZQSD / WASD pour vous déplacer · Souris pour regarder');
   $('museum3dCenter').textContent='';$('museum3dCenter').classList.add('hidden');
   requestAnimationFrame(animate);
  }catch(err){console.error('Musée 3D:',err);setHint('Erreur de chargement : '+(err?.message||'moteur 3D indisponible'));$('museum3dCenter').textContent='Le musée 3D n’a pas pu démarrer : '+(err?.message||'erreur inconnue');}
