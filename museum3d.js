@@ -117,7 +117,7 @@ function setupMuseumAudio(){
 async function start3D(){
  if(active)return;active=true;delete finale.dataset.shown;finale.hidden=true;finale.style.display='none';const thisRun=++runToken;works=usable(window.HEAVARIA_WORKS||[]);
  const {stage,canvas}=buildHUD();;stage.insertAdjacentHTML('beforeend',"<section class=\"museum-reception\" id=\"museumReception\" aria-live=\"polite\"><div class=\"museum-reception-card\"><span class=\"museum-reception-kicker\">HEAVARIA · ACCUEIL</span><p id=\"museumReceptionLine\">Bonjour et bienvenue ! Un billet pour l’exposition HEAVARIA ?</p><div class=\"museum-reception-actions\" id=\"museumReceptionActions\"><button type=\"button\" id=\"museumReceptionYes\">Oui, s’il vous plaît</button><button type=\"button\" id=\"museumReceptionNo\">Non, merci</button></div><div class=\"museum-ticket-preview\" id=\"museumTicketPreview\" hidden><div class=\"museum-ticket-paper\"><b>HEAVARIA</b><strong>BILLET DE VISITE</strong><span>EXPOSITION · ENTRÉE</span><div class=\"museum-qr-art\"></div><small>Présentez ce billet au lecteur</small></div><button type=\"button\" id=\"museumCollectTicket\">Récupérer le billet dans sa main</button></div><button type=\"button\" id=\"museumScanTicket\" hidden>Présenter le billet au scanner ↗</button><p class=\"museum-reception-foot\" id=\"museumReceptionFoot\">Un membre de l’équipe HEAVARIA est à votre disposition.</p></div></section>");
-  const receptionIntro=stage.querySelector('#museumReception');if(receptionIntro)receptionIntro.hidden=false;
+  const receptionIntro=stage.querySelector('#museumReception');if(receptionIntro)receptionIntro.hidden=true;
  setupMuseumAudio();
  setHint('Chargement du musée 3D…');
  try{
@@ -322,7 +322,7 @@ async function start3D(){
     const idleClip=findClip([/idle/i,/stand/i]);
     const sitClip=findClip([/sit/i]);
     const carryClip=findClip([/carry/i,/phone/i]);
-    const receptionModel=cloneSkinned(gltf.scene);const receptionBounds=new THREE.Box3().setFromObject(receptionModel);const receptionHeight=Math.max(.1,receptionBounds.max.y-receptionBounds.min.y);receptionModel.scale.setScalar(1.72/receptionHeight);const receptionScaled=new THREE.Box3().setFromObject(receptionModel);receptionModel.position.set(0,-receptionScaled.min.y,16.86);receptionModel.rotation.y=Math.PI;receptionModel.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material=o.material.clone();o.material.side=THREE.FrontSide}}});scene.add(receptionModel);const receptionMixer=new THREE.AnimationMixer(receptionModel);const receptionIdle=idleClip;if(receptionIdle)receptionMixer.clipAction(receptionIdle).play();const receptionArms=[];receptionModel.traverse(o=>{if(o.isBone&&/arm/i.test(o.name)&&!/forearm|hand/i.test(o.name))receptionArms.push({bone:o,rest:o.rotation.x})});receptionHuman={model:receptionModel,mixer:receptionMixer,arms:receptionArms};receptionist.visible=false;
+    const receptionModel=cloneSkinned(gltf.scene);const receptionBounds=new THREE.Box3().setFromObject(receptionModel);const receptionHeight=Math.max(.1,receptionBounds.max.y-receptionBounds.min.y);receptionModel.scale.setScalar(1.72/receptionHeight);const receptionScaled=new THREE.Box3().setFromObject(receptionModel);receptionModel.position.set(0,-receptionScaled.min.y,16.86);receptionModel.rotation.y=Math.PI;receptionModel.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material=o.material.clone();o.material.side=THREE.FrontSide}}});scene.add(receptionModel);const receptionMixer=new THREE.AnimationMixer(receptionModel);const receptionIdle=idleClip;if(receptionIdle)receptionMixer.clipAction(receptionIdle).play();const receptionArms=[];receptionModel.traverse(o=>{if(o.isBone&&/arm/i.test(o.name)&&!/forearm|hand/i.test(o.name))receptionArms.push({bone:o,rest:o.rotation.x})});receptionHuman={model:receptionModel,mixer:receptionMixer,arms:receptionArms};receptionModel.visible=false;
 
     const layouts=[
      {x:-1.55,z:3.0,route:[[-1.55,3.0,'walk'],[-1.55,1.0,'observe'],[-1.55,-1.7,'walk'],[-1.55,-2.1,'chat'],[-1.55,2.4,'walk']]},
@@ -376,11 +376,10 @@ async function start3D(){
   })();
   const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now();
   function inspect(){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit){const w=hit.object.userData.work;$('museum3dCardTitle').textContent=w.name||'Œuvre HEAVARIA';$('museum3dCard').hidden=false;$('museum3dCard').dataset.work=String(w.id||w.name);selected=w}else{$('museum3dCard').hidden=true;selected=null}}
-  canvas.addEventListener('click',()=>{if(ticketMesh?.visible&&!ticketCollected){raycaster.setFromCamera(center,camera);if(raycaster.intersectObject(ticketMesh,false).length){$('museumCollectTicket').click();return}}if(!controls.isLocked&&!('ontouchstart'in window)){controls.lock();$('museum3dCenter').classList.add('hidden')}else if(controls.isLocked){inspect();if(selected)showDetails(selected)}});
+  canvas.addEventListener('click',()=>{raycaster.setFromCamera(center,camera);if(ticketMesh?.visible&&!ticketCollected&&raycaster.intersectObject(ticketMesh,false).length){$('museumCollectTicket').click();return}if(receptionist?.visible&&raycaster.intersectObject(receptionist,true).length){reception.hidden=false;speakReception('Bonjour et bienvenue au musée HEAVARIA ! Un billet pour l’exposition, s’il vous plaît ?',0,4);return}if(!controls.isLocked&&!('ontouchstart'in window)){controls.lock();$('museum3dCenter').classList.add('hidden')}else if(controls.isLocked){inspect();if(selected)showDetails(selected)}});
   // Le verrouillage du pointeur est géré nativement par le navigateur.
   const reception=$('museumReception'),receptionLine=$('museumReceptionLine'),receptionActions=$('museumReceptionActions'),ticketPreview=$('museumTicketPreview'),scanTicket=$('museumScanTicket'),receptionFoot=$('museumReceptionFoot');
   const speakReception=(line,from,to)=>{receptionLine.textContent=line;playReceptionAudio(from,to,line)};
-   speakReception('Bonjour et bienvenue au musée HEAVARIA ! Un billet pour l’exposition, s’il vous plaît ?',0,4);
   let ticketPrinted=false,ticketCollected=false,museumAccessGranted=false,declinedOnce=false;
   const receptionDone=()=>{reception.hidden=true;$('museum3dCenter').classList.add('hidden');if(!('ontouchstart'in window))controls.lock()};
   const printTicket=()=>{
@@ -425,8 +424,8 @@ async function start3D(){
    direction.set(move.r-move.l,0,move.b-move.f);const moving=direction.lengthSq()>0;if(moving){direction.normalize();const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));const wish=forward.multiplyScalar(-direction.z).add(right.multiplyScalar(direction.x));velocity.lerp(wish.multiplyScalar(2.75),1-Math.exp(-12*dt));}else velocity.multiplyScalar(Math.exp(-14*dt));const previous=camera.position.clone(),proposed=previous.clone().addScaledVector(velocity,dt),radius=.38;
    const collides=(x,z)=>{
     if(x < -4.48+radius || x > 4.48-radius || z < -24.2+radius || z > 25.8-radius)return true;
-    if(!doorsOpened&&z>9.05-radius&&Math.abs(x)<2.05)return true;
-    if(!exitOpened&&z< -16.0+radius&&Math.abs(x)<2.05)return true;
+    if(!doorsOpened&&z>9.05-radius&&z<10.95+radius&&Math.abs(x)<2.05)return true;
+    if(!exitOpened&&z< -16.0+radius&&z> -18.2-radius&&Math.abs(x)<2.05)return true;
     for(const side of [-1,1])for(let pz=13;pz>=-15;pz-=5.1){const dx=x-side*4.56,dz=z-pz;if(dx*dx+dz*dz<.62*.62)return true}
     for(const npc of npcCollisionBodies){const dx=x-npc.x,dz=z-npc.z;if(dx*dx+dz*dz<(radius+npc.radius)**2)return true}if(x>3.18&&x<4.25&&Math.abs(z+7.5)<.98)return true
     return false;
