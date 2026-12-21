@@ -982,3 +982,6 @@
 /* Crédit discret des modèles 3D du musée */
 .museum-model-credit{margin:12px auto 0!important;font:10px/1.45 Arial,sans-serif!important;letter-spacing:.02em;color:rgba(245,232,211,.68)!important;text-align:center;}
 .museum-model-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px;}
+
+/* Un seul lecteur musical HEAVARIA, identique sur le site et dans le musée. */
+.music-player.museum-active{display:block!important;z-index:2000!important;}
