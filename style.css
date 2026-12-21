@@ -711,3 +711,31 @@
 .music-player.is-collapsed .music-head{justify-content:center;gap:0}
 .music-player.is-collapsed .music-collapse{padding:4px 7px;font-size:19px;line-height:1}
 @media(max-width:600px){.music-player.is-collapsed{width:54px;min-width:54px;padding:8px}}
+
+
+/* HEAVARIA — livre d’or à pages tournantes */
+.guestbook-entries{display:block;perspective:1600px;max-width:900px;margin-inline:auto}
+.guestbook-book{position:relative;padding:22px 18px 18px;background:linear-gradient(90deg,#4b3020,#8a633c 3%,#352319 5%,#352319 95%,#8a633c 97%,#4b3020);border-radius:8px 13px 13px 8px;box-shadow:0 24px 45px #2c211b30,0 5px 0 #24180f;transform-style:preserve-3d}
+.guestbook-book:before{content:"";position:absolute;z-index:2;top:18px;bottom:18px;left:50%;width:18px;transform:translateX(-50%);background:linear-gradient(90deg,#b99a69,#5a3b25 38%,#24180f 52%,#795331 80%,#c2a474);box-shadow:0 0 12px #24180f66;pointer-events:none}
+.guestbook-spread{display:grid;grid-template-columns:1fr 1fr;min-height:320px;transform-origin:center;transform-style:preserve-3d}
+.guestbook-spread.is-turning-forward{animation:guestbookFlipForward .38s ease both}
+.guestbook-spread.is-turning-back{animation:guestbookFlipBack .38s ease both}
+.guestbook-paper{position:relative;display:flex;flex-direction:column;justify-content:center;min-width:0;padding:38px clamp(22px,4vw,48px);background:repeating-linear-gradient(180deg,#f9f3e7 0,#f9f3e7 31px,#e8decc 32px);color:#34271d;box-shadow:inset 0 0 24px #6f56301c}
+.guestbook-paper-left{border-radius:3px 0 0 3px;border-right:1px solid #d3c3a9}
+.guestbook-paper-right{border-radius:0 3px 3px 0}
+.guestbook-page-number{position:absolute;bottom:15px;left:0;right:0;text-align:center;color:#a38b69;font:11px var(--sans);letter-spacing:.15em}
+.guestbook-paper blockquote{margin:0 0 26px;font:italic 400 clamp(18px,2.1vw,25px)/1.65 var(--serif);color:#49382a;overflow-wrap:anywhere}
+.guestbook-signature{display:grid;gap:6px;margin-top:auto;padding-top:12px;border-top:1px solid #c9b99e}
+.guestbook-signature strong{font:600 10px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#775638}
+.guestbook-signature time{font:10px var(--sans);color:#9a8974}
+.guestbook-page-ornament{align-self:center;color:#b4945c;font-size:34px}
+.guestbook-empty-page{max-width:230px;align-self:center;text-align:center;font:italic 18px/1.6 var(--serif);color:#89765c}
+.guestbook-turn-controls{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:22px}
+.guestbook-turn{border:1px solid #a88a5b;border-radius:30px;background:#f8f2e7;color:#34271d;padding:11px 18px;font:500 11px var(--sans);letter-spacing:.04em;cursor:pointer;transition:background .2s,transform .2s}
+.guestbook-turn:hover:not(:disabled){background:#e2d3b8;transform:translateY(-2px)}
+.guestbook-turn:disabled{opacity:.35;cursor:not-allowed}
+.guestbook-page-indicator{min-width:95px;text-align:center;color:#79684f;font:10px var(--sans);letter-spacing:.08em}
+@keyframes guestbookFlipForward{0%{opacity:1;transform:rotateY(0)}45%{opacity:.65;transform:rotateY(-7deg)}100%{opacity:1;transform:rotateY(0)}}
+@keyframes guestbookFlipBack{0%{opacity:1;transform:rotateY(0)}45%{opacity:.65;transform:rotateY(7deg)}100%{opacity:1;transform:rotateY(0)}}
+@media(max-width:760px){.guestbook-book{padding:12px 9px 10px}.guestbook-spread{min-height:285px}.guestbook-paper{padding:28px 17px}.guestbook-paper blockquote{font-size:17px}.guestbook-book:before{width:12px}.guestbook-turn-controls{gap:8px}.guestbook-turn{padding:10px 12px;font-size:10px}.guestbook-page-indicator{min-width:75px;font-size:9px}}
+@media(prefers-reduced-motion:reduce){.guestbook-spread.is-turning-forward,.guestbook-spread.is-turning-back{animation:none}}
