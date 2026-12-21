@@ -10,6 +10,7 @@ function stopMuseumAudio(){[musicAudio,ambienceAudio].forEach(a=>{if(a){a.pause(
 function close(){stopMuseumAudio();active=false;cancelAnimationFrame(raf);if(controls?.isLocked)controls.unlock();root.classList.remove('open','museum-first-person');root.setAttribute('aria-hidden','true');modal.classList.remove('open');document.body.style.overflow='';if(renderer){renderer.dispose();renderer.domElement.remove();renderer=null}}
 function showDetails(w){if(!w)return;selected=w;$('museumModalImage').src=w.image;$('museumModalImage').alt=w.name||'Œuvre HEAVARIA';$('museumModalTitle').textContent=w.name||'Œuvre HEAVARIA';$('museumModalDescription').textContent=w.description||'';$('museumModalDimensions').textContent=w.dimensions?'Dimensions : '+w.dimensions:'';modal.classList.add('open');modal.setAttribute('aria-hidden','false');if(controls?.isLocked)controls.unlock()}
 function setHint(t){const e=$('museum3dHint');if(e)e.textContent=t}
+function makeOutdoorScreen(geometry,texture,position,rotation={}){const material=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,depthWrite:false});const screen=new THREE.Mesh(geometry,material);screen.position.copy(position);screen.rotation.set(rotation.x||0,rotation.y||0,rotation.z||0);screen.renderOrder=2;scene.add(screen);return screen}
 function buildHUD(){
  hall.classList.add('museum-first-person');
  const stage=document.createElement('div');stage.className='museum-3d-stage';stage.id='museum3dStage';
@@ -121,7 +122,6 @@ async function start3D(){
   };
   const leftCity=cityTexture('left'),rightCity=cityTexture('right'),skyPhoto=skyTexture();
   // Panneaux extérieurs : matériau non éclairé pour conserver les couleurs des panoramas.
-  const makeOutdoorScreen=(geometry,texture,position,rotation={})=>{const material=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,depthWrite:false});const screen=new THREE.Mesh(geometry,material);screen.position.copy(position);screen.rotation.set(rotation.x||0,rotation.y||0,rotation.z||0);screen.renderOrder=2;scene.add(screen);return screen};
   // Deux panoramas urbains, visibles uniquement par les fenêtres latérales.
   makeOutdoorScreen(new THREE.PlaneGeometry(42,16),leftCity,new THREE.Vector3(-5.38,6,-1),{y:Math.PI/2});
   makeOutdoorScreen(new THREE.PlaneGeometry(42,16),rightCity,new THREE.Vector3(5.38,6,-1),{y:-Math.PI/2});
