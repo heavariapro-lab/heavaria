@@ -391,18 +391,23 @@ async function start3D(){
     const manifestResponse=await fetch('https://three.ws/api/avatars/library',{mode:'cors',cache:'force-cache'});
     if(!manifestResponse.ok)throw new Error('Bibliothèque de personnages indisponible : HTTP '+manifestResponse.status);
     const manifest=await manifestResponse.json();
-    const available=(manifest.avatars||[]).filter(a=>a&&a.url&&a.skins>=1&&a.bytes<10000000&&a.source==='mixamo'&&!/bot|robot|alien|monster|zombie|skeleton/i.test((a.name||'')+' '+(a.label||'')));
+    const catalogue=manifest.avatars||manifest.models||manifest.items||[];
+    const available=catalogue.filter(a=>a&&typeof a.url==='string'&&a.url&&!/bot|robot|alien|monster|zombie|skeleton|animal/i.test(String(a.name||'')+' '+String(a.label||''))&&(typeof a.bytes!=='number'||a.bytes<18000000));
     const preferredNames=['abe','peasant-man','lola-b-styperek','big-vegas','medea-by-m-arrebola'];
     const chosen=[];
     for(const name of preferredNames){const item=available.find(a=>a.name===name);if(item&&!chosen.includes(item))chosen.push(item)}
-    for(const item of available){if(chosen.length>=5)break;if(!chosen.includes(item))chosen.push(item)}
-    if(chosen.length<5)throw new Error('La bibliothèque ne fournit pas cinq personnages humains distincts.');
-    setHint('Chargement de cinq visiteurs différents…');
-    const visitorModels=await Promise.all(chosen.slice(0,5).map(async item=>{
-     const loaded=await loader.loadAsync(item.url);
-     if(!loaded?.scene)throw new Error('Modèle vide : '+item.name);
-     return {...loaded,avatarName:item.label||item.name};
-    }));
+    for(const item of available){if(chosen.length>=14)break;if(!chosen.includes(item))chosen.push(item)}
+    if(!chosen.length)throw new Error('Le catalogue ne contient aucun modèle humain exploitable.');
+    setHint('Chargement des visiteurs 3D…');
+    const visitorModels=[];
+    for(const item of chosen){
+     try{
+      const loaded=await loader.loadAsync(item.url);
+      if(loaded?.scene)visitorModels.push({...loaded,avatarName:item.label||item.name||'Visiteur'});
+      if(visitorModels.length>=5)break;
+     }catch(modelError){console.warn('Visiteur ignoré : '+(item.name||item.url),modelError)}
+    }
+    if(!visitorModels.length)throw new Error('Aucun modèle humain du catalogue n’a pu être téléchargé.');
     if(!active||thisRun!==runToken)return;
     const clips=visitorModels[0].animations||[];
     const findClip=(list,patterns)=>list.find(c=>patterns.some(p=>p.test(c.name)));
@@ -477,13 +482,19 @@ async function start3D(){
      const retryResponse=await fetch('https://three.ws/api/avatars/library',{mode:'cors',cache:'no-store'});
      if(!retryResponse.ok)throw new Error('Bibliothèque de secours indisponible : HTTP '+retryResponse.status);
      const retryManifest=await retryResponse.json();
-     const retryAvatars=(retryManifest.avatars||[]).filter(a=>a?.url&&a.skins>=1&&a.bytes<10000000&&a.source==='mixamo'&&!/bot|robot|alien|monster|zombie|skeleton/i.test((a.name||'')+' '+(a.label||'')));
-     if(retryAvatars.length<5)throw new Error('Moins de cinq personnages humains dans la bibliothèque.');
+     const retryCatalogue=retryManifest.avatars||retryManifest.models||retryManifest.items||[];
+     const retryAvatars=retryCatalogue.filter(a=>a?.url&&!/bot|robot|alien|monster|zombie|skeleton|animal/i.test(String(a.name||'')+' '+String(a.label||''))&&(typeof a.bytes!=='number'||a.bytes<18000000));
      const retryPreferred=['abe','peasant-man','lola-b-styperek','big-vegas','medea-by-m-arrebola'];
      const retryChosen=[];
      for(const name of retryPreferred){const item=retryAvatars.find(a=>a.name===name);if(item&&!retryChosen.includes(item))retryChosen.push(item)}
-     for(const item of retryAvatars){if(retryChosen.length>=5)break;if(!retryChosen.includes(item))retryChosen.push(item)}
-     const fallbackModels=await Promise.all(retryChosen.slice(0,5).map(item=>retryLoader.loadAsync(item.url)));
+     for(const item of retryAvatars){if(retryChosen.length>=14)break;if(!retryChosen.includes(item))retryChosen.push(item)}
+     if(!retryChosen.length)throw new Error('Aucun personnage humain dans le catalogue de secours.');
+     const fallbackModels=[];
+     for(const item of retryChosen){
+      try{const loaded=await retryLoader.loadAsync(item.url);if(loaded?.scene)fallbackModels.push(loaded);if(fallbackModels.length>=5)break}
+      catch(modelError){console.warn('Modèle de secours ignoré : '+(item.name||item.url),modelError)}
+     }
+     if(!fallbackModels.length)throw new Error('Tous les téléchargements de modèles humains ont échoué.');
      if(!active||thisRun!==runToken)return;
      const fallbackFind=(clips,patterns)=>clips.find(c=>patterns.some(p=>p.test(c.name)))||null;
      const fallbackLayouts=[
