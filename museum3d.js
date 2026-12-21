@@ -218,50 +218,6 @@ async function start3D(){
    paintings.push({mesh:art,work:w,plaque});
   }
   for(let z=11;z>-16;z-=5){const fixture=new THREE.Mesh(new THREE.BoxGeometry(.9,.08,.28),gold);fixture.position.set(0,4.85,z);scene.add(fixture)}
-  // Bras et mains proceduraux : aucun modèle distant, donc pas de matériaux noirs ou de textures manquantes.
-  const handsRoot=new THREE.Group();camera.add(handsRoot);const handArms=[];
-  const skin=new THREE.MeshStandardMaterial({color:0xc58f70,roughness:.78,metalness:0});
-  const sleeve=new THREE.MeshStandardMaterial({color:0x343238,roughness:.96,metalness:0});
-  const makeLimb=(parent,a,b,rA,rB,material,radial=10)=>{
-   const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start);
-   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rB,rA,delta.length(),radial),material);
-   mesh.position.copy(start.add(end).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());mesh.castShadow=false;mesh.receiveShadow=false;parent.add(mesh);
-  };
-  const makeJoint=(parent,pos,radius,material)=>{
-   const mesh=new THREE.Mesh(new THREE.SphereGeometry(radius,12,8),material);mesh.position.set(...pos);mesh.scale.set(1,1.08,.92);mesh.castShadow=false;parent.add(mesh);
-  };
-  const createHand=side=>{
-   const arm=new THREE.Group(),sx=side<0?-1:1;
-   const shoulder=[0,0,0],elbow=[-sx*.075,-.25,-.035],wrist=[-sx*.15,-.48,-.10];
-   makeLimb(arm,shoulder,elbow,.105,.082,sleeve,16);makeLimb(arm,elbow,wrist,.082,.052,sleeve,16);makeJoint(arm,wrist,.052,sleeve);
-   const palm=[-sx*.16,-.565,-.105],palmMesh=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),skin);
-   palmMesh.position.set(...palm);palmMesh.scale.set(.071,.105,.038);palmMesh.castShadow=false;arm.add(palmMesh);
-   // Quatre doigts articulés, avec trois phalanges et des jointures arrondies.
-   const fingerOffsets=[-.215,-.178,-.141,-.104],fingerLengths=[.105,.125,.119,.098];
-   fingerOffsets.forEach((x,i)=>{
-    const x0=sx*x,len=fingerLengths[i],baseY=-.625;
-    const points=[
-     [x0,baseY,-.108],
-     [x0+sx*.003,baseY-len*.34,-.112],
-     [x0+sx*.009,baseY-len*.69,-.113],
-     [x0+sx*.014,baseY-len,-.105]
-    ];
-    const radii=[.014,.0115,.009,.0065];
-    for(let j=0;j<3;j++){
-     makeLimb(arm,points[j],points[j+1],radii[j],radii[j+1],skin,10);
-     makeJoint(arm,points[j+1],radii[j+1]*1.08,skin);
-    }
-    const nail=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),new THREE.MeshStandardMaterial({color:0xd9b7a7,roughness:.55}));
-    nail.position.set(points[3][0],points[3][1]-.003,points[3][2]-.006);nail.scale.set(.006,.012,.003);arm.add(nail);
-   });
-   // Pouce opposable, lui aussi en deux segments.
-   const thumbBase=[sx*.105,-.535,-.105],thumbMid=[sx*.155,-.585,-.12],thumbTip=[sx*.18,-.625,-.115];
-   makeLimb(arm,thumbBase,thumbMid,.021,.015,skin,10);makeJoint(arm,thumbMid,.015,skin);
-   makeLimb(arm,thumbMid,thumbTip,.015,.009,skin,10);makeJoint(arm,thumbTip,.009,skin);
-   arm.position.set(side*.49,-.25,-.55);handsRoot.add(arm);handArms.push({arm,side,phase:side<0?0:Math.PI});
-  };
-  createHand(-1);createHand(1);handsRoot.userData.loaded=true;
-  // Visiteurs humains : un seul GLB CC0, chargé une fois puis cloné pour limiter le poids et les risques réseau.
   // Petit banc de galerie : permet une vraie pause assise sans bloquer l'allée centrale.
   const benchGroup=new THREE.Group();
   const benchWood=new THREE.MeshStandardMaterial({color:0x68462f,roughness:.72});
@@ -353,7 +309,7 @@ async function start3D(){
     setHint('Visiteurs indisponibles : le serveur du modèle 3D ne répond pas. Aucun personnage provisoire en pâte à modeler ne sera affiché.');
    }
   })();
-  const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now(),handWalkBlend=0;
+  const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now();
   function inspect(){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit){const w=hit.object.userData.work;$('museum3dCardTitle').textContent=w.name||'Œuvre HEAVARIA';$('museum3dCard').hidden=false;$('museum3dCard').dataset.work=String(w.id||w.name);selected=w}else{$('museum3dCard').hidden=true;selected=null}}
   canvas.addEventListener('click',()=>{if(!controls.isLocked&&!('ontouchstart'in window)){controls.lock();$('museum3dCenter').classList.add('hidden')}else if(controls.isLocked){inspect();if(selected)showDetails(selected)}});
   // Le verrouillage du pointeur est géré nativement par le navigateur.
@@ -419,7 +375,6 @@ async function start3D(){
     if(!blocked){agent.model.position.x=nx;agent.model.position.z=nz;agent.body.x=nx;agent.body.z=nz;agent.model.rotation.y=Math.atan2(vx,vz)}
     else{agent.pause=.45;agent.target=(agent.target+1)%agent.route.length}
    }
-    if(handsRoot?.userData.loaded){const walkAmount=Math.min(1,velocity.length()/1.65);handWalkBlend+=(walkAmount-handWalkBlend)*(1-Math.exp(-10*dt));for(const item of handArms){const phase=now*.009+item.phase;const swing=Math.sin(phase)*.34*handWalkBlend;item.arm.rotation.x=.035+Math.sin(phase)*.075*handWalkBlend;item.arm.rotation.z=swing;item.arm.rotation.y=Math.cos(phase)*.045*handWalkBlend;}handsRoot.position.y=-.012+Math.sin(now*.018)*.009*handWalkBlend;handsRoot.rotation.set(0,0,Math.sin(now*.009)*.012*handWalkBlend);}
   }
   const resize=()=>{if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)};window.addEventListener('resize',resize);
   setHint('WASD / ZQSD pour avancer · Souris pour regarder autour · Clique sur une toile');
