@@ -956,3 +956,7 @@
 .museum-qr-art:after{left:auto;right:0}
 .museum-reception-card [hidden]{display:none!important}
 @media(max-width:600px){.museum-reception{padding:14px 12px max(18px,env(safe-area-inset-bottom))}.museum-reception-card{padding:17px 14px 14px}.museum-reception-card button{padding:10px 13px;font-size:11px}.museum-ticket-preview{gap:9px}.museum-ticket-paper{width:120px;min-height:154px}.museum-qr-art{width:62px;height:62px}}
+
+/* Action contextuelle du lecteur : visible uniquement après un clic sur le scanner. */
+.museum-scanner-prompt{position:absolute;z-index:42;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap;box-shadow:0 8px 28px #0008!important;background:#f3e7d0!important;border:1px solid #c5a46c!important;padding:13px 22px!important;font-weight:600!important}
+.museum-scanner-prompt:hover{transform:translateX(-50%) translateY(-2px)!important}
