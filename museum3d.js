@@ -71,73 +71,28 @@ async function start3D(){
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,32),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-.04,-1);floor.receiveShadow=true;scene.add(floor);
   // Pas de plafond opaque : la verrière reste ouverte visuellement sur le ciel animé extérieur.
   const makeBox=(w,h,d,material,x,y,z,cast=true)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m};
-  // Monde extérieur immersif à 360° : la galerie est entourée d'un décor continu.
-  // Les GIF sont dessinés dans des CanvasTexture pour que Three.js actualise chaque image.
+  // Monde extérieur B : véritable photographie panoramique 360° d'une rue européenne.
+  // Panorama équirectangulaire CC0 Poly Haven (Urban Street 01, Andreas Mischok).
+  // La sphère entoure tout le musée : le décor n'est pas collé aux fenêtres.
   const animatedOutdoorTextures=[];
-  // Décor urbain de ville, généré localement pour ne dépendre d'aucun serveur d'images externe.
-  const cityTexture=(variant='left')=>{
-    const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=900;
-    const ctx=canvas.getContext('2d');
-    const sky=ctx.createLinearGradient(0,0,0,900);
-    sky.addColorStop(0,variant==='left'?'#7895ad':'#9bb2c1');
-    sky.addColorStop(.58,'#d7d1c5');sky.addColorStop(1,'#b4a99a');
-    ctx.fillStyle=sky;ctx.fillRect(0,0,1600,900);
-    // Silhouette urbaine dense : immeubles de pierre, toits et façades européennes.
-    const buildings=variant==='left'
-      ? [{x:0,w:210,h:390,c:'#82796f'},{x:185,w:235,h:510,c:'#b2a28c'},{x:400,w:185,h:330,c:'#766f68'},{x:565,w:260,h:455,c:'#c0b29d'},{x:810,w:210,h:360,c:'#8c8275'},{x:1000,w:260,h:500,c:'#b5a58e'},{x:1240,w:210,h:385,c:'#77736e'},{x:1430,w:170,h:450,c:'#a99b89'}]
-      : [{x:0,w:230,h:460,c:'#9b9589'},{x:210,w:220,h:350,c:'#777c7d'},{x:415,w:260,h:520,c:'#c2b6a4'},{x:660,w:205,h:395,c:'#8a8177'},{x:850,w:245,h:485,c:'#b6a895'},{x:1085,w:205,h:340,c:'#777d80'},{x:1275,w:240,h:465,c:'#b7aa98'},{x:1500,w:100,h:390,c:'#8b8177'}];
-    for(const b of buildings){
-      const top=570-b.h;ctx.fillStyle=b.c;ctx.fillRect(b.x,top,b.w,b.h);
-      ctx.fillStyle='rgba(48,53,56,.42)';ctx.fillRect(b.x,top,b.w,13);
-      ctx.fillStyle='#5e5a55';ctx.fillRect(b.x-8,top-12,b.w+16,16);
-      // Fenêtres répétées, avec quelques volets et linteaux.
-      const cols=Math.max(2,Math.floor(b.w/48)),rows=Math.max(3,Math.floor(b.h/72));
-      for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-        const wx=b.x+15+col*((b.w-34)/cols),wy=top+35+row*62;
-        if(wy>560)continue;
-        ctx.fillStyle=(row+col)%3===0?'#394c59':'#52636b';
-        ctx.fillRect(wx,wy,19,30);
-        ctx.fillStyle='rgba(235,220,184,.48)';ctx.fillRect(wx+2,wy+2,6,25);
-        ctx.fillStyle='rgba(55,48,42,.55)';ctx.fillRect(wx-3,wy+29,25,4);
-      }
-      if(b.h>420){ctx.fillStyle='#625b53';ctx.fillRect(b.x+b.w*.42,top-40,b.w*.16,28);ctx.fillRect(b.x+b.w*.35,top-44,b.w*.3,6);}
-    }
-    // Avenue, trottoirs et circulation au pied des immeubles.
-    ctx.fillStyle='#77736d';ctx.fillRect(0,570,1600,330);
-    ctx.fillStyle='#b8afa1';ctx.fillRect(0,570,1600,48);
-    ctx.fillStyle='#d5cbbb';ctx.fillRect(0,570,1600,7);
-    ctx.fillStyle='#4d5050';ctx.fillRect(0,640,1600,260);
-    ctx.strokeStyle='rgba(238,226,201,.8)';ctx.lineWidth=7;ctx.setLineDash([70,55]);ctx.beginPath();ctx.moveTo(0,790);ctx.lineTo(1600,790);ctx.stroke();ctx.setLineDash([]);
-    // Quelques voitures discrètes pour donner une échelle urbaine.
-    for(const [x,y,w,col] of [[150,700,125,'#5b6265'],[650,750,145,'#8a5548'],[1160,680,130,'#d0c5ae']]){
-      ctx.fillStyle=col;ctx.fillRect(x,y,w,42);ctx.beginPath();ctx.arc(x+28,y+42,13,0,Math.PI*2);ctx.arc(x+w-28,y+42,13,0,Math.PI*2);ctx.fillStyle='#282a2b';ctx.fill();
-    }
-    const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.magFilter=THREE.LinearFilter;return tex;
-  };
-  const skyTexture=()=>{
-    const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=700;const ctx=canvas.getContext('2d');
-    const g=ctx.createLinearGradient(0,0,0,700);g.addColorStop(0,'#7898b2');g.addColorStop(1,'#e6ded0');ctx.fillStyle=g;ctx.fillRect(0,0,1200,700);
-    for(let i=0;i<9;i++){ctx.fillStyle='rgba(255,255,255,.42)';ctx.beginPath();ctx.ellipse(80+i*145,150+(i%3)*70,105,24,0,0,Math.PI*2);ctx.fill();}
-    const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;return t;
-  };
-  const leftCity=cityTexture('left'),rightCity=cityTexture('right'),skyPhoto=skyTexture();
-  // Panneaux extérieurs : matériau non éclairé pour conserver les couleurs des panoramas.
-  // Deux panoramas urbains, visibles uniquement par les fenêtres latérales.
-  makeOutdoorScreen(new THREE.PlaneGeometry(42,16),leftCity,new THREE.Vector3(-5.38,6,-1),{y:Math.PI/2});
-  makeOutdoorScreen(new THREE.PlaneGeometry(42,16),rightCity,new THREE.Vector3(5.38,6,-1),{y:-Math.PI/2});
-  // Le ciel reste au-dessus de la verrière. Aucun panneau photo devant ou derrière l'entrée.
-  makeOutdoorScreen(new THREE.PlaneGeometry(4.5,25),skyPhoto,new THREE.Vector3(0,6.35,-1),{x:Math.PI/2});
+  const outdoorPanoramaUrl='https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/urban_street_01.jpg';
+  const outdoorPanoramaLoader=new THREE.TextureLoader();
+  outdoorPanoramaLoader.setCrossOrigin('anonymous');
+  outdoorPanoramaLoader.load(outdoorPanoramaUrl,texture=>{
+   texture.colorSpace=THREE.SRGBColorSpace;
+   texture.mapping=THREE.UVMapping;
+   texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+   const panoramaMaterial=new THREE.MeshBasicMaterial({map:texture,side:THREE.BackSide,depthWrite:false});
+   const panoramaSphere=new THREE.Mesh(new THREE.SphereGeometry(90,96,64),panoramaMaterial);
+   panoramaSphere.position.set(0,1.68,0);
+   panoramaSphere.renderOrder=-10;
+   scene.add(panoramaSphere);
+  },undefined,error=>console.warn('Panorama urbain 360° indisponible',error));
   // Mur de fond derrière le visiteur au point de départ, avant le premier portail.
   makeBox(10,5.25,.36,ivory,0,2.58,15.55);
   makeBox(9.7,2.7,.08,redWall,0,3.8,15.78,false);
   makeBox(9.7,1.08,.1,ivory,0,.56,15.78);
-  // Sol extérieur continu : chaussée et trottoirs autour du musée.
-  const outdoorGround=makeBox(110,.18,110,mat(0x555653,.96),0,-.20,-1,false);
-  const pavementMat=mat(0xaaa49a,.95),roadLineMat=mat(0xd8d1bd,.85);
-  for(const z of [-42,40])makeBox(110,.08,4,pavementMat,0,-.08,z,false);
-  for(const x of [-42,42])makeBox(4,.08,110,pavementMat,x,-.08,-1,false);
-  for(let z=-48;z<48;z+=7)makeBox(.12,.012,2.7,roadLineMat,0,-.095,z,false);
-  // Les façades restent dans les textures animées au loin : aucune cloison 3D ne bouche les fenêtres.
+  // Le sol et la chaussée visibles au-delà des fenêtres font partie du panorama photo 360°.
   const daylight=new THREE.DirectionalLight(0xffe6c4,1.15);daylight.position.set(-8,14,6);daylight.castShadow=true;daylight.shadow.mapSize.set(1024,1024);daylight.shadow.camera.left=-28;daylight.shadow.camera.right=28;daylight.shadow.camera.top=22;daylight.shadow.camera.bottom=-22;scene.add(daylight);
   // Murs fermés, avec soubassements en pierre, panneaux bordeaux et lambris bas.
   for(const side of [-1,1]){
