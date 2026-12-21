@@ -471,8 +471,63 @@ async function start3D(){
     setHint(npcAgents.length+' visiteurs réalistes présents dans la galerie.');
    }catch(err){
     if(thisRun!==runToken)return;
-    console.error('Chargement des visiteurs réalistes impossible :',err);
-    setHint('Visiteurs indisponibles : le serveur du modèle 3D ne répond pas. Aucun personnage provisoire en pâte à modeler ne sera affiché.');
+    console.error('Chargement des visiteurs animés indisponible, activation des visiteurs de secours :',err);
+    try{
+     // Le modèle féminin déjà utilisé par la réceptionniste sert de secours fiable :
+     // on crée plusieurs visiteurs humains, sans personnages provisoires en pâte à modeler.
+     const fallbackGltf=await loader.loadAsync('https://cdn.mint.gg/owned-artifacts/c30e2628483b2cbd5e8aabeac94eefcc7f9c33871aed26dc61262579017c80e9');
+     if(!active||thisRun!==runToken)return;
+     const fallbackClips=fallbackGltf.animations||[];
+     const fallbackFind=patterns=>fallbackClips.find(c=>patterns.some(p=>p.test(c.name)))||null;
+     const fallbackWalk=fallbackFind([/walk/i]),fallbackIdle=fallbackFind([/idle/i,/stand/i]),fallbackSit=fallbackFind([/sit/i]);
+     const fallbackLayouts=[
+      {x:-1.55,z:3.0,route:[[-1.55,3.0,'walk'],[-1.55,1.0,'observe'],[-1.55,-1.7,'walk'],[-1.55,-2.1,'chat'],[-1.55,2.4,'walk']]},
+      {x:1.55,z:-.4,route:[[1.55,-.4,'walk'],[1.55,-2.4,'observe'],[1.55,-4.8,'walk'],[1.55,-5.1,'photo'],[2.8,-7.2,'sit'],[1.55,-1.2,'walk']]},
+      {x:-1.4,z:-5.2,route:[[-1.4,-5.2,'walk'],[-1.4,-3.0,'observe'],[-1.4,-.7,'walk'],[-1.4,-.4,'chat'],[-1.4,-4.7,'walk']]},
+      {x:.95,z:13.35,route:[[.95,13.35,'walk'],[.95,7.8,'walk'],[1.55,5.1,'observe'],[1.45,1.2,'walk'],[1.35,.2,'chat'],[.95,7.8,'walk']]},
+      {x:-1.2,z:-2.7,route:[[-1.2,-2.7,'walk'],[-1.2,-5.8,'observe'],[-1.2,-10.5,'walk'],[-1.2,-14.8,'walk'],[-1.2,-17.2,'walk'],[-1.2,-23.1,'walk',true]]}
+     ];
+     for(let i=0;i<fallbackLayouts.length;i++){
+      const cfg=fallbackLayouts[i],model=cloneSkinned(fallbackGltf.scene);
+      const bounds=new THREE.Box3().setFromObject(model),height=Math.max(.1,bounds.max.y-bounds.min.y);
+      model.scale.setScalar(1.68/height*(i===1?.96:i===2?1.03:i===3?.98:i===4?1.02:1));
+      const scaled=new THREE.Box3().setFromObject(model);
+      model.position.set(cfg.x,-scaled.min.y,cfg.z);
+      model.rotation.y=i%2?Math.PI:0;
+      model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material=o.material.clone();o.material.side=THREE.DoubleSide}}});
+      scene.add(model);
+      const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[],forearms:[],hands:[]},boneRest=new Map(),proceduralArms=[],proceduralLegs=[];
+      model.traverse(o=>{
+       if(!o.isBone)return;
+       const n=o.name.toLowerCase();
+       boneRest.set(o,{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z,py:o.position.y});
+       if(/head|neck/.test(n)&&!rigBones.head)rigBones.head=o;
+       if(/spine|chest/.test(n)&&!rigBones.spine)rigBones.spine=o;
+       if(/hips|pelvis/.test(n)&&!rigBones.hips)rigBones.hips=o;
+       if(/upleg|thigh/.test(n)){rigBones.upperLegs.push(o);proceduralLegs.push(o)}
+       if(/lowerleg|leftleg|rightleg|calf/.test(n))rigBones.lowerLegs.push(o);
+       if(/arm/.test(n)&&!/forearm|hand/.test(n)){rigBones.arms.push(o);proceduralArms.push(o)}
+       if(/forearm/.test(n))rigBones.forearms.push(o);
+       if(/hand/.test(n))rigBones.hands.push(o);
+      });
+      const mixer=new THREE.AnimationMixer(model),actions={
+       walk:fallbackWalk?mixer.clipAction(fallbackWalk):null,
+       idle:fallbackIdle?mixer.clipAction(fallbackIdle):null,
+       sit:fallbackSit?mixer.clipAction(fallbackSit):null,
+       talk:fallbackIdle?mixer.clipAction(fallbackIdle):null,
+       photo:fallbackIdle?mixer.clipAction(fallbackIdle):null
+      };
+      const route=cfg.route.map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2],exit:!!p[3]}));
+      const agent={model,mixer,actions,rigBones,boneRest,route,target:0,index:i,speed:.16+i*.012,phase:i*2.1,body:{x:cfg.x,z:cfg.z,radius:.34},pause:i*.55,state:'walk',currentAction:null,finished:false,procedural:true,proceduralArms,proceduralLegs};
+      npcAgents.push(agent);npcCollisionBodies.push(agent.body);
+      const first=actions.idle||actions.walk;if(first){first.play();agent.currentAction=actions.idle?'idle':'walk'}
+     }
+     setHint(npcAgents.length+' visiteurs sont présents dans la galerie.');
+     console.info('Visiteurs de secours chargés : '+npcAgents.length);
+    }catch(fallbackError){
+     console.error('Échec du modèle de secours des visiteurs :',fallbackError);
+     setHint('Les visiteurs n’ont pas pu être téléchargés. Vérifiez la connexion puis relancez le musée.');
+    }
    }
   })();
   // Chargement indépendant de la réceptionniste : ne dépend pas du chargement des visiteurs.
