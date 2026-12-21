@@ -444,7 +444,7 @@ async function start3D(){
     if(!active||thisRun!==runToken)return;
     const femaleRoot=new THREE.Group(),femaleFigure=femaleGltf.scene;
     const femaleBounds=new THREE.Box3().setFromObject(femaleFigure),femaleHeight=Math.max(.1,femaleBounds.max.y-femaleBounds.min.y);
-    femaleFigure.scale.setScalar(1.72/femaleHeight);
+    femaleFigure.scale.setScalar(2.45/femaleHeight);
     const femaleScaled=new THREE.Box3().setFromObject(femaleFigure);
     femaleFigure.position.set(0,-femaleScaled.min.y,0);
     femaleFigure.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material=o.material.clone();o.material.side=THREE.DoubleSide}}});
