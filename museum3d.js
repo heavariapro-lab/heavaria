@@ -3,12 +3,28 @@ const $=id=>document.getElementById(id);
 const root=$('museumExperience'),intro=$('museumIntro'),hall=$('museumHall'),finale=$('museumFinale'),modal=$('museumArtModal');
 if(!root||!hall)return;
 let THREE,controls,renderer,scene,camera,raf=0,active=false,locked=false,runToken=0,works=[],paintings=[],selected=null;
-let move={f:0,b:0,l:0,r:0},yawTouch=0,pitchTouch=0,lastTouch=null,clock,musicAudio=null,ambienceAudio=null;
+let move={f:0,b:0,l:0,r:0},yawTouch=0,pitchTouch=0,lastTouch=null,clock,musicAudio=null,ambienceAudio=null,isSeated=false,guideButton=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const usable=a=>(a||[]).filter(w=>w&&w.image&&w.status!=='masque'&&w.status!=='masquee');
-function stopMuseumAudio(){[musicAudio,ambienceAudio].forEach(a=>{if(a){a.pause();a.currentTime=0}})}
+function stopMuseumAudio(){[musicAudio,ambienceAudio].forEach(a=>{if(a){a.pause();a.currentTime=0}});if('speechSynthesis'in window)window.speechSynthesis.cancel()}
+function guideNarration(work){
+ if(!work)return;
+ if(!('speechSynthesis'in window)){const status=$('museumAudioStatus');if(status)status.textContent="L’audioguide vocal n’est pas disponible sur ce navigateur.";return}
+ window.speechSynthesis.cancel();
+ const parts=[work.name?("Vous découvrez "+work.name+"."):"Vous découvrez une œuvre HEAVARIA.",work.description||"Prenez le temps d’observer les couleurs, les détails et l’atmosphère de cette création.",work.dimensions?("Ses dimensions sont "+work.dimensions+"."):""];
+ const utterance=new SpeechSynthesisUtterance(parts.join(" "));
+ utterance.lang='fr-FR';utterance.rate=.92;utterance.pitch=1;
+ const voices=window.speechSynthesis.getVoices();const french=voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith('fr'));if(french)utterance.voice=french;
+ const status=$('museumAudioStatus');if(status)status.textContent="Audioguide : "+(work.name||"œuvre HEAVARIA");
+ window.speechSynthesis.speak(utterance);
+}
+function addGuideButton(){
+ const details=modal.querySelector('div');if(!details||$('museumModalGuide'))return;
+ guideButton=document.createElement('button');guideButton.type='button';guideButton.id='museumModalGuide';guideButton.className='museum-modal-guide';guideButton.textContent='▶ Écouter l’audioguide';
+ guideButton.addEventListener('click',()=>guideNarration(selected));details.append(guideButton);
+}
 function close(){stopMuseumAudio();runToken++;active=false;cancelAnimationFrame(raf);if(controls?.isLocked)controls.unlock();root.classList.remove('open','museum-first-person');root.setAttribute('aria-hidden','true');modal.classList.remove('open');document.body.style.overflow='';if(renderer){renderer.dispose();renderer.domElement.remove();renderer=null}}
-function showDetails(w){if(!w)return;selected=w;$('museumModalImage').src=w.image;$('museumModalImage').alt=w.name||'Œuvre HEAVARIA';$('museumModalTitle').textContent=w.name||'Œuvre HEAVARIA';$('museumModalDescription').textContent=w.description||'';$('museumModalDimensions').textContent=w.dimensions?'Dimensions : '+w.dimensions:'';modal.classList.add('open');modal.setAttribute('aria-hidden','false');if(controls?.isLocked)controls.unlock()}
+function showDetails(w){if(!w)return;selected=w;addGuideButton();$('museumModalImage').src=w.image;$('museumModalImage').alt=w.name||'Œuvre HEAVARIA';$('museumModalTitle').textContent=w.name||'Œuvre HEAVARIA';$('museumModalDescription').textContent=w.description||'';$('museumModalDimensions').textContent=w.dimensions?'Dimensions : '+w.dimensions:'';modal.classList.add('open');modal.setAttribute('aria-hidden','false');if(controls?.isLocked)controls.unlock()}
 function setHint(t){const e=$('museum3dHint');if(e)e.textContent=t}
 // Remonter les erreurs du moteur directement dans l'écran du musée au lieu de laisser un écran vide.
 window.addEventListener('error',event=>{if(!active)return;const panel=$('museum3dCenter');if(panel){panel.textContent='Le rendu 3D a rencontré une erreur : '+(event.message||'erreur JavaScript')+'. Fermez puis relancez le musée.';panel.classList.remove('hidden')}console.error('Erreur runtime musée:',event.error||event.message)});
@@ -17,7 +33,7 @@ function makeOutdoorScreen(geometry,texture,position,rotation={}){const material
 function buildHUD(){
  hall.classList.add('museum-first-person');
  const stage=document.createElement('div');stage.className='museum-3d-stage';stage.id='museum3dStage';
- stage.innerHTML='<div class="museum3d-top"><span>HEAVARIA · GALERIE IMMERSIVE</span><span id="museum3dRoom">AILE PRINCIPALE</span></div><div class="museum3d-center" id="museum3dCenter">Cliquez pour entrer dans le musée</div><div class="museum3d-crosshair">＋</div><div class="museum3d-bottom"><span>WASD / ZQSD · SE DÉPLACER</span><span>SOURIS · REGARDER AUTOUR</span><button type="button" id="museum3dExit">QUITTER LA VISITE</button></div><div class="museum3d-mobile" id="museum3dMobile"><div class="museum3d-pad"><button data-move="f">▲</button><div><button data-move="l">◀</button><button data-move="b">▼</button><button data-move="r">▶</button></div></div><span>Glisser pour regarder</span></div><div class="museum3d-card" id="museum3dCard" hidden><span>ŒUVRE HEAVARIA</span><strong id="museum3dCardTitle"></strong><button type="button" id="museum3dCardOpen">Observer l’œuvre ↗</button></div>'+"<div class=\"museum-audio-dock\" id=\"museumAudioDock\">\n <button class=\"museum-audio-tab\" id=\"museumAudioTab\" type=\"button\" aria-expanded=\"true\">SON & MUSIQUE <span>⌄</span></button>\n <div class=\"museum-audio-panel\" id=\"museumAudioPanel\">\n  <div class=\"museum-audio-section\"><div class=\"museum-audio-heading\"><strong>Musique</strong><button type=\"button\" id=\"museumMusicMute\" aria-pressed=\"false\">Couper</button></div>\n   <select id=\"museumMusicSelect\" aria-label=\"Choisir une musique\"><option value=\"\">Choisir un morceau</option><option value=\"who-knows\">Daniel Caesar — Who Knows</option><option value=\"yebba\">Drake — Yebba’s Heartbreak</option><option value=\"louvre\">Ambiance du Louvre — Whispers, footsteps</option><option value=\"congratulations\">Mac Miller — Congratulations</option></select>\n   <div class=\"museum-audio-controls\"><button type=\"button\" id=\"museumMusicPlay\">▶ Lire</button><button type=\"button\" id=\"museumMusicPause\">Ⅱ Pause</button></div>\n   <label>Volume musique <input id=\"museumMusicVolume\" type=\"range\" min=\"0\" max=\"1\" step=\".01\" value=\".55\"></label>\n  </div>\n  <div class=\"museum-audio-section\"><div class=\"museum-audio-heading\"><strong>Ambiance du musée</strong><button type=\"button\" id=\"museumAmbienceMute\" aria-pressed=\"false\">Couper</button></div>\n   <p>Chuchotements et pas</p><label>Volume ambiance <input id=\"museumAmbienceVolume\" type=\"range\" min=\"0\" max=\"1\" step=\".01\" value=\".32\"></label>\n  </div>\n  <p class=\"museum-audio-note\" id=\"museumAudioStatus\" aria-live=\"polite\">Choisis ta musique. L'ambiance démarre à l'entrée.</p>\n </div>\n</div>";
+ stage.innerHTML='<div class="museum3d-top"><span>HEAVARIA · GALERIE IMMERSIVE</span><span id="museum3dRoom">AILE PRINCIPALE</span></div><div class="museum3d-center" id="museum3dCenter">Cliquez pour entrer dans le musée</div><div class="museum3d-crosshair">＋</div><div class="museum3d-bottom"><span>WASD / ZQSD · SE DÉPLACER</span><span>SOURIS · REGARDER AUTOUR</span><button type="button" id="museum3dExit">QUITTER LA VISITE</button></div><div class="museum3d-mobile" id="museum3dMobile"><button type="button" id="museum3dSit" class="museum3d-sit" hidden>S’asseoir</button><div class="museum3d-pad"><button data-move="f">▲</button><div><button data-move="l">◀</button><button data-move="b">▼</button><button data-move="r">▶</button></div></div><span>Glisser pour regarder</span></div><div class="museum3d-card" id="museum3dCard" hidden><span>ŒUVRE HEAVARIA</span><strong id="museum3dCardTitle"></strong><button type="button" id="museum3dCardOpen">Observer l’œuvre ↗</button></div>'+"<div class=\"museum-audio-dock\" id=\"museumAudioDock\">\n <button class=\"museum-audio-tab\" id=\"museumAudioTab\" type=\"button\" aria-expanded=\"true\">SON & MUSIQUE <span>⌄</span></button>\n <div class=\"museum-audio-panel\" id=\"museumAudioPanel\">\n  <div class=\"museum-audio-section\"><div class=\"museum-audio-heading\"><strong>Musique</strong><button type=\"button\" id=\"museumMusicMute\" aria-pressed=\"false\">Couper</button></div>\n   <select id=\"museumMusicSelect\" aria-label=\"Choisir une musique\"><option value=\"\">Choisir un morceau</option><option value=\"who-knows\">Daniel Caesar — Who Knows</option><option value=\"yebba\">Drake — Yebba’s Heartbreak</option><option value=\"louvre\">Ambiance du Louvre — Whispers, footsteps</option><option value=\"congratulations\">Mac Miller — Congratulations</option></select>\n   <div class=\"museum-audio-controls\"><button type=\"button\" id=\"museumMusicPlay\">▶ Lire</button><button type=\"button\" id=\"museumMusicPause\">Ⅱ Pause</button></div>\n   <label>Volume musique <input id=\"museumMusicVolume\" type=\"range\" min=\"0\" max=\"1\" step=\".01\" value=\".55\"></label>\n  </div>\n  <div class=\"museum-audio-section\"><div class=\"museum-audio-heading\"><strong>Ambiance du musée</strong><button type=\"button\" id=\"museumAmbienceMute\" aria-pressed=\"false\">Couper</button></div>\n   <p>Chuchotements et pas</p><label>Volume ambiance <input id=\"museumAmbienceVolume\" type=\"range\" min=\"0\" max=\"1\" step=\".01\" value=\".32\"></label>\n  </div>\n  <p class=\"museum-audio-note\" id=\"museumAudioStatus\" aria-live=\"polite\">Choisis ta musique. L'ambiance démarre à l'entrée.</p>\n </div>\n</div>";
  hall.append(stage);
  const canvas=document.createElement('canvas');canvas.className='museum3d-canvas';stage.prepend(canvas);
  return {stage,canvas};
@@ -316,9 +332,13 @@ async function start3D(){
   $('museum3dCenter').addEventListener('click',()=>{openDoors();if(!('ontouchstart'in window))controls.lock();else $('museum3dCenter').classList.add('hidden')});
   $('museum3dExit').addEventListener('click',close);
   $('museum3dCardOpen').addEventListener('click',()=>showDetails(selected));
+  $('museum3dGuide').addEventListener('click',()=>guideNarration(selected));
+  const sitButton=$('museum3dSit');
+  const toggleSeat=()=>{if(isSeated){isSeated=false;sitButton.textContent='S’asseoir';setHint('Vous êtes debout. Bonne visite !')}else if(Math.abs(camera.position.x-3.02)<1.15&&Math.abs(camera.position.z+7.5)<1.45){isSeated=true;camera.position.x=3.02;camera.position.z=-7.5;move={f:0,b:0,l:0,r:0};setHint('Prenez un instant pour admirer la galerie. Appuyez sur E pour vous relever.')}};
+  sitButton.addEventListener('click',toggleSeat);
   document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;const on=e=>{e.preventDefault();move[k]=1},off=e=>{e.preventDefault();move[k]=0};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)});
   const keys={KeyW:'f',KeyZ:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',KeyQ:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r'};
-  const down=e=>{if(keys[e.code]){move[keys[e.code]]=1;e.preventDefault()}},up=e=>{if(keys[e.code])move[keys[e.code]]=0};document.addEventListener('keydown',down);document.addEventListener('keyup',up);
+  const down=e=>{if(e.code==='KeyE'){if(isSeated||Math.abs(camera.position.x-3.02)<1.15&&Math.abs(camera.position.z+7.5)<1.45)toggleSeat();return}if(keys[e.code]&&!isSeated){move[keys[e.code]]=1;e.preventDefault()}},up=e=>{if(keys[e.code])move[keys[e.code]]=0};document.addEventListener('keydown',down);document.addEventListener('keyup',up);
   stage.addEventListener('touchstart',e=>{if(e.target.closest('.museum3d-mobile'))return;lastTouch={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});
   stage.addEventListener('touchmove',e=>{if(!lastTouch||e.target.closest('.museum3d-mobile'))return;const t=e.touches[0],dx=t.clientX-lastTouch.x,dy=t.clientY-lastTouch.y;camera.rotation.order='YXZ';camera.rotation.y-=dx*.004;camera.rotation.x=clamp(camera.rotation.x-dy*.004,-1.25,1.25);lastTouch={x:t.clientX,y:t.clientY}},{passive:true});
   stage.addEventListener('touchend',e=>{if(lastTouch){const t=e.changedTouches[0];const dx=t.clientX-lastTouch.x,dy=t.clientY-lastTouch.y;if(Math.abs(dx)+Math.abs(dy)<18){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit?.object.userData.infoPlate)showDetails(hit.object.userData.work)}}lastTouch=null});
@@ -328,6 +348,9 @@ async function start3D(){
    // Dessiner immédiatement chaque image : une erreur secondaire (PNJ/animation) ne doit jamais laisser le canvas vide.
    try{renderer.render(scene,camera)}catch(renderError){console.error('Rendu du musée:',renderError)}
    for(const layer of animatedOutdoorTextures)layer.draw();const dt=Math.min((now-prev)/1000,.05);prev=now;
+   const nearBench=Math.abs(camera.position.x-3.02)<1.15&&Math.abs(camera.position.z+7.5)<1.45;
+   sitButton.hidden=!(nearBench||isSeated);sitButton.textContent=isSeated?'Se relever':'S’asseoir · E';
+   if(isSeated)move={f:0,b:0,l:0,r:0};
    direction.set(move.r-move.l,0,move.b-move.f);const moving=direction.lengthSq()>0;if(moving){direction.normalize();const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));const wish=forward.multiplyScalar(-direction.z).add(right.multiplyScalar(direction.x));velocity.lerp(wish.multiplyScalar(2.75),1-Math.exp(-12*dt));}else velocity.multiplyScalar(Math.exp(-14*dt));const previous=camera.position.clone(),proposed=previous.clone().addScaledVector(velocity,dt),radius=.38;
    const collides=(x,z)=>{
     if(x < -4.48+radius || x > 4.48-radius || z < -16.55+radius || z > 14.72-radius)return true;
@@ -339,7 +362,7 @@ async function start3D(){
    };
    let nx=proposed.x,nz=previous.z;if(!collides(nx,nz))camera.position.x=nx;else velocity.x=0;
    nx=camera.position.x;nz=proposed.z;if(!collides(nx,nz))camera.position.z=nz;else velocity.z=0;
-   camera.position.x=clamp(camera.position.x,-4.05,4.05);camera.position.z=clamp(camera.position.z,-15.55,14.35);camera.position.y=1.68;if(camera.position.z<-14.7)openExit();
+   camera.position.x=clamp(camera.position.x,-4.05,4.05);camera.position.z=clamp(camera.position.z,-15.55,14.35);camera.position.y=THREE.MathUtils.damp(camera.position.y,isSeated?1.08:1.68,9,dt);if(camera.position.z<-14.7)openExit();
    // Déplacement des visiteurs : trajectoires lentes, pauses d'observation et évitement des murs, du public et des autres visiteurs.
    for(const agent of npcAgents){
     agent.mixer.update(dt);
