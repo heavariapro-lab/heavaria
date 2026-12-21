@@ -381,29 +381,23 @@ async function start3D(){
     ]);
     const loader=new GLTFLoader();loader.setCrossOrigin('anonymous');
     setHint('Chargement des visiteurs réalistes…');
-    // Charger la bibliothèque publique de personnages riggés, puis sélectionner cinq humains distincts.
-    const manifestResponse=await fetch('https://three.ws/api/avatars/library',{mode:'cors',cache:'force-cache'});
-    if(!manifestResponse.ok)throw new Error('Bibliothèque de personnages indisponible : HTTP '+manifestResponse.status);
-    const manifest=await manifestResponse.json();
-    const catalogue=manifest.avatars||manifest.models||manifest.items||[];
-    const available=catalogue.filter(a=>a&&typeof a.url==='string'&&a.url&&Number(a.skins)>=1&&!/bot|robot|alien|monster|zombie|skeleton|animal/i.test(String(a.name||'')+' '+String(a.label||''))&&(typeof a.bytes!=='number'||a.bytes<12000000));
-    const preferredNames=['peasant-man','lola-b-styperek','big-vegas','medea-by-m-arrebola'];
-    const chosen=[],seenUrls=new Set();
-    const addCandidate=item=>{if(item&&!seenUrls.has(item.url)){seenUrls.add(item.url);chosen.push(item)}};
-    for(const name of preferredNames)addCandidate(available.find(a=>a.name===name));
-    for(const item of [...available].sort((a,b)=>(a.bytes||0)-(b.bytes||0)))addCandidate(item);
-    if(chosen.length<5)throw new Error('Le catalogue ne propose pas cinq modèles humains distincts.');
+    // Sources GLB directes : aucun appel au catalogue API (bloqué en CORS depuis GitHub Pages).
+    const visitorSources=[
+     {name:'peasant-man',label:'Visiteur 1',url:'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/peasant-man.glb'},
+     {name:'lola-b-styperek',label:'Visiteuse 2',url:'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/lola-b-styperek.glb'},
+     {name:'big-vegas',label:'Visiteur 3',url:'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/big-vegas.glb'},
+     {name:'medea-by-m-arrebola',label:'Visiteuse 4',url:'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/medea-by-m-arrebola.glb'},
+     {name:'the-boss',label:'Visiteur 5',url:'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/the-boss.glb'}
+    ];
     setHint('Chargement de cinq visiteurs tous différents…');
-    const visitorModels=[],loadedNames=new Set();
-    for(const item of chosen){
+    const visitorModels=[];
+    for(const item of visitorSources){
      try{
       const loaded=await loader.loadAsync(item.url);
-      const identity=String(item.name||item.url);
-      if(loaded?.scene&&!loadedNames.has(identity)){visitorModels.push({...loaded,avatarName:item.label||item.name||'Visiteur'});loadedNames.add(identity)}
-      if(visitorModels.length>=5)break;
-     }catch(modelError){console.warn('Visiteur ignoré : '+(item.name||item.url),modelError)}
+      if(loaded?.scene)visitorModels.push({...loaded,avatarName:item.label});
+     }catch(modelError){console.warn('Visiteur ignoré : '+item.name,modelError)}
     }
-    if(visitorModels.length!==5)throw new Error('Seulement '+visitorModels.length+' modèles humains distincts ont pu être chargés sur cinq.');
+    if(visitorModels.length!==5)throw new Error('Seulement '+visitorModels.length+' personnages distincts sur cinq ont pu être chargés.');
     if(!active||thisRun!==runToken)return;
     const clips=visitorModels[0].animations||[];
     const findClip=(list,patterns)=>list.find(c=>patterns.some(p=>p.test(c.name)));
@@ -471,29 +465,22 @@ async function start3D(){
     if(thisRun!==runToken)return;
     console.error('Chargement des visiteurs animés indisponible, activation des visiteurs de secours :',err);
     try{
-     // Deuxième tentative sur la même bibliothèque, sans dépendre d'URL de modèles non vérifiées.
+     // Deuxième tentative directe, sans catalogue externe ni modèles de secours clonés.
      const [{GLTFLoader},{clone:cloneSkinned}]=await Promise.all([
       import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'),
       import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
      ]);
      const retryLoader=new GLTFLoader();retryLoader.setCrossOrigin('anonymous');
-     const retryResponse=await fetch('https://three.ws/api/avatars/library',{mode:'cors',cache:'no-store'});
-     if(!retryResponse.ok)throw new Error('Bibliothèque de secours indisponible : HTTP '+retryResponse.status);
-     const retryManifest=await retryResponse.json();
-     const retryCatalogue=retryManifest.avatars||retryManifest.models||retryManifest.items||[];
-     const retryAvatars=retryCatalogue.filter(a=>a?.url&&Number(a.skins)>=1&&!/bot|robot|alien|monster|zombie|skeleton|animal/i.test(String(a.name||'')+' '+String(a.label||''))&&(typeof a.bytes!=='number'||a.bytes<12000000));
-     const retryPreferred=['peasant-man','lola-b-styperek','big-vegas','medea-by-m-arrebola'];
-     const retryChosen=[],retrySeen=new Set();
-     const addRetry=item=>{if(item&&!retrySeen.has(item.url)){retrySeen.add(item.url);retryChosen.push(item)}};
-     for(const name of retryPreferred)addRetry(retryAvatars.find(a=>a.name===name));
-     for(const item of [...retryAvatars].sort((a,b)=>(a.bytes||0)-(b.bytes||0)))addRetry(item);
-     if(retryChosen.length<5)throw new Error('Le catalogue de secours ne contient pas cinq humains distincts.');
-     const fallbackModels=[],fallbackNames=new Set();
-     for(const item of retryChosen){
-      try{const loaded=await retryLoader.loadAsync(item.url),identity=String(item.name||item.url);if(loaded?.scene&&!fallbackNames.has(identity)){fallbackModels.push({...loaded,avatarName:item.label||item.name||'Visiteur'});fallbackNames.add(identity)}if(fallbackModels.length>=5)break}
-      catch(modelError){console.warn('Modèle de secours ignoré : '+(item.name||item.url),modelError)}
-     }
-     if(fallbackModels.length!==5)throw new Error('Le secours n’a chargé que '+fallbackModels.length+' modèles distincts sur cinq.');
+     const retrySources=[
+      'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/peasant-man.glb',
+      'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/lola-b-styperek.glb',
+      'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/big-vegas.glb',
+      'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/medea-by-m-arrebola.glb',
+      'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/the-boss.glb'
+     ];
+     const fallbackModels=[];
+     for(const url of retrySources){try{const loaded=await retryLoader.loadAsync(url);if(loaded?.scene)fallbackModels.push(loaded)}catch(modelError){console.warn('Modèle visiteur de secours indisponible : '+url,modelError)}}
+     if(fallbackModels.length!==5)throw new Error('Le chargement direct de secours a obtenu '+fallbackModels.length+' personnages sur cinq.');
      if(!active||thisRun!==runToken)return;
      const fallbackFind=(clips,patterns)=>clips.find(c=>patterns.some(p=>p.test(c.name)))||null;
      const fallbackLayouts=[
