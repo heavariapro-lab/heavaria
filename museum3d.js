@@ -262,6 +262,15 @@ async function start3D(){
   };
   createHand(-1);createHand(1);handsRoot.userData.loaded=true;
   // Visiteurs humains : un seul GLB CC0, chargé une fois puis cloné pour limiter le poids et les risques réseau.
+  // Petit banc de galerie : permet une vraie pause assise sans bloquer l'allée centrale.
+  const benchGroup=new THREE.Group();
+  const benchWood=new THREE.MeshStandardMaterial({color:0x68462f,roughness:.72});
+  const benchMetal=new THREE.MeshStandardMaterial({color:0x29272a,roughness:.62,metalness:.18});
+  const benchPart=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=false;m.receiveShadow=false;benchGroup.add(m)};
+  benchPart(new THREE.BoxGeometry(.62,.10,1.65),benchWood,3.68,.49,-7.5);
+  benchPart(new THREE.BoxGeometry(.10,.52,1.65),benchWood,3.96,.79,-7.5);
+  for(const z of [-8.18,-6.82])benchPart(new THREE.BoxGeometry(.48,.46,.09),benchMetal,3.68,.24,z);
+  scene.add(benchGroup);
   const npcCollisionBodies=[];
   const npcAgents=[];
   (async()=>{
@@ -296,7 +305,7 @@ async function start3D(){
     const carryClip=findClip([/carry/i,/phone/i]);
     const layouts=[
      {x:-1.55,z:3.0,route:[[-1.55,3.0,'walk'],[-1.55,1.0,'observe'],[-1.55,-1.7,'walk'],[-1.55,-2.1,'chat'],[-1.55,2.4,'walk']]},
-     {x:1.55,z:-.4,route:[[1.55,-.4,'walk'],[1.55,-2.4,'observe'],[1.55,-4.8,'walk'],[1.55,-5.1,'photo'],[1.55,-1.2,'walk']]},
+     {x:1.55,z:-.4,route:[[1.55,-.4,'walk'],[1.55,-2.4,'observe'],[1.55,-4.8,'walk'],[1.55,-5.1,'photo'],[3.0,-7.5,'sit'],[1.55,-1.2,'walk']]},
      {x:-1.4,z:-5.2,route:[[-1.4,-5.2,'walk'],[-1.4,-3.0,'observe'],[-1.4,-.7,'walk'],[-1.4,-.4,'chat'],[-1.4,-4.7,'walk']]}
     ];
     for(let i=0;i<layouts.length;i++){
@@ -368,7 +377,7 @@ async function start3D(){
     if(!doorsOpened&&z>9.05-radius&&Math.abs(x)<2.05)return true;
     if(!exitOpened&&z< -16.0+radius&&Math.abs(x)<2.05)return true;
     for(const side of [-1,1])for(let pz=13;pz>=-15;pz-=5.1){const dx=x-side*4.56,dz=z-pz;if(dx*dx+dz*dz<.62*.62)return true}
-    for(const npc of npcCollisionBodies){const dx=x-npc.x,dz=z-npc.z;if(dx*dx+dz*dz<(radius+npc.radius)**2)return true}
+    for(const npc of npcCollisionBodies){const dx=x-npc.x,dz=z-npc.z;if(dx*dx+dz*dz<(radius+npc.radius)**2)return true}if(x>3.18&&x<4.25&&Math.abs(z+7.5)<.98)return true
     return false;
    };
    let nx=proposed.x,nz=previous.z;if(!collides(nx,nz))camera.position.x=nx;else velocity.x=0;
@@ -393,7 +402,7 @@ async function start3D(){
     const dx=target.point.x-agent.model.position.x,dz=target.point.z-agent.model.position.z,dist=Math.hypot(dx,dz);
     const playAgentAction=name=>{if(agent.currentAction===name)return;const next=agent.actions[name]||agent.actions.idle||agent.actions.walk;if(!next)return;Object.values(agent.actions).forEach(action=>{if(action&&action!==next)action.fadeOut(.22)});next.reset().fadeIn(.22).play();agent.currentAction=name};
     if(dist<.24){agent.state=target.activity||'observe';agent.target=(agent.target+1)%agent.route.length;agent.pause=agent.state==='sit'?5.5:agent.state==='chat'?3.8:agent.state==='observe'?3.2:1;if(agent.state==='observe')agent.model.rotation.y=agent.model.position.x<0?-Math.PI/2:Math.PI/2;playAgentAction(agent.state==='sit'?'sit':agent.state==='photo'?'photo':agent.state==='chat'?'talk':'idle');continue}
-    if(agent.pause>0){if(agent.state==='chat'||agent.state==='photo'){const partner=npcAgents.find(o=>o!==agent&&Math.hypot(o.model.position.x-agent.model.position.x,o.model.position.z-agent.model.position.z)<2.2);if(partner){agent.model.rotation.y=Math.atan2(partner.model.position.x-agent.model.position.x,partner.model.position.z-agent.model.position.z);playAgentAction(agent.state==='photo'?'photo':'talk')}}continue}
+    if(agent.pause>0){if(agent.state==='photo'){agent.model.rotation.y=Math.PI/2;playAgentAction('photo')}else if(agent.state==='chat'){const partner=npcAgents.find(o=>o!==agent&&Math.hypot(o.model.position.x-agent.model.position.x,o.model.position.z-agent.model.position.z)<2.2);if(partner){agent.model.rotation.y=Math.atan2(partner.model.position.x-agent.model.position.x,partner.model.position.z-agent.model.position.z);playAgentAction('talk')}}continue}
     playAgentAction('walk');
     let vx=dx/Math.max(dist,.001),vz=dz/Math.max(dist,.001);
     // Évitement doux des autres visiteurs et du visiteur contrôlé.
@@ -405,7 +414,7 @@ async function start3D(){
     const nearSideWall=Math.abs(nx)>3.72;
     const atEntranceWall=!doorsOpened&&nz>9.05&&Math.abs(nx)<2.05;
     const atExitWall=!exitOpened&&nz< -15.15&&Math.abs(nx)<2.05;
-    const blocked=nearSideWall||nz< -15.6||nz>14.2||atEntranceWall||atExitWall||npcAgents.some(o=>o!==agent&&Math.hypot(nx-o.model.position.x,nz-o.model.position.z)<.72)||Math.hypot(nx-camera.position.x,nz-camera.position.z)<.76;
+    const atBench=nx>3.18&&nx<4.25&&Math.abs(nz+7.5)<.98;const blocked=nearSideWall||nz< -15.6||nz>14.2||atEntranceWall||atExitWall||atBench||npcAgents.some(o=>o!==agent&&Math.hypot(nx-o.model.position.x,nz-o.model.position.z)<.72)||Math.hypot(nx-camera.position.x,nz-camera.position.z)<.76;
     if(!blocked){agent.model.position.x=nx;agent.model.position.z=nz;agent.body.x=nx;agent.body.z=nz;agent.model.rotation.y=Math.atan2(vx,vz)}
     else{agent.pause=.45;agent.target=(agent.target+1)%agent.route.length}
    }
