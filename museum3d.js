@@ -216,14 +216,14 @@ async function start3D(){
   }
   for(let z=11;z>-16;z-=5){const fixture=new THREE.Mesh(new THREE.BoxGeometry(.9,.08,.28),gold);fixture.position.set(0,4.85,z);scene.add(fixture)}
   // Mains humaines détaillées avec textures de peau intégrées (modèle CC0), attachées à la caméra.
-  const handsRoot=new THREE.Group();camera.add(handsRoot);
+  const handsRoot=new THREE.Group();camera.add(handsRoot);const handArms=[];
   try{
    const {GLTFLoader}=await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
    const handLoader=new GLTFLoader();
    handLoader.load('https://cdn.mint.gg/owned-artifacts/e85a4d40e2d244d1f8915167eeb9f93569a5c91fbf9bd5c60131b89d312a9ea6',gltf=>{
     if(!active)return;
     const source=gltf.scene;const bounds=new THREE.Box3().setFromObject(source),centerPoint=bounds.getCenter(new THREE.Vector3());
-    const createHand=side=>{const hand=source.clone(true),s=.115,sx=side<0?-s:s;hand.scale.set(sx,s,s);hand.position.set(-centerPoint.x*sx,-centerPoint.y*s,-centerPoint.z*s);hand.rotation.set(-.42,side<0?.12:-.12,side<0?-.22:.22);hand.position.add(new THREE.Vector3(side*.34,-.43,-.72));hand.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});handsRoot.add(hand)};
+    const createHand=side=>{const arm=new THREE.Group(),hand=source.clone(true),s=.115,sx=side<0?-s:s;hand.scale.set(sx,s,s);hand.position.set(-centerPoint.x*sx,-centerPoint.y*s,-centerPoint.z*s);hand.rotation.set(-.42,side<0?.12:-.12,side<0?-.22:.22);arm.position.set(side*.34,-.43,-.72);arm.add(hand);hand.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});handsRoot.add(arm);handArms.push({arm,side,phase:side<0?0:Math.PI})};
     createHand(-1);createHand(1);handsRoot.userData.loaded=true;console.info('Mains humaines CC0 chargées');
    },undefined,err=>console.warn('Modèle de mains indisponible',err));
   }catch(handError){console.warn('Chargement du modèle de mains impossible',handError)}
@@ -270,10 +270,18 @@ async function start3D(){
      npcAgents.push(agent);npcCollisionBodies.push(agent.body);
     }catch(npcError){console.warn('Visiteur 3D non chargé:',cfg.url,npcError)}
    }
-   console.info(npcAgents.length+' visiteurs humains animés chargés sur '+npcSources.length+' attendus');
+   // Deux visiteurs supplémentaires sont des copies animées des modèles déjà téléchargés : pas de nouveau gros fichier à charger.
+   const extraRoutes=[[[3.25,7.2,'observe'],[3.3,4.2,'walk'],[1.2,2.4,'chat'],[3.25,1.2,'observe']], [[-3.25,-2.5,'observe'],[-3.2,-6.8,'walk'],[-1.2,-8.5,'chat'],[-3.25,-11,'observe']]];
+   for(let ei=0;ei<2&&npcAgents.length;ei++){
+    const template=npcAgents[ei%npcAgents.length],model=cloneSkinned(template.model);model.position.set(ei===0?3.25:-3.25,template.model.position.y,ei===0?7.2:-2.5);model.rotation.y=template.model.rotation.y;scene.add(model);
+    const mixer=new THREE.AnimationMixer(model),actions={};for(const key of ['walk','idle','sit','talk']){const sourceAction=template.actions[key];actions[key]=sourceAction?mixer.clipAction(sourceAction.getClip()):null;}
+    const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[]},boneRest=new Map();model.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase();boneRest.set(o,{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z,py:o.position.y});if(/head|neck/.test(n)&&!rigBones.head)rigBones.head=o;if(/spine|chest/.test(n)&&!rigBones.spine)rigBones.spine=o;if(/hips|pelvis/.test(n)&&!rigBones.hips)rigBones.hips=o;if(/upleg|thigh/.test(n))rigBones.upperLegs.push(o);if(/lowerleg|leftleg|rightleg|calf/.test(n))rigBones.lowerLegs.push(o);if(/arm/.test(n)&&!/forearm|hand/.test(n))rigBones.arms.push(o)});
+    const start=extraRoutes[ei][0];const agent={model,mixer,actions,rigBones,boneRest,route:extraRoutes[ei].map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2]})),target:0,speed:.43+ei*.04,phase:5+ei*1.7,body:{x:start[0],z:start[1],radius:.36},pause:ei*.7,state:'walk',currentAction:null};npcAgents.push(agent);npcCollisionBodies.push(agent.body);
+   }
+   console.info(npcAgents.length+' visiteurs humains animés chargés');
    if(!npcAgents.length)setHint('Les visiteurs 3D ne se sont pas chargés. Vérifiez la connexion puis rechargez le musée.');
   }catch(npcSetupError){console.warn('Chargement des visiteurs 3D impossible',npcSetupError)}})();
-  const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now();
+  const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now(),handWalkBlend=0;
   function inspect(){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit){const w=hit.object.userData.work;$('museum3dCardTitle').textContent=w.name||'Œuvre HEAVARIA';$('museum3dCard').hidden=false;$('museum3dCard').dataset.work=String(w.id||w.name);selected=w}else{$('museum3dCard').hidden=true;selected=null}}
   canvas.addEventListener('click',()=>{if(!controls.isLocked&&!('ontouchstart'in window)){controls.lock();$('museum3dCenter').classList.add('hidden')}else if(controls.isLocked){inspect();if(selected)showDetails(selected)}});
   // Le verrouillage du pointeur est géré nativement par le navigateur.
@@ -336,7 +344,7 @@ async function start3D(){
     if(!blocked){agent.model.position.x=nx;agent.model.position.z=nz;agent.body.x=nx;agent.body.z=nz;agent.model.rotation.y=Math.atan2(vx,vz)}
     else{agent.pause=.45;agent.target=(agent.target+1)%agent.route.length}
    }
-   if(handsRoot?.userData.loaded){handsRoot.position.y=Math.sin(now*.006)*.008;handsRoot.rotation.z=Math.sin(now*.0018)*.012;}renderer.render(scene,camera);if(locked||('ontouchstart'in window))inspect();
+   if(handsRoot?.userData.loaded){const walkAmount=Math.min(1,velocity.length()/1.9);handWalkBlend+=(walkAmount-handWalkBlend)*(1-Math.exp(-7*dt));const swing=Math.sin(now*.0095)*.16*handWalkBlend;handsRoot.position.y=Math.sin(now*.006)*.006+walkAmount*.012;handsRoot.rotation.z=Math.sin(now*.0095)*.035*handWalkBlend;handsRoot.rotation.x=-.025*handWalkBlend;for(const item of handArms){item.arm.rotation.x=Math.sin(now*.0095+item.phase)*.13*handWalkBlend;item.arm.rotation.z=item.side*swing;item.arm.rotation.y=Math.cos(now*.0095+item.phase)*.035*handWalkBlend;}}renderer.render(scene,camera);if(locked||('ontouchstart'in window))inspect();
   }
   const resize=()=>{if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)};window.addEventListener('resize',resize);
   setHint('WASD / ZQSD pour avancer · Souris pour regarder autour · Clique sur une toile');
