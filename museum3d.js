@@ -2,11 +2,18 @@
 const $=id=>document.getElementById(id);
 const root=$('museumExperience'),intro=$('museumIntro'),hall=$('museumHall'),finale=$('museumFinale'),modal=$('museumArtModal');
 if(!root||!hall)return;
-let THREE,controls,renderer,scene,camera,raf=0,active=false,locked=false,runToken=0,works=[],paintings=[],selected=null,receptionist=null,recLeftArm=null,recRightArm=null,ticketMesh=null,receptionHuman=null,receptionistTyping=false;
+let THREE,controls,renderer,scene,camera,raf=0,active=false,locked=false,runToken=0,works=[],paintings=[],selected=null,receptionist=null,recLeftArm=null,recRightArm=null,ticketMesh=null,receptionHuman=null,receptionistTyping=false,receptionAudio=null,receptionAudioRun=0;
 let move={f:0,b:0,l:0,r:0},yawTouch=0,pitchTouch=0,lastTouch=null,clock,musicAudio=null,ambienceAudio=null,isSeated=false,guideButton=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const usable=a=>(a||[]).filter(w=>w&&w.image&&w.status!=='masque'&&w.status!=='masquee');
-function stopMuseumAudio(){[musicAudio,ambienceAudio].forEach(a=>{if(a){a.pause();a.currentTime=0}});if('speechSynthesis'in window)window.speechSynthesis.cancel()}
+function playReceptionAudio(start,end){
+ if(!receptionAudio){receptionAudio=new Audio('audio/receptionniste.mp3.mp3');receptionAudio.preload='auto'}
+ const audio=receptionAudio,run=++receptionAudioRun;
+ audio.pause();audio.ontimeupdate=null;
+ const begin=()=>{if(run!==receptionAudioRun)return;try{audio.currentTime=start}catch(e){}audio.ontimeupdate=()=>{if(run===receptionAudioRun&&audio.currentTime>=end){audio.pause();audio.ontimeupdate=null}};audio.play().catch(err=>console.warn('Audio réceptionniste indisponible :',err))};
+ if(audio.readyState>=1)begin();else audio.addEventListener('loadedmetadata',begin,{once:true});
+}
+function stopMuseumAudio(){[musicAudio,ambienceAudio,receptionAudio].forEach(a=>{if(a){a.pause();a.currentTime=0}});receptionAudioRun++;if('speechSynthesis'in window)window.speechSynthesis.cancel()}
 function speakFrenchNaturally(text,settings={}){
  if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window))return false;
  const synth=window.speechSynthesis;
@@ -379,7 +386,28 @@ async function start3D(){
   function inspect(){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit){const w=hit.object.userData.work;$('museum3dCardTitle').textContent=w.name||'Œuvre HEAVARIA';$('museum3dCard').hidden=false;$('museum3dCard').dataset.work=String(w.id||w.name);selected=w}else{$('museum3dCard').hidden=true;selected=null}}
   canvas.addEventListener('click',()=>{if(ticketMesh.visible&&!ticketCollected){raycaster.setFromCamera(center,camera);if(raycaster.intersectObject(ticketMesh,false).length){$('museumCollectTicket').click();return}}if(!controls.isLocked&&!('ontouchstart'in window)){controls.lock();$('museum3dCenter').classList.add('hidden')}else if(controls.isLocked){inspect();if(selected)showDetails(selected)}});
   // Le verrouillage du pointeur est géré nativement par le navigateur.
-  const reception=$('museumReception'),receptionLine=$('museumReceptionLine'),receptionActions=$('museumReceptionActions'),ticketPreview=$('museumTicketPreview'),scanTicket=$('museumScanTicket'),receptionFoot=$('museumReceptionFoot');;  const speakReception=(line)=>{receptionLine.textContent=line;speakFrenchNaturally(line,{rate:.96,pitch:1.04,volume:1})};;  let ticketPrinted=false,ticketCollected=false,museumAccessGranted=false;;  const receptionDone=()=>{reception.hidden=true;$('museum3dCenter').classList.add('hidden');if(!('ontouchstart'in window))controls.lock()};;  $('museumReceptionYes').addEventListener('click',()=>{receptionActions.hidden=true;receptionFoot.textContent='Le réceptionniste prépare votre billet…';speakReception('Avec plaisir ! Un instant, je vous prépare cela.');receptionLine.textContent='Le réceptionniste saisit vos informations sur son ordinateur…';receptionist.rotation.y=.08;receptionistTyping=true;setTimeout(()=>{if(!active)return;receptionistTyping=false;ticketPrinted=true;ticketMesh.visible=true;ticketPreview.hidden=false;receptionFoot.textContent='Votre billet est prêt. Cliquez dessus pour le récupérer.';speakReception('Et voilà votre billet. Vous pouvez le prendre, juste ici !')},2600)});;  $('museumReceptionNo').addEventListener('click',()=>{receptionActions.hidden=true;receptionFoot.textContent='Le réceptionniste attend votre décision…';speakReception('Pas de billet ? Oh… je venais juste de faire chauffer mon imprimante ! Bon, je garde le papier pour mon prochain chef-d’œuvre.');setTimeout(()=>{if(!active)return;receptionLine.textContent='Le réceptionniste vous adresse un sourire amusé.';receptionActions.hidden=false;$('museumReceptionYes').textContent='Bon… allez, un billet !';$('museumReceptionNo').textContent='Toujours pas'},3500)});;  $('museumCollectTicket').addEventListener('click',()=>{if(!ticketPrinted)return;ticketCollected=true;ticketMesh.visible=false;ticketPreview.hidden=true;scanTicket.hidden=false;receptionFoot.textContent='Billet récupéré ! Il ne reste qu’à le scanner.';speakReception('Merci ! Vous pouvez maintenant scanner votre billet à droite du comptoir. Bonne visite !')});;  scanTicket.addEventListener('click',()=>{if(!ticketCollected)return;scanTicket.disabled=true;scanTicket.textContent='Lecture du QR code…';receptionFoot.textContent='Le lecteur analyse votre billet…';speakReception('Billet reconnu. Les portes de l’exposition HEAVARIA vont s’ouvrir.');museumAccessGranted=true;setTimeout(()=>{if(!active)return;scanTicket.textContent='✓ Billet validé';receptionFoot.textContent='Accès autorisé · Excellente visite !';openDoors();setTimeout(receptionDone,1300)},1700)});;  $('museum3dCenter').addEventListener('click',()=>{reception.hidden=false;$('museum3dCenter').classList.add('hidden');speakReception('Bonjour et bienvenue ! Un billet pour l’exposition HEAVARIA ?')});
+  const reception=$('museumReception'),receptionLine=$('museumReceptionLine'),receptionActions=$('museumReceptionActions'),ticketPreview=$('museumTicketPreview'),scanTicket=$('museumScanTicket'),receptionFoot=$('museumReceptionFoot');
+  const speakReception=(line,from,to)=>{receptionLine.textContent=line;playReceptionAudio(from,to)};
+  let ticketPrinted=false,ticketCollected=false,museumAccessGranted=false,declinedOnce=false;
+  const receptionDone=()=>{reception.hidden=true;$('museum3dCenter').classList.add('hidden');if(!('ontouchstart'in window))controls.lock()};
+  const printTicket=()=>{
+   receptionLine.textContent='Le réceptionniste saisit vos informations sur son ordinateur…';receptionist.rotation.y=.08;receptionistTyping=true;
+   playReceptionAudio(9,12);
+   setTimeout(()=>{if(!active)return;receptionistTyping=false;ticketPrinted=true;ticketMesh.visible=true;ticketPreview.hidden=false;receptionFoot.textContent='Votre billet est prêt. Cliquez dessus pour le récupérer.';speakReception('Et voilà votre billet ! Vous pouvez le récupérer juste ici, dans ma main.',13,17)},3000);
+  };
+  $('museumReceptionYes').addEventListener('click',()=>{
+   receptionActions.hidden=true;receptionFoot.textContent='Le réceptionniste prépare votre billet…';
+   if(declinedOnce){speakReception('Ah, excellente décision ! Je savais bien que vous ne pouviez pas résister à une petite visite chez HEAVARIA !',42,48);setTimeout(()=>{if(active)printTicket()},6100)}
+   else{speakReception('Avec plaisir ! Un petit instant, je vais vous préparer ça.',5,8);setTimeout(()=>{if(active)printTicket()},2600)}
+  });
+  $('museumReceptionNo').addEventListener('click',()=>{
+   receptionActions.hidden=true;receptionFoot.textContent='Le réceptionniste attend votre décision…';declinedOnce=true;
+   speakReception('Oh… pas de billet ? Moi qui venais tout juste de faire chauffer mon imprimante ! Bon, je vais devoir garder ce chef-d’œuvre pour moi !',35,41);
+   setTimeout(()=>{if(!active)return;receptionLine.textContent='Le réceptionniste vous adresse un sourire amusé.';receptionActions.hidden=false;$('museumReceptionYes').textContent='Bon… allez, un billet !';$('museumReceptionNo').textContent='Toujours pas'},6500)
+  });
+  $('museumCollectTicket').addEventListener('click',()=>{if(!ticketPrinted)return;ticketCollected=true;ticketMesh.visible=false;ticketPreview.hidden=true;scanTicket.hidden=false;receptionFoot.textContent='Billet récupéré ! Il ne reste qu’à le scanner.';speakReception('Parfait, merci beaucoup ! Vous pouvez maintenant scanner votre billet auprès du lecteur, juste à côté du guichet. Je vous souhaite une excellente visite !',19,25)});
+  scanTicket.addEventListener('click',()=>{if(!ticketCollected)return;scanTicket.disabled=true;scanTicket.textContent='Lecture du QR code…';receptionFoot.textContent='Le lecteur analyse votre billet…';speakReception('Billet reconnu ! Les portes de l’exposition HEAVARIA vont s’ouvrir. Bonne visite et profitez bien de votre découverte !',26,33);museumAccessGranted=true;setTimeout(()=>{if(!active)return;scanTicket.textContent='✓ Billet validé';receptionFoot.textContent='Accès autorisé · Excellente visite !';openDoors();setTimeout(receptionDone,1300)},1700)});
+  $('museum3dCenter').addEventListener('click',()=>{reception.hidden=false;$('museum3dCenter').classList.add('hidden');speakReception('Bonjour et bienvenue au musée HEAVARIA ! Un billet pour l’exposition, s’il vous plaît ?',0,4)});
   $('museum3dExit').addEventListener('click',close);
   $('museum3dCardOpen').addEventListener('click',()=>showDetails(selected));
   $('museum3dGuide').addEventListener('click',()=>guideNarration(selected));
