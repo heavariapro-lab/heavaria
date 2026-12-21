@@ -385,21 +385,6 @@ async function start3D(){
     const sitClip=findClip([/sit/i]);
     const carryClip=findClip([/carry/i,/phone/i]);
     const receptionModel=cloneSkinned(gltf.scene);const receptionBounds=new THREE.Box3().setFromObject(receptionModel);const receptionHeight=Math.max(.1,receptionBounds.max.y-receptionBounds.min.y);receptionModel.scale.setScalar(1.72/receptionHeight);const receptionScaled=new THREE.Box3().setFromObject(receptionModel);receptionModel.position.set(0,-receptionScaled.min.y,20.92);receptionModel.rotation.y=0;receptionModel.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material=o.material.clone();o.material.side=THREE.DoubleSide}}});scene.add(receptionModel);const receptionMixer=new THREE.AnimationMixer(receptionModel);const receptionIdle=idleClip;if(receptionIdle)receptionMixer.clipAction(receptionIdle).play();const receptionArms=[];receptionModel.traverse(o=>{if(o.isBone&&/arm/i.test(o.name)&&!/hand/i.test(o.name))receptionArms.push({bone:o,rest:{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z},forearm:/forearm/i.test(o.name)})});receptionHuman={model:receptionModel,mixer:receptionMixer,arms:receptionArms};receptionModel.visible=true;receptionist.visible=false;
-    // Modèle féminin réaliste CC0 (maillage texturé). Il remplace le personnage provisoire du guichet.
-    try{
-     const realisticReception=await loader.loadAsync('https://cdn.mint.gg/owned-artifacts/c30e2628483b2cbd5e8aabeac94eefcc7f9c33871aed26dc61262579017c80e9');
-     if(!active||thisRun!==runToken)return;
-     const realisticRoot=new THREE.Group(),realisticFigure=realisticReception.scene;
-     const realisticBounds=new THREE.Box3().setFromObject(realisticFigure),realisticHeight=Math.max(.1,realisticBounds.max.y-realisticBounds.min.y);
-     realisticFigure.scale.setScalar(1.72/realisticHeight);
-     const realisticScaled=new THREE.Box3().setFromObject(realisticFigure);
-     realisticFigure.position.set(0,-realisticScaled.min.y,0);
-     realisticFigure.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material=o.material.clone();o.material.side=THREE.DoubleSide}}});
-     realisticRoot.add(realisticFigure);realisticRoot.position.set(0,0,20.92);realisticRoot.rotation.y=0;scene.add(realisticRoot);
-     receptionModel.visible=false;receptionist.visible=false;
-     receptionHuman={model:realisticRoot,mixer:null,arms:[],staticFigure:true,baseY:0};
-    }catch(realisticError){console.warn('Modèle féminin réaliste indisponible, conservation du modèle animé de secours.',realisticError);}
-
     const layouts=[
      {x:-1.55,z:3.0,route:[[-1.55,3.0,'walk'],[-1.55,1.0,'observe'],[-1.55,-1.7,'walk'],[-1.55,-2.1,'chat'],[-1.55,2.4,'walk']]},
      {x:1.55,z:-.4,route:[[1.55,-.4,'walk'],[1.55,-2.4,'observe'],[1.55,-4.8,'walk'],[1.55,-5.1,'photo'],[3.0,-7.5,'sit'],[1.55,-1.2,'walk']]},
@@ -449,6 +434,26 @@ async function start3D(){
     console.error('Chargement des visiteurs réalistes impossible :',err);
     setHint('Visiteurs indisponibles : le serveur du modèle 3D ne répond pas. Aucun personnage provisoire en pâte à modeler ne sera affiché.');
    }
+  })();
+  // Chargement indépendant de la réceptionniste : ne dépend pas du chargement des visiteurs.
+  (async()=>{
+   try{
+    const [{GLTFLoader}]=await Promise.all([import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js')]);
+    const femaleLoader=new GLTFLoader();femaleLoader.setCrossOrigin('anonymous');
+    const femaleGltf=await femaleLoader.loadAsync('https://cdn.mint.gg/owned-artifacts/c30e2628483b2cbd5e8aabeac94eefcc7f9c33871aed26dc61262579017c80e9');
+    if(!active||thisRun!==runToken)return;
+    const femaleRoot=new THREE.Group(),femaleFigure=femaleGltf.scene;
+    const femaleBounds=new THREE.Box3().setFromObject(femaleFigure),femaleHeight=Math.max(.1,femaleBounds.max.y-femaleBounds.min.y);
+    femaleFigure.scale.setScalar(1.72/femaleHeight);
+    const femaleScaled=new THREE.Box3().setFromObject(femaleFigure);
+    femaleFigure.position.set(0,-femaleScaled.min.y,0);
+    femaleFigure.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material=o.material.clone();o.material.side=THREE.DoubleSide}}});
+    femaleRoot.add(femaleFigure);femaleRoot.position.set(0,0,20.92);femaleRoot.rotation.y=0;scene.add(femaleRoot);
+    if(receptionHuman?.model)receptionHuman.model.visible=false;
+    receptionist.visible=false;
+    receptionHuman={model:femaleRoot,mixer:null,arms:[],staticFigure:true,baseY:0};
+    console.info('Réceptionniste féminine réaliste chargée indépendamment des visiteurs.');
+   }catch(err){console.error('Impossible de charger le modèle féminin de la réceptionniste :',err);}
   })();
   const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now();
   function inspect(){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit){const w=hit.object.userData.work;$('museum3dCardTitle').textContent=w.name||'Œuvre HEAVARIA';$('museum3dCard').hidden=false;$('museum3dCard').dataset.work=String(w.id||w.name);selected=w}else{$('museum3dCard').hidden=true;selected=null}}
