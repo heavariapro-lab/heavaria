@@ -920,3 +920,17 @@
 .museum3d-seat-hint{position:absolute;z-index:5;left:50%;bottom:72px;transform:translateX(-50%);padding:9px 14px;border:1px solid #b8985a;background:#17120dcc;color:#f4e7d0;font:10px/1.4 Arial,sans-serif;letter-spacing:.1em;text-align:center;white-space:nowrap;pointer-events:none}
 .museum3d-seat-hint[hidden]{display:none!important}
 @media(max-width:760px){.museum3d-seat-hint{display:none}}
+
+.museum-ticket-button{border:1px solid #d5bd8d!important;background:#f1e4ca!important;color:#38291e!important;cursor:pointer}
+.museum-souvenir-ticket{width:min(440px,calc(100% - 32px));margin:22px auto 0;padding:24px 26px;background:#fbf5e9;color:#3b2c21;border:1px solid #c3a36a;box-shadow:0 12px 35px #0003;text-align:center}
+.museum-souvenir-ticket[hidden]{display:none}
+.museum-souvenir-ticket .ticket-kicker{font:9px Arial,sans-serif;letter-spacing:.22em;color:#9a7848}
+.museum-souvenir-ticket h3{margin:12px 0 5px;font:30px Georgia,serif;font-weight:400}
+.museum-souvenir-ticket .ticket-subtitle,.museum-souvenir-ticket .ticket-thanks{font:italic 13px Georgia,serif;color:#79664e}
+.museum-souvenir-ticket .ticket-rule{border-top:1px dashed #c3a36a;margin:18px 0}
+.museum-souvenir-ticket .ticket-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 15px;text-align:left}
+.museum-souvenir-ticket .ticket-meta span{font:9px Arial,sans-serif;letter-spacing:.15em;color:#a18455}
+.museum-souvenir-ticket .ticket-meta strong{font:13px Georgia,serif}
+.museum-souvenir-ticket .ticket-code{margin:17px 0;padding:10px;border-block:1px solid #d8c49c;font:11px Arial,sans-serif;letter-spacing:.18em}
+.museum-souvenir-ticket button{margin-top:8px;padding:10px 14px;border:1px solid #b99a62;border-radius:22px;background:#efe2c7;color:#38291e;font-size:11px;cursor:pointer}
+@media(max-width:600px){.museum-souvenir-ticket{padding:18px 15px}.museum-souvenir-ticket h3{font-size:25px}}
