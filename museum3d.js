@@ -115,7 +115,7 @@ function setupMuseumAudio(){
 async function start3D(){
  if(active)return;active=true;delete finale.dataset.shown;finale.hidden=true;finale.style.display='none';const thisRun=++runToken;works=usable(window.HEAVARIA_WORKS||[]);
  const {stage,canvas}=buildHUD();;stage.insertAdjacentHTML('beforeend',"<section class=\"museum-reception\" id=\"museumReception\" aria-live=\"polite\"><div class=\"museum-reception-card\"><span class=\"museum-reception-kicker\">HEAVARIA · ACCUEIL</span><p id=\"museumReceptionLine\">Bonjour et bienvenue ! Un billet pour l’exposition HEAVARIA ?</p><div class=\"museum-reception-actions\" id=\"museumReceptionActions\"><button type=\"button\" id=\"museumReceptionYes\">Oui, s’il vous plaît</button><button type=\"button\" id=\"museumReceptionNo\">Non, merci</button></div><div class=\"museum-ticket-preview\" id=\"museumTicketPreview\" hidden><div class=\"museum-ticket-paper\"><b>HEAVARIA</b><strong>BILLET DE VISITE</strong><span>EXPOSITION · ENTRÉE</span><div class=\"museum-qr-art\"></div><small>Présentez ce billet au lecteur</small></div><button type=\"button\" id=\"museumCollectTicket\">Récupérer le billet dans sa main</button></div><button type=\"button\" id=\"museumScanTicket\" hidden>Présenter le billet au scanner ↗</button><p class=\"museum-reception-foot\" id=\"museumReceptionFoot\">Un membre de l’équipe HEAVARIA est à votre disposition.</p></div></section>");
-  const receptionIntro=stage.querySelector('#museumReception');if(receptionIntro)receptionIntro.hidden=true;
+  const receptionIntro=stage.querySelector('#museumReception');if(receptionIntro)receptionIntro.hidden=false;
  setupMuseumAudio();
  setHint('Chargement du musée 3D…');
  try{
@@ -123,7 +123,7 @@ async function start3D(){
   // Contrôles souris natifs : aucun module de contrôle externe requis.
   if(!active)return;
   scene=new THREE.Scene();scene.background=new THREE.Color(0x17130f);scene.fog=new THREE.FogExp2(0x17130f,.027);
-  camera=new THREE.PerspectiveCamera(73,innerWidth/innerHeight,.1,100);camera.position.set(0,1.68,24.5);scene.add(camera);
+  camera=new THREE.PerspectiveCamera(73,innerWidth/innerHeight,.1,100);camera.position.set(0,1.68,22.8);scene.add(camera);
   renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,.9));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   controls={isLocked:false,lock(){renderer.domElement.requestPointerLock?.()},unlock(){if(document.pointerLockElement)document.exitPointerLock?.()}};document.addEventListener('pointerlockchange',()=>{locked=!!document.pointerLockElement;controls.isLocked=locked;if(locked){$('museum3dCenter').classList.add('hidden')}else if(active){$('museum3dCenter').classList.remove('hidden')}});document.addEventListener('mousemove',e=>{if(!controls.isLocked)return;camera.rotation.order='YXZ';camera.rotation.y-=e.movementX*.0022;camera.rotation.x=clamp(camera.rotation.x-e.movementY*.0022,-1.35,1.35)});scene.add(new THREE.HemisphereLight(0xffe9c8,0x21170f,1.05));
   const ambient=new THREE.AmbientLight(0xffd9a0,.25);scene.add(ambient);
@@ -150,19 +150,7 @@ async function start3D(){
   // Panorama équirectangulaire CC0 Poly Haven (Urban Street 01, Andreas Mischok).
   // La sphère entoure tout le musée : le décor n'est pas collé aux fenêtres.
   const animatedOutdoorTextures=[];
-  const outdoorPanoramaUrl='https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/urban_street_01.jpg';
-  const outdoorPanoramaLoader=new THREE.TextureLoader();
-  outdoorPanoramaLoader.setCrossOrigin('anonymous');
-  outdoorPanoramaLoader.load(outdoorPanoramaUrl,texture=>{
-   texture.colorSpace=THREE.SRGBColorSpace;
-   texture.mapping=THREE.UVMapping;
-   texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-   const panoramaMaterial=new THREE.MeshBasicMaterial({map:texture,side:THREE.BackSide,depthWrite:false});
-   const panoramaSphere=new THREE.Mesh(new THREE.SphereGeometry(90,96,64),panoramaMaterial);
-   panoramaSphere.position.set(0,1.68,0);
-   panoramaSphere.renderOrder=-10;
-   scene.add(panoramaSphere);
-  },undefined,error=>console.warn('Panorama urbain 360° indisponible',error));
+  // Murs continus : aucune image panoramique extérieure ne vient se plaquer sur les côtés.
   // Mur de fond derrière le visiteur au point de départ, avant le premier portail.
   makeBox(10,5.25,.36,ivory,0,2.58,15.55);
   makeBox(9.7,2.7,.08,redWall,0,3.8,15.78,false);
@@ -179,7 +167,7 @@ async function start3D(){
       const paneW=windowWidth-.12,paneH=windowTop-windowBottom;
       makeBox(.34,windowBottom,windowWidth,ivory,x,windowBottom/2,wz);makeBox(.34,5.25-windowTop,windowWidth,ivory,x,(5.25+windowTop)/2,wz);
       // Le jardin 3D extérieur est placé derrière les vitrages, sans décor plaqué.
-      const glassPane=new THREE.Mesh(new THREE.PlaneGeometry(paneW,paneH),glass);glassPane.rotation.y=Math.PI/2;glassPane.position.set(side*4.735,(windowBottom+windowTop)/2,wz);scene.add(glassPane);
+      makeBox(.34,paneH,windowWidth,redWall,side*4.92,(windowBottom+windowTop)/2,wz,false);
       for(const zz of [wz-windowWidth/2,wz+windowWidth/2])makeBox(.14,paneH+.2,.14,gold,side*4.66,(windowBottom+windowTop)/2,zz,false);
       for(const yy of [windowBottom,windowTop])makeBox(.16,.14,windowWidth+.12,gold,side*4.66,yy,wz,false);
       makeBox(.12,.07,paneW,ivoryLight,side*4.65,(windowBottom+windowTop)/2,wz,false);
@@ -407,7 +395,7 @@ async function start3D(){
   });
   $('museumCollectTicket').addEventListener('click',()=>{if(!ticketPrinted)return;ticketCollected=true;receptionTicketMesh.visible=false;ticketPreview.hidden=true;scanTicket.hidden=false;receptionFoot.textContent='Billet récupéré ! Il ne reste qu’à le scanner.';speakReception('Parfait, merci beaucoup ! Vous pouvez maintenant scanner votre billet auprès du lecteur, juste à côté du guichet. Je vous souhaite une excellente visite !',19,25)});
   scanTicket.addEventListener('click',()=>{if(!ticketCollected)return;scanTicket.disabled=true;scanTicket.textContent='Lecture du QR code…';receptionFoot.textContent='Le lecteur analyse votre billet…';speakReception('Billet reconnu ! Les portes de l’exposition HEAVARIA vont s’ouvrir. Bonne visite et profitez bien de votre découverte !',26,33);museumAccessGranted=true;setTimeout(()=>{if(!active)return;scanTicket.textContent='✓ Billet validé';receptionFoot.textContent='Accès autorisé · Excellente visite !';openDoors();setTimeout(receptionDone,1300)},1700)});
-  $('museum3dCenter').addEventListener('click',()=>{reception.hidden=false;$('museum3dCenter').classList.add('hidden');speakReception('Bonjour et bienvenue au musée HEAVARIA ! Un billet pour l’exposition, s’il vous plaît ?',0,4)});
+  $('museum3dCenter').addEventListener('click',()=>{if(!museumAccessGranted)return; if(!('ontouchstart'in window))controls.lock();});
   $('museum3dExit').addEventListener('click',close);
   $('museum3dCardOpen').addEventListener('click',()=>showDetails(selected));
   $('museum3dGuide').addEventListener('click',()=>guideNarration(selected));
@@ -428,7 +416,7 @@ async function start3D(){
    for(const layer of animatedOutdoorTextures)layer.draw();const dt=Math.min((now-prev)/1000,.05);prev=now;
    const nearBench=Math.abs(camera.position.x-3.02)<.62&&Math.abs(camera.position.z+7.5)<.95;
    sitButton.hidden=!(nearBench||isSeated);sitButton.textContent=isSeated?'Se relever':'S’asseoir · E';$('museum3dSeatHint').hidden=!(nearBench||isSeated);$('museum3dSeatHint').textContent=isSeated?'PAUSE EN COURS · APPUYEZ SUR E POUR VOUS RELEVER':'ESPACE DÉTENTE · APPUYEZ SUR E POUR VOUS ASSEOIR';
-   if(isSeated||!museumAccessGranted)move={f:0,b:0,l:0,r:0};;if(receptionistTyping){recLeftArm.rotation.x=Math.sin(now*.018)*.3;recRightArm.rotation.x=Math.sin(now*.018+1.4)*.3;}
+   if(isSeated||(!museumAccessGranted&&camera.position.z<10.8))move={f:0,b:0,l:0,r:0};;if(receptionistTyping){recLeftArm.rotation.x=Math.sin(now*.018)*.3;recRightArm.rotation.x=Math.sin(now*.018+1.4)*.3;}
    direction.set(move.r-move.l,0,move.b-move.f);const moving=direction.lengthSq()>0;if(moving){direction.normalize();const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));const wish=forward.multiplyScalar(-direction.z).add(right.multiplyScalar(direction.x));velocity.lerp(wish.multiplyScalar(2.75),1-Math.exp(-12*dt));}else velocity.multiplyScalar(Math.exp(-14*dt));const previous=camera.position.clone(),proposed=previous.clone().addScaledVector(velocity,dt),radius=.38;
    const collides=(x,z)=>{
     if(x < -4.48+radius || x > 4.48-radius || z < -24.2+radius || z > 25.8-radius)return true;
@@ -480,8 +468,7 @@ async function start3D(){
   }
   const resize=()=>{if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)};window.addEventListener('resize',resize);
   setHint('WASD / ZQSD pour avancer · Souris pour regarder autour · Clique sur une toile');
-  $('museum3dCenter').textContent='Cliquez pour prendre votre place dans le musée';
-  $('museum3dCenter').textContent='Cliquez pour parler à la réceptionniste et demander votre billet';$('museum3dCenter').classList.remove('hidden');
+  $('museum3dCenter').textContent='';$('museum3dCenter').classList.add('hidden');
   requestAnimationFrame(animate);
  }catch(err){console.error('Musée 3D:',err);setHint('Erreur de chargement : '+(err?.message||'moteur 3D indisponible'));$('museum3dCenter').textContent='Le musée 3D n’a pas pu démarrer : '+(err?.message||'erreur inconnue');}
 }
