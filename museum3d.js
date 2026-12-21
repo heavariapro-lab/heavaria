@@ -378,6 +378,7 @@ async function start3D(){
   scene.add(benchGroup);
   const npcCollisionBodies=[];
   const npcAgents=[];
+  const npcFallbackAgents=[];
   (async()=>{
    try{
     // Utiliser les modules Three.js de la même distribution que le moteur (évite les doubles instances THREE).
@@ -422,6 +423,8 @@ async function start3D(){
      {x:.95,z:13.35,route:[[.95,13.35,'walk'],[.95,7.8,'walk'],[1.55,5.1,'observe'],[1.45,1.2,'walk'],[1.35,.2,'chat'],[.95,7.8,'walk'],[.95,13.35,'walk'],[.95,13.35,'idle']]},
      {x:-1.2,z:-2.7,route:[[-1.2,-2.7,'walk'],[-1.2,-5.8,'observe'],[-1.2,-10.5,'walk'],[-1.2,-14.8,'walk'],[-1.2,-17.2,'walk'],[-1.2,-23.1,'walk',true]]}
     ];
+    for(const fallbackAgent of npcFallbackAgents){scene.remove(fallbackAgent.model);const bi=npcCollisionBodies.indexOf(fallbackAgent.body);if(bi>=0)npcCollisionBodies.splice(bi,1);const ai=npcAgents.indexOf(fallbackAgent);if(ai>=0)npcAgents.splice(ai,1)}
+    npcFallbackAgents.length=0;
     for(let i=0;i<layouts.length;i++){
      const cfg=layouts[i],sourceModel=visitorModels[i%visitorModels.length],model=cloneSkinned(sourceModel.scene);
      const sourceClips=sourceModel.animations||clips;
@@ -558,6 +561,49 @@ async function start3D(){
     if(receptionHuman?.model)receptionHuman.model.visible=false;
     receptionist.visible=false;
     receptionHuman={model:femaleRoot,mixer:null,arms:[],staticFigure:true,baseY:0};
+    // Filet de sécurité visuel : si le catalogue distant échoue, des visiteurs humains réalistes
+    // apparaissent quand même à partir du modèle humain déjà chargé de la réception.
+    setTimeout(()=>{
+     if(!active||thisRun!==runToken||npcAgents.length||npcFallbackAgents.length)return;
+     const fallbackRoutes=[
+      {x:-1.55,z:3.0,route:[[-1.55,3.0,'walk'],[-1.55,1.0,'observe'],[-1.55,-1.7,'walk'],[-1.55,-2.1,'chat'],[-1.55,2.4,'walk']]},
+      {x:1.55,z:-.4,route:[[1.55,-.4,'walk'],[1.55,-2.4,'observe'],[1.55,-4.8,'walk'],[1.55,-5.1,'photo'],[2.8,-7.2,'walk'],[1.55,-1.2,'walk']]},
+      {x:-1.4,z:-5.2,route:[[-1.4,-5.2,'walk'],[-1.4,-3.0,'observe'],[-1.4,-.7,'walk'],[-1.4,-.4,'chat'],[-1.4,-4.7,'walk']]},
+      {x:.95,z:13.35,route:[[.95,13.35,'walk'],[.95,7.8,'walk'],[1.55,5.1,'observe'],[1.45,1.2,'walk'],[1.35,.2,'chat'],[.95,7.8,'walk']]},
+      {x:-1.2,z:-2.7,route:[[-1.2,-2.7,'walk'],[-1.2,-5.8,'observe'],[-1.2,-10.5,'walk'],[-1.2,-14.8,'walk'],[-1.2,-17.2,'walk'],[-1.2,-23.1,'walk',true]]}
+     ];
+     const outfitHues=[.08,.56,.91,.34,.64];
+     for(let i=0;i<fallbackRoutes.length;i++){
+      const cfg=fallbackRoutes[i],model=femaleRoot.clone(true),scale=.70+i*.045;
+      model.scale.multiplyScalar(scale);model.position.set(cfg.x,0,cfg.z);model.rotation.y=i%2?Math.PI:0;
+      model.traverse(o=>{
+       if(!o.isMesh)return;
+       o.castShadow=false;o.receiveShadow=false;
+       const mats=Array.isArray(o.material)?o.material:[o.material];
+       o.material=mats.map(material=>{
+        const m=material.clone(),tag=(String(m.name||'')+' '+String(o.name||'')).toLowerCase();
+        if(m.color&&!/skin|face|body|hand|head|hair|eye|teeth/i.test(tag)){
+         const h=outfitHues[i];m.color.setHSL(h,.30,.34+(i%2)*.08);
+        }
+        return m;
+       });
+       if(!Array.isArray(o.material))o.material=o.material[0];
+      });
+      // Accessoires discrets et différents pour éviter une rangée de clones identiques.
+      const accessoryMat=new THREE.MeshStandardMaterial({color:[0x6b3f32,0x263e4a,0x8c7044,0x4c5546,0x593d56][i],roughness:.82});
+      if(i===0||i===3){const bag=new THREE.Mesh(new THREE.BoxGeometry(.24,.30,.12),accessoryMat);bag.position.set(.30,.92,-.10);model.add(bag)}
+      if(i===1||i===4){const scarf=new THREE.Mesh(new THREE.BoxGeometry(.30,.16,.12),accessoryMat);scarf.position.set(0,1.58,.08);model.add(scarf)}
+      if(i===2){const phone=new THREE.Mesh(new THREE.BoxGeometry(.075,.14,.025),new THREE.MeshStandardMaterial({color:0x17191d,metalness:.35,roughness:.35}));phone.position.set(.20,1.24,.17);model.add(phone)}
+      scene.add(model);
+      const route=cfg.route.map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2],exit:!!p[3]}));
+      const body={x:cfg.x,z:cfg.z,radius:.34};
+      const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[],forearms:[],hands:[]};
+      const agent={model,mixer:new THREE.AnimationMixer(model),actions:{},rigBones,boneRest:new Map(),route,target:0,index:i,speed:.16+i*.012,phase:i*2.1,body,pause:i*.55,state:'walk',currentAction:null,finished:false,staticFigure:true};
+      npcAgents.push(agent);npcCollisionBodies.push(body);npcFallbackAgents.push(agent);
+     }
+     setHint('Visiteurs présents dans la galerie.');
+     console.info('Visiteurs de secours affichés depuis le modèle humain chargé.');
+    },9000);
     console.info('Réceptionniste féminine réaliste chargée indépendamment des visiteurs.');
    }catch(err){console.error('Impossible de charger le modèle féminin de la réceptionniste :',err);}
   })();
