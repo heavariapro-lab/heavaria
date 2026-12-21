@@ -269,13 +269,13 @@ async function start3D(){
       makeBox(.48,.2,.72,gold,side*2.02,4.48,z);
       makeBox(.22,.18,.72,ivoryLight,side*2.02,4.29,z);
       const hinge=new THREE.Group();hinge.position.set(side*2.02,0,z);scene.add(hinge);
-      const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.82,3.9,.18),museumDoorWoodMat);leaf.position.set(-side*.91,1.96,0);leaf.castShadow=true;hinge.add(leaf);
+      const leaf=new THREE.Mesh(new THREE.BoxGeometry(2.04,3.9,.18),museumDoorWoodMat);leaf.position.set(-side*1.01,1.96,0);leaf.castShadow=true;hinge.add(leaf);
       for(const y of [.68,1.94,3.18]){
-        const outer=new THREE.Mesh(new THREE.BoxGeometry(1.56,1.0,.07),museumBrassMat);outer.position.set(-side*.91,y,.13);hinge.add(outer);
-        const inset=new THREE.Mesh(new THREE.BoxGeometry(1.42,.86,.08),museumDoorInsetMat);inset.position.set(-side*.91,y,.18);hinge.add(inset);
-        const inner=new THREE.Mesh(new THREE.BoxGeometry(1.25,.7,.035),darkWood);inner.position.set(-side*.91,y,.225);hinge.add(inner);
+        const outer=new THREE.Mesh(new THREE.BoxGeometry(1.76,1.0,.07),museumBrassMat);outer.position.set(-side*1.01,y,.13);hinge.add(outer);
+        const inset=new THREE.Mesh(new THREE.BoxGeometry(1.60,.86,.08),museumDoorInsetMat);inset.position.set(-side*1.01,y,.18);hinge.add(inset);
+        const inner=new THREE.Mesh(new THREE.BoxGeometry(1.42,.7,.035),darkWood);inner.position.set(-side*1.01,y,.225);hinge.add(inner);
       }
-      const knob=new THREE.Mesh(new THREE.SphereGeometry(.075,20,16),museumBrassMat);knob.position.set(side*.16,1.95,.28);hinge.add(knob);
+      const knob=new THREE.Mesh(new THREE.SphereGeometry(.075,20,16),museumBrassMat);knob.position.set(-side*1.82,1.95,.28);hinge.add(knob);
       doorsArray.push({hinge,side});
     }
     makeBox(4.35,.34,.72,ivoryLight,0,4.52,z);
@@ -369,164 +369,6 @@ async function start3D(){
   benchPart(new THREE.BoxGeometry(.10,.52,1.65),benchWood,3.96,.79,-7.5);
   for(const z of [-8.18,-6.82])benchPart(new THREE.BoxGeometry(.48,.46,.09),benchMetal,3.68,.24,z);
   scene.add(benchGroup);
-  const npcCollisionBodies=[];
-  const npcAgents=[];
-  const npcFallbackAgents=[];
-  (async()=>{
-   try{
-    // Utiliser les modules Three.js de la même distribution que le moteur (évite les doubles instances THREE).
-    const [{GLTFLoader},{clone:cloneSkinned}]=await Promise.all([
-     import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'),
-     import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
-    ]);
-    const loader=new GLTFLoader();loader.setCrossOrigin('anonymous');
-    setHint('Chargement des visiteurs réalistes…');
-    // Sources GLB directes : aucun appel au catalogue API (bloqué en CORS depuis GitHub Pages).
-    const visitorSources=[
-     {name:'peasant-man',label:'Visiteur 1',url:'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/peasant-man.glb'},
-     {name:'lola-b-styperek',label:'Visiteuse 2',url:'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/lola-b-styperek.glb'},
-     {name:'big-vegas',label:'Visiteur 3',url:'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/big-vegas.glb'},
-     {name:'medea-by-m-arrebola',label:'Visiteuse 4',url:'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/medea-by-m-arrebola.glb'},
-     {name:'the-boss',label:'Visiteur 5',url:'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/the-boss.glb'}
-    ];
-    setHint('Chargement de cinq visiteurs tous différents…');
-    const visitorModels=[];
-    for(const item of visitorSources){
-     try{
-      const loaded=await loader.loadAsync(item.url);
-      if(loaded?.scene)visitorModels.push({...loaded,avatarName:item.label});
-     }catch(modelError){console.warn('Visiteur ignoré : '+item.name,modelError)}
-    }
-    if(visitorModels.length!==5)throw new Error('Seulement '+visitorModels.length+' personnages distincts sur cinq ont pu être chargés.');
-    if(!active||thisRun!==runToken)return;
-    const clips=visitorModels[0].animations||[];
-    const findClip=(list,patterns)=>list.find(c=>patterns.some(p=>p.test(c.name)));
-    const walkClip=findClip(clips,[/relaxed.*walk/i,/walk/i]);
-    const idleClip=findClip(clips,[/idle/i,/stand/i]);
-    const sitClip=findClip(clips,[/sit/i]);
-    const carryClip=findClip(clips,[/carry/i,/phone/i]);
-    const layouts=[
-     {x:-1.55,z:3.0,route:[[-1.55,3.0,'walk'],[-1.55,1.0,'observe'],[-1.55,-1.7,'walk'],[-1.55,-2.1,'chat'],[-1.55,2.4,'walk']]},
-     {x:1.55,z:-.4,route:[[1.55,-.4,'walk'],[1.55,-2.4,'observe'],[1.55,-4.8,'walk'],[1.55,-5.1,'photo'],[3.0,-7.5,'sit'],[1.55,-1.2,'walk']]},
-     {x:-1.4,z:-5.2,route:[[-1.4,-5.2,'walk'],[-1.4,-3.0,'observe'],[-1.4,-.7,'walk'],[-1.4,-.4,'chat'],[-1.4,-4.7,'walk']]},
-     {x:.95,z:13.35,route:[[.95,13.35,'walk'],[.95,7.8,'walk'],[1.55,5.1,'observe'],[1.45,1.2,'walk'],[1.35,.2,'chat'],[.95,7.8,'walk'],[.95,13.35,'walk'],[.95,13.35,'idle']]},
-     {x:-1.2,z:-2.7,route:[[-1.2,-2.7,'walk'],[-1.2,-5.8,'observe'],[-1.2,-10.5,'walk'],[-1.2,-14.8,'walk'],[-1.2,-17.2,'walk'],[-1.2,-23.1,'walk',true]]}
-    ];
-    for(const fallbackAgent of npcFallbackAgents){scene.remove(fallbackAgent.model);const bi=npcCollisionBodies.indexOf(fallbackAgent.body);if(bi>=0)npcCollisionBodies.splice(bi,1);const ai=npcAgents.indexOf(fallbackAgent);if(ai>=0)npcAgents.splice(ai,1)}
-    npcFallbackAgents.length=0;
-    for(let i=0;i<layouts.length;i++){
-     const cfg=layouts[i],sourceModel=visitorModels[i%visitorModels.length],model=cloneSkinned(sourceModel.scene);
-     const sourceClips=sourceModel.animations||clips;
-     const sourceWalk=findClip(sourceClips,[/relaxed.*walk/i,/walk/i])||walkClip;
-     const sourceIdle=findClip(sourceClips,[/idle/i,/stand/i])||idleClip;
-     const sourceSit=findClip(sourceClips,[/sit/i])||sitClip;
-     const sourceCarry=findClip(sourceClips,[/carry/i,/phone/i])||carryClip;
-     const bounds=new THREE.Box3().setFromObject(model);
-     // Les personnages gardent leurs morphologies et tailles naturelles, agrandies de 10 %.
-     model.scale.setScalar(1.10);
-     const scaled=new THREE.Box3().setFromObject(model);
-     model.position.set(cfg.x,-scaled.min.y,cfg.z);
-     model.traverse(o=>{
-      if(!o.isMesh)return;
-      o.castShadow=false;o.receiveShadow=false;
-      if(o.material){o.material=o.material.clone();o.material.side=THREE.FrontSide}
-     });
-     scene.add(model);
-     const mixer=new THREE.AnimationMixer(model);
-     const actions={
-      walk:sourceWalk?mixer.clipAction(sourceWalk):null,
-      idle:sourceIdle?mixer.clipAction(sourceIdle):null,
-      sit:sourceSit?mixer.clipAction(sourceSit):null,
-      talk:sourceIdle?mixer.clipAction(sourceIdle):null,
-      photo:sourceCarry?mixer.clipAction(sourceCarry):null
-     };
-     const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[],forearms:[],hands:[]},boneRest=new Map();
-     model.traverse(o=>{
-      if(!o.isBone)return;
-      const n=o.name.toLowerCase();
-      boneRest.set(o,{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z,py:o.position.y});
-      if(/head|neck/.test(n)&&!rigBones.head)rigBones.head=o;
-      if(/spine|chest/.test(n)&&!rigBones.spine)rigBones.spine=o;
-      if(/hips|pelvis/.test(n)&&!rigBones.hips)rigBones.hips=o;
-      if(/upleg|thigh/.test(n))rigBones.upperLegs.push(o);
-      if(/lowerleg|leftleg|rightleg|calf/.test(n))rigBones.lowerLegs.push(o);
-      if(/arm/.test(n)&&!/forearm|hand/.test(n))rigBones.arms.push(o);
-      if(/forearm/.test(n))rigBones.forearms.push(o);
-      if(/hand/.test(n))rigBones.hands.push(o);
-     });
-     const route=cfg.route.map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2],exit:!!p[3]}));
-     const agent={model,mixer,actions,rigBones,boneRest,route,target:0,index:i,speed:.22+i*.012,phase:i*2.1,body:{x:cfg.x,z:cfg.z,radius:.34},pause:i*.65,state:'walk',currentAction:null,finished:false};
-     npcAgents.push(agent);npcCollisionBodies.push(agent.body);
-     const first=actions.idle||actions.walk;if(first){first.play();agent.currentAction=actions.idle?'idle':'walk'}
-    }
-    console.info(npcAgents.length+' visiteurs humains réalistes chargés avec '+visitorModels.length+' modèles disponibles.');
-    setHint(npcAgents.length+' visiteurs réalistes présents dans la galerie.');
-   }catch(err){
-    if(thisRun!==runToken)return;
-    console.error('Chargement des visiteurs animés indisponible, activation des visiteurs de secours :',err);
-    try{
-     // Deuxième tentative directe, sans catalogue externe ni modèles de secours clonés.
-     const [{GLTFLoader},{clone:cloneSkinned}]=await Promise.all([
-      import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'),
-      import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
-     ]);
-     const retryLoader=new GLTFLoader();retryLoader.setCrossOrigin('anonymous');
-     const retrySources=[
-      'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/peasant-man.glb',
-      'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/lola-b-styperek.glb',
-      'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/big-vegas.glb',
-      'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/medea-by-m-arrebola.glb',
-      'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/avatars/mixamo/glb/the-boss.glb'
-     ];
-     const fallbackModels=[];
-     for(const url of retrySources){try{const loaded=await retryLoader.loadAsync(url);if(loaded?.scene)fallbackModels.push(loaded)}catch(modelError){console.warn('Modèle visiteur de secours indisponible : '+url,modelError)}}
-     if(fallbackModels.length!==5)throw new Error('Le chargement direct de secours a obtenu '+fallbackModels.length+' personnages sur cinq.');
-     if(!active||thisRun!==runToken)return;
-     const fallbackFind=(clips,patterns)=>clips.find(c=>patterns.some(p=>p.test(c.name)))||null;
-     const fallbackLayouts=[
-      {x:-1.55,z:3.0,route:[[-1.55,3.0,'walk'],[-1.55,1.0,'observe'],[-1.55,-1.7,'walk'],[-1.55,-2.1,'chat'],[-1.55,2.4,'walk']]},
-      {x:1.55,z:-.4,route:[[1.55,-.4,'walk'],[1.55,-2.4,'observe'],[1.55,-4.8,'walk'],[1.55,-5.1,'photo'],[2.8,-7.2,'sit'],[1.55,-1.2,'walk']]},
-      {x:-1.4,z:-5.2,route:[[-1.4,-5.2,'walk'],[-1.4,-3.0,'observe'],[-1.4,-.7,'walk'],[-1.4,-.4,'chat'],[-1.4,-4.7,'walk']]},
-      {x:.95,z:13.35,route:[[.95,13.35,'walk'],[.95,7.8,'walk'],[1.55,5.1,'observe'],[1.45,1.2,'walk'],[1.35,.2,'chat'],[.95,7.8,'walk']]},
-      {x:-1.2,z:-2.7,route:[[-1.2,-2.7,'walk'],[-1.2,-5.8,'observe'],[-1.2,-10.5,'walk'],[-1.2,-14.8,'walk'],[-1.2,-17.2,'walk'],[-1.2,-23.1,'walk',true]]}
-     ];
-     for(let i=0;i<fallbackLayouts.length;i++){
-      const cfg=fallbackLayouts[i],source=fallbackModels[i],model=cloneSkinned(source.scene);
-      const bounds=new THREE.Box3().setFromObject(model);
-      model.scale.setScalar(1.10);
-      const scaled=new THREE.Box3().setFromObject(model);
-      model.position.set(cfg.x,-scaled.min.y,cfg.z);
-      model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material=o.material.clone();o.material.side=THREE.DoubleSide}}});
-      scene.add(model);
-      const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[],forearms:[],hands:[]},boneRest=new Map(),proceduralArms=[],proceduralLegs=[];
-      model.traverse(o=>{
-       if(!o.isBone)return;
-       const n=o.name.toLowerCase();
-       boneRest.set(o,{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z,py:o.position.y});
-       if(/head|neck/.test(n)&&!rigBones.head)rigBones.head=o;
-       if(/spine|chest/.test(n)&&!rigBones.spine)rigBones.spine=o;
-       if(/hips|pelvis/.test(n)&&!rigBones.hips)rigBones.hips=o;
-       if(/upleg|thigh/.test(n)){rigBones.upperLegs.push(o);proceduralLegs.push(o)}
-       if(/lowerleg|leftleg|rightleg|calf/.test(n))rigBones.lowerLegs.push(o);
-       if(/arm/.test(n)&&!/forearm|hand/.test(n)){rigBones.arms.push(o);proceduralArms.push(o)}
-       if(/forearm/.test(n))rigBones.forearms.push(o);
-       if(/hand/.test(n))rigBones.hands.push(o);
-      });
-      const sourceClips=source.animations||[],walkClip=fallbackFind(sourceClips,[/walk/i]),idleClip=fallbackFind(sourceClips,[/idle/i,/stand/i]),sitClip=fallbackFind(sourceClips,[/sit/i]);
-      const mixer=new THREE.AnimationMixer(model),actions={walk:walkClip?mixer.clipAction(walkClip):null,idle:idleClip?mixer.clipAction(idleClip):null,sit:sitClip?mixer.clipAction(sitClip):null,talk:idleClip?mixer.clipAction(idleClip):null,photo:idleClip?mixer.clipAction(idleClip):null};
-      const route=cfg.route.map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2],exit:!!p[3]}));
-      const agent={model,mixer,actions,rigBones,boneRest,route,target:0,index:i,speed:.18+i*.012,phase:i*2.1,body:{x:cfg.x,z:cfg.z,radius:.34},pause:i*.55,state:'walk',currentAction:null,finished:false,procedural:true,proceduralArms,proceduralLegs};
-      npcAgents.push(agent);npcCollisionBodies.push(agent.body);
-      const first=actions.idle||actions.walk;if(first){first.play();agent.currentAction=actions.idle?'idle':'walk'}
-     }
-     setHint(npcAgents.length+' visiteurs sont présents dans la galerie.');
-     console.info('Visiteurs de secours chargés : '+npcAgents.length);
-    }catch(fallbackError){
-     console.error('Échec du modèle de secours des visiteurs :',fallbackError);
-     setHint('Chargement des visiteurs impossible : '+String(fallbackError?.message||fallbackError));
-    }
-   }
-  })();
   // Chargement indépendant de la réceptionniste : ne dépend pas du chargement des visiteurs.
   (async()=>{
    try{
@@ -544,9 +386,6 @@ async function start3D(){
     if(receptionHuman?.model)receptionHuman.model.visible=false;
     receptionist.visible=false;
     receptionHuman={model:femaleRoot,mixer:null,arms:[],staticFigure:true,baseY:0};
-    // Ne jamais cloner la réceptionniste pour fabriquer des visiteurs.
-    // Les visiteurs doivent provenir de modèles humains distincts du catalogue.
-    if(!npcAgents.length)console.warn('Aucun visiteur distinct chargé pour le moment ; conservation de la réceptionniste seule plutôt que des clones.');
     console.info('Réceptionniste féminine réaliste chargée indépendamment des visiteurs.');
    }catch(err){console.error('Impossible de charger le modèle féminin de la réceptionniste :',err);}
   })();
@@ -622,76 +461,14 @@ async function start3D(){
     if(!doorsOpened&&z>9.05-radius&&z<10.95+radius&&Math.abs(x)<2.05)return true;
     if(!exitOpened&&z< -16.0+radius&&z> -18.2-radius&&Math.abs(x)<2.05)return true;
     for(const side of [-1,1])for(let pz=13;pz>=-15;pz-=5.1){const dx=x-side*4.56,dz=z-pz;if(dx*dx+dz*dz<.62*.62)return true}
-    for(const npc of npcCollisionBodies){const dx=x-npc.x,dz=z-npc.z;if(dx*dx+dz*dz<(radius+npc.radius)**2)return true}if(x>3.18&&x<4.25&&Math.abs(z+7.5)<.98)return true
+    if(x>3.18&&x<4.25&&Math.abs(z+7.5)<.98)return true
     return false;
    };
    let nx=proposed.x,nz=previous.z;if(!collides(nx,nz))camera.position.x=nx;else velocity.x=0;
    nx=camera.position.x;nz=proposed.z;if(!collides(nx,nz))camera.position.z=nz;else velocity.z=0;
    camera.position.x=clamp(camera.position.x,-4.05,4.05);camera.position.z=clamp(camera.position.z,-24.0,25.2);const stairProgress=clamp((-camera.position.z-16.2)/7.0,0,1);const targetEye=isSeated?1.08:1.68-stairProgress*1.35;camera.position.y=THREE.MathUtils.damp(camera.position.y,targetEye,5,dt);if(camera.position.z<-14.7)openExit();if(camera.position.z<-23.1&&!finale.dataset.shown){finale.dataset.shown='true';finale.hidden=false;finale.style.display='flex';showSouvenirTicket();}
-   // Déplacement des visiteurs : trajectoires lentes, pauses d'observation et évitement des murs, du public et des autres visiteurs.
-   if(receptionHuman){if(receptionHuman.mixer)receptionHuman.mixer.update(dt);if(receptionHuman.staticFigure){const sway=receptionistTyping?Math.sin(now*.012)*.018:Math.sin(now*.0018)*.008;receptionHuman.model.rotation.y=sway;receptionHuman.model.position.y=.006+Math.sin(now*.0024)*.006}else{for(let i=0;i<receptionHuman.arms.length;i++){const a=receptionHuman.arms[i],wave=receptionistTyping?Math.sin(now*.014+i*1.1):0;a.bone.rotation.x=a.rest.x+(receptionistTyping?(a.forearm?.18:.12)*wave:0);a.bone.rotation.y=a.rest.y+(receptionistTyping?(a.forearm?.08:.04)*Math.cos(now*.014+i):0);a.bone.rotation.z=a.rest.z+(receptionistTyping?(a.forearm?.1:.2)*Math.sin(now*.014+i*.8):0)}}}
-   for(const agent of npcAgents){
-    if(agent.finished)continue;
-    agent.mixer.update(dt);
-    if(agent.procedural){const swing=Math.sin(now*.0045+agent.phase)*.24*(agent.pause>0?0.12:1);for(let ai=0;ai<agent.proceduralArms.length;ai++)agent.proceduralArms[ai].rotation.x=ai===0?swing:-swing;for(let li=0;li<(agent.proceduralLegs||[]).length;li++)agent.proceduralLegs[li].rotation.x=Math.sin(now*.0045+agent.phase+(li?Math.PI:0))*.16*(agent.pause>0?0:1);}
-    agent.pause=Math.max(0,agent.pause-dt);
-    // Pose assise procédurale si le modèle n'inclut pas d'animation dédiée.
-    if(agent.state==='sit'&&agent.pause>0&&!agent.actions.sit){
-     for(const bone of agent.rigBones.upperLegs){const rest=agent.boneRest.get(bone);bone.rotation.x=rest.x-1.05}
-     for(const bone of agent.rigBones.lowerLegs){const rest=agent.boneRest.get(bone);bone.rotation.x=rest.x+1.18}
-     if(agent.rigBones.spine){const rest=agent.boneRest.get(agent.rigBones.spine);agent.rigBones.spine.rotation.x=rest.x-.08}if(agent.rigBones.hips){const rest=agent.boneRest.get(agent.rigBones.hips);agent.rigBones.hips.position.y=rest.py-.10}for(const bone of agent.rigBones.arms){const rest=agent.boneRest.get(bone);bone.rotation.x=rest.x;bone.rotation.y=rest.y;bone.rotation.z=rest.z}
-    }else{
-     for(const bone of [...agent.rigBones.upperLegs,...agent.rigBones.lowerLegs,agent.rigBones.spine,agent.rigBones.hips].filter(Boolean)){const rest=agent.boneRest.get(bone);bone.rotation.x=rest.x;if(bone===agent.rigBones.hips)bone.position.y=rest.py}
-    }
-    const chatting=agent.state==='chat'&&agent.pause>0,observing=agent.state==='observe'&&agent.pause>0,photographing=agent.state==='photo'&&agent.pause>0;
-    if(agent.rigBones.head){const rest=agent.boneRest.get(agent.rigBones.head);agent.rigBones.head.rotation.y=rest.y+(chatting?Math.sin(now*.0025+agent.phase)*.2:observing?Math.sin(now*.0014+agent.phase)*.12:0);agent.rigBones.head.rotation.x=rest.x+(chatting?Math.max(0,Math.sin(now*.004+agent.phase))*.13:observing?Math.sin(now*.0018+agent.phase)*.045:0)}
-    // Position de repos : ramener les bras le long du corps, même si le modèle source démarre en T-pose.
-    // En marche, balancement ample et alterné des épaules, avant-bras et mains.
-    const walking=agent.pause<=0&&agent.currentAction==='walk';
-    const walkCycle=now*.0068+agent.phase;
-    for(let ai=0;ai<agent.rigBones.arms.length;ai++){
-     const bone=agent.rigBones.arms[ai],rest=agent.boneRest.get(bone);
-     const pointing=observing&&ai===agent.index%Math.max(1,agent.rigBones.arms.length);
-     const sidePhase=walkCycle+(ai%2?Math.PI:0);
-     const swing=walking?Math.sin(sidePhase)*.48:0;
-     const gesture=chatting?Math.sin(now*.0032+agent.phase+ai)*.13:pointing?.42+Math.sin(now*.002+agent.phase)*.05:photographing?.48:swing;
-     bone.rotation.x=rest.x+gesture;
-     bone.rotation.z=rest.z*.18+(pointing?(ai%2?-.48:.48):photographing?(ai%2?-.25:.25):chatting?Math.sin(now*.0028+agent.phase+ai)*.10:walking?Math.sin(sidePhase)*.08:0);
-    }
-    for(let fi=0;fi<agent.rigBones.forearms.length;fi++){
-     const bone=agent.rigBones.forearms[fi],rest=agent.boneRest.get(bone),sidePhase=walkCycle+(fi%2?Math.PI:0);
-     const gesture=observing&&fi===agent.index%Math.max(1,agent.rigBones.forearms.length)?-.58:photographing?-.72:chatting?Math.sin(now*.003+agent.phase+fi)*.12:walking?Math.sin(sidePhase+Math.PI)*.22:0;
-     bone.rotation.x=rest.x+gesture;
-     bone.rotation.z=rest.z*.35+(walking?Math.sin(sidePhase+Math.PI)*.045:0);
-    }
-    for(let hi=0;hi<agent.rigBones.hands.length;hi++){
-     const bone=agent.rigBones.hands[hi],rest=agent.boneRest.get(bone),sidePhase=walkCycle+(hi%2?Math.PI:0);
-     bone.rotation.x=rest.x+(photographing?-.16:walking?Math.sin(sidePhase+Math.PI)*.08:0);
-    }
-    const target=agent.route[agent.target];
-    const dx=target.point.x-agent.model.position.x,dz=target.point.z-agent.model.position.z,dist=Math.hypot(dx,dz);
-    const playAgentAction=name=>{if(agent.currentAction===name)return;const next=agent.actions[name]||agent.actions.idle||agent.actions.walk;if(!next)return;Object.values(agent.actions).forEach(action=>{if(action&&action!==next)action.fadeOut(.22)});next.reset().fadeIn(.22).play();agent.currentAction=name};
-    if(dist<.24){if(target.exit){agent.finished=true;agent.model.visible=false;agent.body.x=999;agent.body.z=999;continue}agent.state=target.activity||'observe';agent.target=(agent.target+1)%agent.route.length;agent.pause=agent.state==='sit'?6.5:agent.state==='chat'?5.8:agent.state==='observe'?4.8:agent.state==='photo'?4.2:1.4;if(agent.state==='observe')agent.model.rotation.y=agent.model.position.x<0?-Math.PI/2:Math.PI/2;playAgentAction(agent.state==='sit'?'sit':agent.state==='photo'?'photo':agent.state==='chat'?'talk':'idle');continue}
-    if(agent.pause>0){if(agent.state==='photo'){agent.model.rotation.y=Math.PI/2;playAgentAction('photo')}else if(agent.state==='chat'){const partner=npcAgents.find(o=>o!==agent&&Math.hypot(o.model.position.x-agent.model.position.x,o.model.position.z-agent.model.position.z)<2.2);if(partner){agent.model.rotation.y=Math.atan2(partner.model.position.x-agent.model.position.x,partner.model.position.z-agent.model.position.z);playAgentAction('talk')}}continue}
-    playAgentAction('walk');
-    let vx=dx/Math.max(dist,.001),vz=dz/Math.max(dist,.001);
-    // Évitement doux des autres visiteurs et du visiteur contrôlé.
-    for(const other of npcAgents){if(other===agent)continue;const ox=agent.model.position.x-other.model.position.x,oz=agent.model.position.z-other.model.position.z,od=Math.hypot(ox,oz);if(od<.95&&od>.001){vx+=ox/od*.9;vz+=oz/od*.9}}
-    const px=agent.model.position.x-camera.position.x,pz=agent.model.position.z-camera.position.z,pd=Math.hypot(px,pz);
-    if(pd<1.05&&pd>.001){vx+=px/pd*1.8;vz+=pz/pd*1.8}
-    const vl=Math.hypot(vx,vz)||1;vx/=vl;vz/=vl;
-    const nx=agent.model.position.x+vx*agent.speed*dt,nz=agent.model.position.z+vz*agent.speed*dt;
-    const nearSideWall=Math.abs(nx)>3.72;
-    const atEntranceWall=!doorsOpened&&nz>9.05&&nz<10.95&&Math.abs(nx)<2.05;
-    const atExitWall=!exitOpened&&nz< -15.15&&nz> -18.2&&Math.abs(nx)<2.05;
-    if(atEntranceWall)openDoors();
-    if(atExitWall)openExit();
-    const atBench=nx>3.18&&nx<4.25&&Math.abs(nz+7.5)<.98;const blocked=nearSideWall||nz< -24.0||nz>14.2||(atEntranceWall&&!doorsOpened)||(atExitWall&&!exitOpened)||atBench||npcAgents.some(o=>o!==agent&&Math.hypot(nx-o.model.position.x,nz-o.model.position.z)<.72)||Math.hypot(nx-camera.position.x,nz-camera.position.z)<.76;
-    if(!blocked){agent.model.position.x=nx;agent.model.position.z=nz;agent.body.x=nx;agent.body.z=nz;agent.model.rotation.y=Math.atan2(vx,vz)}
-    else{agent.pause=.45;agent.target=(agent.target+1)%agent.route.length}
-   }
-  }
-  const resize=()=>{if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)};window.addEventListener('resize',resize);
+      }
+   const resize=()=>{if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)};window.addEventListener('resize',resize);
   setHint('Cliquez sur la réceptionniste pour lui parler · ZQSD / WASD pour vous déplacer · Souris pour regarder');
   $('museum3dCenter').textContent='';$('museum3dCenter').classList.add('hidden');
   requestAnimationFrame(animate);
