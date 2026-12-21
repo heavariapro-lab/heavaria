@@ -402,12 +402,19 @@ async function start3D(){
     }
     if(!gltf?.scene)throw lastError||new Error('Aucun modèle humain n’a pu être chargé.');
     if(!active||thisRun!==runToken)return;
+    // Charger aussi les autres visiteurs disponibles pour éviter cinq clones identiques.
+    const extraModels=await Promise.all(sources.filter(url=>url!==sources[0]).map(url=>Promise.race([
+     loader.loadAsync(url).catch(err=>{console.warn('Modèle visiteur secondaire indisponible :',url,err);return null}),
+     new Promise(resolve=>setTimeout(()=>resolve(null),8500))
+    ])));
+    if(!active||thisRun!==runToken)return;
+    const visitorModels=[gltf,...extraModels.filter(item=>item?.scene)];
     const clips=gltf.animations||[];
-    const findClip=patterns=>clips.find(c=>patterns.some(p=>p.test(c.name)));
-    const walkClip=findClip([/relaxed.*walk/i,/walk/i]);
-    const idleClip=findClip([/idle/i,/stand/i]);
-    const sitClip=findClip([/sit/i]);
-    const carryClip=findClip([/carry/i,/phone/i]);
+    const findClip=(list,patterns)=>list.find(c=>patterns.some(p=>p.test(c.name)));
+    const walkClip=findClip(clips,[/relaxed.*walk/i,/walk/i]);
+    const idleClip=findClip(clips,[/idle/i,/stand/i]);
+    const sitClip=findClip(clips,[/sit/i]);
+    const carryClip=findClip(clips,[/carry/i,/phone/i]);
     const receptionModel=cloneSkinned(gltf.scene);const receptionBounds=new THREE.Box3().setFromObject(receptionModel);const receptionHeight=Math.max(.1,receptionBounds.max.y-receptionBounds.min.y);receptionModel.scale.setScalar(1.72/receptionHeight);const receptionScaled=new THREE.Box3().setFromObject(receptionModel);receptionModel.position.set(0,-receptionScaled.min.y,20.92);receptionModel.rotation.y=0;receptionModel.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material=o.material.clone();o.material.side=THREE.DoubleSide}}});scene.add(receptionModel);const receptionMixer=new THREE.AnimationMixer(receptionModel);const receptionIdle=idleClip;if(receptionIdle)receptionMixer.clipAction(receptionIdle).play();const receptionArms=[];receptionModel.traverse(o=>{if(o.isBone&&/arm/i.test(o.name)&&!/hand/i.test(o.name))receptionArms.push({bone:o,rest:{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z},forearm:/forearm/i.test(o.name)})});receptionHuman={model:receptionModel,mixer:receptionMixer,arms:receptionArms};receptionModel.visible=true;receptionist.visible=false;
     const layouts=[
      {x:-1.55,z:3.0,route:[[-1.55,3.0,'walk'],[-1.55,1.0,'observe'],[-1.55,-1.7,'walk'],[-1.55,-2.1,'chat'],[-1.55,2.4,'walk']]},
@@ -417,7 +424,12 @@ async function start3D(){
      {x:-1.2,z:-2.7,route:[[-1.2,-2.7,'walk'],[-1.2,-5.8,'observe'],[-1.2,-10.5,'walk'],[-1.2,-14.8,'walk'],[-1.2,-17.2,'walk'],[-1.2,-23.1,'walk',true]]}
     ];
     for(let i=0;i<layouts.length;i++){
-     const cfg=layouts[i],model=cloneSkinned(gltf.scene);
+     const cfg=layouts[i],sourceModel=visitorModels[i%visitorModels.length],model=cloneSkinned(sourceModel.scene);
+     const sourceClips=sourceModel.animations||clips;
+     const sourceWalk=findClip(sourceClips,[/relaxed.*walk/i,/walk/i])||walkClip;
+     const sourceIdle=findClip(sourceClips,[/idle/i,/stand/i])||idleClip;
+     const sourceSit=findClip(sourceClips,[/sit/i])||sitClip;
+     const sourceCarry=findClip(sourceClips,[/carry/i,/phone/i])||carryClip;
      const bounds=new THREE.Box3().setFromObject(model),height=Math.max(.1,bounds.max.y-bounds.min.y);
      model.scale.setScalar(1.72/height*(i===1?.985:i===2?1.015:i===3?.97:i===4?1.025:1));
      const scaled=new THREE.Box3().setFromObject(model);
@@ -430,11 +442,11 @@ async function start3D(){
      scene.add(model);
      const mixer=new THREE.AnimationMixer(model);
      const actions={
-      walk:walkClip?mixer.clipAction(walkClip):null,
-      idle:idleClip?mixer.clipAction(idleClip):null,
-      sit:sitClip?mixer.clipAction(sitClip):null,
-      talk:idleClip?mixer.clipAction(idleClip):null,
-      photo:carryClip?mixer.clipAction(carryClip):null
+      walk:sourceWalk?mixer.clipAction(sourceWalk):null,
+      idle:sourceIdle?mixer.clipAction(sourceIdle):null,
+      sit:sourceSit?mixer.clipAction(sourceSit):null,
+      talk:sourceIdle?mixer.clipAction(sourceIdle):null,
+      photo:sourceCarry?mixer.clipAction(sourceCarry):null
      };
      const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[],forearms:[],hands:[]},boneRest=new Map();
      model.traverse(o=>{
@@ -455,8 +467,8 @@ async function start3D(){
      npcAgents.push(agent);npcCollisionBodies.push(agent.body);
      const first=actions.idle||actions.walk;if(first){first.play();agent.currentAction=actions.idle?'idle':'walk'}
     }
-    console.info('3 visiteurs humains réalistes chargés depuis un modèle CC0, cloné pour préserver les performances.');
-    setHint('3 visiteurs réalistes présents dans la galerie.');
+    console.info(npcAgents.length+' visiteurs humains réalistes chargés avec '+visitorModels.length+' modèles disponibles.');
+    setHint(npcAgents.length+' visiteurs réalistes présents dans la galerie.');
    }catch(err){
     if(thisRun!==runToken)return;
     console.error('Chargement des visiteurs réalistes impossible :',err);
