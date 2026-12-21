@@ -236,17 +236,13 @@ async function start3D(){
    const {clone:cloneSkinned}=await import('https://esm.sh/three@0.160.0/examples/jsm/utils/SkeletonUtils.js');
    const npcLoader=new GLTFLoader();npcLoader.setCrossOrigin('anonymous');
    const npcSources=[
-    {url:'https://www.innerscene.com/api/library/locomotion-collection-jordan-3d-person-animated-911f1584/download',x:-1.45,z:1.0,route:[[-1.45,1],[-1.45,-4],[-2.2,-7],[-2.2,-2]]},
-    {url:'https://www.innerscene.com/api/library/locomotion-collection-harper-3d-person-animated-797e1e2a/download',x:1.55,z:-5.5,route:[[1.55,-5.5],[1.55,-10],[2.25,-12],[2.25,-7]]},
-    {url:'https://www.innerscene.com/api/library/relaxed-walk-sam-3d-person-animated-732f1206/download',x:-2.35,z:-11.5,route:[[-2.35,-11.5],[-2.35,-7],[-1.8,-4],[-1.8,-9]]}
+    {url:'https://www.innerscene.com/api/library/locomotion-collection-jordan-3d-person-animated-911f1584/download',x:-1.25,z:6.0,route:[[-1.45,1],[-1.45,-4],[-2.2,-7],[-2.2,-2]]},
+    {url:'https://www.innerscene.com/api/library/locomotion-collection-harper-3d-person-animated-797e1e2a/download',x:1.35,z:2.5,route:[[1.55,-5.5],[1.55,-10],[2.25,-12],[2.25,-7]]},
+    {url:'https://www.innerscene.com/api/library/relaxed-walk-sam-3d-person-animated-732f1206/download',x:-1.45,z:-4.5,route:[[-2.35,-11.5],[-2.35,-7],[-1.8,-4],[-1.8,-9]]}
    ];
-   // Les trois modèles pèsent lourd : les télécharger en parallèle évite une attente séquentielle.
-   const npcLoads=await Promise.allSettled(npcSources.map(cfg=>npcLoader.loadAsync(cfg.url)));
-   for(let ni=0;ni<npcSources.length;ni++){
-    const cfg=npcSources[ni];
-    try{
-     const loaded=npcLoads[ni];if(loaded.status!=='fulfilled')throw loaded.reason;
-     const gltf=loaded.value;
+   // Chaque visiteur est ajouté dès que son modèle arrive : inutile d'attendre les trois téléchargements.
+   const npcLoads=npcSources.map(async(cfg,ni)=>{try{
+     const gltf=await npcLoader.loadAsync(cfg.url);
      if(!active)break;
      const model=cloneSkinned(gltf.scene);
      const bounds=new THREE.Box3().setFromObject(model),height=Math.max(.1,bounds.max.y-bounds.min.y);
@@ -268,8 +264,8 @@ async function start3D(){
      model.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase();boneRest.set(o,{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z,py:o.position.y});if(/head|neck/.test(n)&&!rigBones.head)rigBones.head=o;if(/spine|chest/.test(n)&&!rigBones.spine)rigBones.spine=o;if(/hips|pelvis/.test(n)&&!rigBones.hips)rigBones.hips=o;if(/upleg|thigh/.test(n))rigBones.upperLegs.push(o);if(/lowerleg|leftleg|rightleg|calf/.test(n))rigBones.lowerLegs.push(o);if(/arm/.test(n)&&!/forearm|hand/.test(n))rigBones.arms.push(o)});
      const agent={model,mixer,actions,rigBones,boneRest,route:routes[ni].map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2]})),target:0,speed:.48+ni*.055,phase:ni*2.1,body:{x:cfg.x,z:cfg.z,radius:.36},pause:ni*.8,state:'walk',currentAction:null};
      npcAgents.push(agent);npcCollisionBodies.push(agent.body);
-    }catch(npcError){console.warn('Visiteur 3D non chargé:',cfg.url,npcError)}
-   }
+    }catch(npcError){console.warn('Visiteur 3D non chargé:',cfg.url,npcError)}});
+   await Promise.allSettled(npcLoads);
    // Deux visiteurs supplémentaires sont des copies animées des modèles déjà téléchargés : pas de nouveau gros fichier à charger.
    const extraRoutes=[[[3.25,7.2,'observe'],[3.3,4.2,'walk'],[1.2,2.4,'chat'],[3.25,1.2,'observe']], [[-3.25,-2.5,'observe'],[-3.2,-6.8,'walk'],[-1.2,-8.5,'chat'],[-3.25,-11,'observe']]];
    for(let ei=0;ei<2&&npcAgents.length;ei++){
