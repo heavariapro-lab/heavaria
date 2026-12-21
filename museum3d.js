@@ -187,7 +187,7 @@ async function start3D(){
   // Poste informatique crédible : écran orienté vers la réceptionniste, clavier, souris et imprimante.
   const pcBlack=mat(0x202329,.28),pcScreenMat=mat(0x111c22,.22),pcSilver=mat(0xb9b8b2,.38),pcPaper=mat(0xf4eee2,.72);
   makeBox(.86,.62,.075,pcBlack,-.92,1.77,22.0);
-  makeBox(.79,.53,.012,pcScreenMat,-.92,1.78,22.043,false);
+  const pcDisplay=new THREE.Mesh(new THREE.PlaneGeometry(.79,.53),new THREE.MeshBasicMaterial({color:0x14232a}));pcDisplay.position.set(-.92,1.78,21.957);pcDisplay.rotation.y=Math.PI;scene.add(pcDisplay);
   makeBox(.18,.22,.16,pcSilver,-.92,1.39,22.0);
   makeBox(.48,.045,.36,pcBlack,-.92,1.34,22.0);
   makeBox(.58,.035,.24,pcSilver,-.86,1.34,21.68,false);
@@ -476,7 +476,7 @@ async function start3D(){
    setTimeout(()=>{if(!active)return;receptionLine.textContent='Le réceptionniste vous adresse un sourire amusé.';receptionActions.hidden=false;$('museumReceptionYes').textContent='Bon… allez, un billet !';$('museumReceptionNo').textContent='Toujours pas'},6500)
   });
   $('museumCollectTicket').addEventListener('click',()=>{if(!ticketPrinted)return;ticketCollected=true;ticketMesh.visible=false;ticketPreview.hidden=true;scanTicket.hidden=false;receptionFoot.textContent='Billet récupéré ! Il ne reste qu’à le scanner.';speakReception('Parfait, merci beaucoup ! Vous pouvez maintenant scanner votre billet auprès du lecteur, juste à côté du guichet. Je vous souhaite une excellente visite !',19,25)});
-  scanTicket.addEventListener('click',()=>{if(!ticketCollected)return;scanTicket.disabled=true;scanTicket.textContent='Lecture du QR code…';receptionFoot.textContent='Le lecteur analyse votre billet…';speakReception('Billet reconnu ! Les portes de l’exposition HEAVARIA vont s’ouvrir. Bonne visite et profitez bien de votre découverte !',26,33);museumAccessGranted=true;setTimeout(()=>{if(!active)return;scanTicket.textContent='✓ Billet validé';receptionFoot.textContent='Accès autorisé · Excellente visite !';openDoors();setTimeout(receptionDone,1300)},1700)});
+  scanTicket.addEventListener('click',()=>{if(!ticketCollected)return;animateScanner();scanTicket.disabled=true;scanTicket.textContent='Lecture du QR code…';receptionFoot.textContent='Le lecteur analyse votre billet…';speakReception('Billet reconnu ! Les portes de l’exposition HEAVARIA vont s’ouvrir. Bonne visite et profitez bien de votre découverte !',26,33);museumAccessGranted=true;setTimeout(()=>{if(!active)return;scanTicket.textContent='✓ Billet validé';receptionFoot.textContent='Accès autorisé · Excellente visite !';openDoors();setTimeout(receptionDone,1300)},1700)});
   $('museum3dCenter').addEventListener('click',()=>{if(!museumAccessGranted)return; if(!('ontouchstart'in window))controls.lock();});
   $('museum3dExit').addEventListener('click',close);
   $('museum3dCardOpen').addEventListener('click',()=>showDetails(selected));
