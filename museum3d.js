@@ -246,9 +246,9 @@ async function start3D(){
    const {clone:cloneSkinned}=await import('https://esm.sh/three@0.160.0/examples/jsm/utils/SkeletonUtils.js');
    const npcLoader=new GLTFLoader();npcLoader.setCrossOrigin('anonymous');
    const npcSources=[
-    {url:'https://www.innerscene.com/api/library/locomotion-collection-jordan-3d-person-animated-911f1584/download',x:-1.25,z:6.0,route:[[-1.45,1],[-1.45,-4],[-2.2,-7],[-2.2,-2]]},
-    {url:'https://www.innerscene.com/api/library/locomotion-collection-harper-3d-person-animated-797e1e2a/download',x:1.35,z:2.5,route:[[1.55,-5.5],[1.55,-10],[2.25,-12],[2.25,-7]]},
-    {url:'https://www.innerscene.com/api/library/relaxed-walk-sam-3d-person-animated-732f1206/download',x:-1.45,z:-4.5,route:[[-2.35,-11.5],[-2.35,-7],[-1.8,-4],[-1.8,-9]]}
+    {url:'https://www.innerscene.com/api/library/locomotion-collection-jordan-3d-person-animated-911f1584/download',x:-1.35,z:3.2,route:[[-1.35,3.2],[-1.45,1.4],[-1.45,-1.2],[-1.35,2.2]]},
+    {url:'https://www.innerscene.com/api/library/locomotion-collection-harper-3d-person-animated-797e1e2a/download',x:1.35,z:-.4,route:[[1.35,-.4],[1.45,-2.5],[1.45,1.2],[1.35,-1.2]]},
+    {url:'https://www.innerscene.com/api/library/relaxed-walk-sam-3d-person-animated-732f1206/download',x:-1.45,z:-3.8,route:[[-1.45,-3.8],[-1.55,-1.8],[-1.55,-5.5],[-1.45,-3.0]]}
    ];
    // Chaque visiteur est ajouté dès que son modèle arrive : inutile d'attendre les trois téléchargements.
    const npcLoads=npcSources.map(async(cfg,ni)=>{try{
@@ -277,15 +277,15 @@ async function start3D(){
     }catch(npcError){console.warn('Visiteur 3D non chargé:',cfg.url,npcError)}});
    await Promise.allSettled(npcLoads);
    // Deux visiteurs supplémentaires sont des copies animées des modèles déjà téléchargés : pas de nouveau gros fichier à charger.
-   const extraRoutes=[[[3.25,7.2,'observe'],[3.3,4.2,'walk'],[1.2,2.4,'chat'],[3.25,1.2,'observe']], [[-3.25,-2.5,'observe'],[-3.2,-6.8,'walk'],[-1.2,-8.5,'chat'],[-3.25,-11,'observe']]];
+   const extraRoutes=[[[2.15,2.1,'observe'],[2.15,.2,'walk'],[1.1,-.8,'chat'],[2.15,1.2,'observe']], [[-2.15,-1.7,'observe'],[-2.15,-3.8,'walk'],[-1.1,-2.8,'chat'],[-2.15,-.8,'observe']]];
    for(let ei=0;ei<2&&npcAgents.length;ei++){
-    const template=npcAgents[ei%npcAgents.length],model=cloneSkinned(template.model);model.position.set(ei===0?3.25:-3.25,template.model.position.y,ei===0?7.2:-2.5);model.rotation.y=template.model.rotation.y;scene.add(model);
+    const template=npcAgents[ei%npcAgents.length],model=cloneSkinned(template.model);model.position.set(ei===0?2.15:-2.15,template.model.position.y,ei===0?2.1:-1.7);model.rotation.y=template.model.rotation.y;scene.add(model);
     const mixer=new THREE.AnimationMixer(model),actions={};for(const key of ['walk','idle','sit','talk']){const sourceAction=template.actions[key];actions[key]=sourceAction?mixer.clipAction(sourceAction.getClip()):null;}
     const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[]},boneRest=new Map();model.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase();boneRest.set(o,{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z,py:o.position.y});if(/head|neck/.test(n)&&!rigBones.head)rigBones.head=o;if(/spine|chest/.test(n)&&!rigBones.spine)rigBones.spine=o;if(/hips|pelvis/.test(n)&&!rigBones.hips)rigBones.hips=o;if(/upleg|thigh/.test(n))rigBones.upperLegs.push(o);if(/lowerleg|leftleg|rightleg|calf/.test(n))rigBones.lowerLegs.push(o);if(/arm/.test(n)&&!/forearm|hand/.test(n))rigBones.arms.push(o)});
     const start=extraRoutes[ei][0];const agent={model,mixer,actions,rigBones,boneRest,route:extraRoutes[ei].map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2]})),target:0,speed:.43+ei*.04,phase:5+ei*1.7,body:{x:start[0],z:start[1],radius:.36},pause:ei*.7,state:'walk',currentAction:null};npcAgents.push(agent);npcCollisionBodies.push(agent.body);
    }
    console.info(npcAgents.length+' visiteurs humains animés chargés');
-   if(!npcAgents.length)setHint('Les visiteurs 3D ne se sont pas chargés. Vérifiez la connexion puis rechargez le musée.');
+   if(!npcAgents.length)setHint('Aucun visiteur 3D ne se charge : la source des modèles bloque le téléchargement.');else setHint(npcAgents.length+' visiteurs sont dans la même galerie que toi.');
   }catch(npcSetupError){console.warn('Chargement des visiteurs 3D impossible',npcSetupError)}})();
   const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now(),handWalkBlend=0;
   function inspect(){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit){const w=hit.object.userData.work;$('museum3dCardTitle').textContent=w.name||'Œuvre HEAVARIA';$('museum3dCard').hidden=false;$('museum3dCard').dataset.work=String(w.id||w.name);selected=w}else{$('museum3dCard').hidden=true;selected=null}}
