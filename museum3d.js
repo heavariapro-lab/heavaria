@@ -296,8 +296,20 @@ async function start3D(){
     makeBox(2.55,2.7,.08,redWall,side*3.66,3.8,9.78,false);
     makeBox(2.55,1.08,.1,ivory,side*3.66,.56,9.78);
   }
-  const doors=[];buildDoor(10.0,doors);let doorsOpened=false;
-  function openDoors(){if(doorsOpened)return;doorsOpened=true;const start=performance.now();function swing(now){const p=Math.min(1,(now-start)/1300),ease=1-Math.pow(1-p,3);doors.forEach(d=>d.hinge.rotation.y=d.side*(-ease*1.18));if(p<1)requestAnimationFrame(swing)}requestAnimationFrame(swing)}
+  const doors=[];buildDoor(10.0,doors);let doorsOpened=false,doorCloseTimer=0,doorMotionToken=0;
+  function moveEntranceDoors(open){
+   const token=++doorMotionToken,start=performance.now(),duration=1250;
+   const from=doors.map(d=>d.hinge.rotation.y),to=doors.map(d=>d.side*(open?-1.18:0));
+   function swing(now){if(token!==doorMotionToken)return;const p=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-p,3);doors.forEach((d,i)=>d.hinge.rotation.y=from[i]+(to[i]-from[i])*ease);if(p<1)requestAnimationFrame(swing)}
+   requestAnimationFrame(swing);
+  }
+  function closeDoors(){if(!doorsOpened)return;doorsOpened=false;doorCloseTimer=0;moveEntranceDoors(false)}
+  function openDoors(){
+   if(doorCloseTimer)clearTimeout(doorCloseTimer);
+   if(!doorsOpened){doorsOpened=true;moveEntranceDoors(true)}
+   // Le portail reste ouvert 15 secondes après le dernier passage autorisé.
+   doorCloseTimer=setTimeout(closeDoors,15000);
+  }
   // Lecteur de billets physique à côté du portail.
   const scannerGroup=new THREE.Group();scannerGroup.position.set(2.55,0,10.72);scene.add(scannerGroup);
   const scannerBase=new THREE.Mesh(new THREE.BoxGeometry(.42,.92,.42),mat(0x343238,.34));scannerBase.position.y=.46;scannerGroup.add(scannerBase);
@@ -400,12 +412,14 @@ async function start3D(){
     const layouts=[
      {x:-1.55,z:3.0,route:[[-1.55,3.0,'walk'],[-1.55,1.0,'observe'],[-1.55,-1.7,'walk'],[-1.55,-2.1,'chat'],[-1.55,2.4,'walk']]},
      {x:1.55,z:-.4,route:[[1.55,-.4,'walk'],[1.55,-2.4,'observe'],[1.55,-4.8,'walk'],[1.55,-5.1,'photo'],[3.0,-7.5,'sit'],[1.55,-1.2,'walk']]},
-     {x:-1.4,z:-5.2,route:[[-1.4,-5.2,'walk'],[-1.4,-3.0,'observe'],[-1.4,-.7,'walk'],[-1.4,-.4,'chat'],[-1.4,-4.7,'walk']]}
+     {x:-1.4,z:-5.2,route:[[-1.4,-5.2,'walk'],[-1.4,-3.0,'observe'],[-1.4,-.7,'walk'],[-1.4,-.4,'chat'],[-1.4,-4.7,'walk']]},
+     {x:.95,z:13.35,route:[[.95,13.35,'walk'],[.95,7.8,'walk'],[1.55,5.1,'observe'],[1.45,1.2,'walk'],[1.35,.2,'chat'],[.95,7.8,'walk'],[.95,13.35,'walk'],[.95,13.35,'idle']]},
+     {x:-1.2,z:-2.7,route:[[-1.2,-2.7,'walk'],[-1.2,-5.8,'observe'],[-1.2,-10.5,'walk'],[-1.2,-14.8,'walk'],[-1.2,-17.2,'walk'],[-1.2,-23.1,'walk',true]]}
     ];
     for(let i=0;i<layouts.length;i++){
      const cfg=layouts[i],model=cloneSkinned(gltf.scene);
      const bounds=new THREE.Box3().setFromObject(model),height=Math.max(.1,bounds.max.y-bounds.min.y);
-     model.scale.setScalar(1.72/height*(i===1?.985:i===2?1.015:1));
+     model.scale.setScalar(1.72/height*(i===1?.985:i===2?1.015:i===3?.97:i===4?1.025:1));
      const scaled=new THREE.Box3().setFromObject(model);
      model.position.set(cfg.x,-scaled.min.y,cfg.z);
      model.traverse(o=>{
@@ -422,7 +436,7 @@ async function start3D(){
       talk:idleClip?mixer.clipAction(idleClip):null,
       photo:carryClip?mixer.clipAction(carryClip):null
      };
-     const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[]},boneRest=new Map();
+     const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[],forearms:[],hands:[]},boneRest=new Map();
      model.traverse(o=>{
       if(!o.isBone)return;
       const n=o.name.toLowerCase();
@@ -433,9 +447,11 @@ async function start3D(){
       if(/upleg|thigh/.test(n))rigBones.upperLegs.push(o);
       if(/lowerleg|leftleg|rightleg|calf/.test(n))rigBones.lowerLegs.push(o);
       if(/arm/.test(n)&&!/forearm|hand/.test(n))rigBones.arms.push(o);
+      if(/forearm/.test(n))rigBones.forearms.push(o);
+      if(/hand/.test(n))rigBones.hands.push(o);
      });
-     const route=cfg.route.map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2]}));
-     const agent={model,mixer,actions,rigBones,boneRest,route,target:0,speed:.24+i*.025,phase:i*2.1,body:{x:cfg.x,z:cfg.z,radius:.34},pause:i*.65,state:'walk',currentAction:null};
+     const route=cfg.route.map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2],exit:!!p[3]}));
+     const agent={model,mixer,actions,rigBones,boneRest,route,target:0,index:i,speed:.22+i*.012,phase:i*2.1,body:{x:cfg.x,z:cfg.z,radius:.34},pause:i*.65,state:'walk',currentAction:null,finished:false};
      npcAgents.push(agent);npcCollisionBodies.push(agent.body);
      const first=actions.idle||actions.walk;if(first){first.play();agent.currentAction=actions.idle?'idle':'walk'}
     }
@@ -543,6 +559,7 @@ async function start3D(){
    // Déplacement des visiteurs : trajectoires lentes, pauses d'observation et évitement des murs, du public et des autres visiteurs.
    if(receptionHuman){if(receptionHuman.mixer)receptionHuman.mixer.update(dt);if(receptionHuman.staticFigure){const sway=receptionistTyping?Math.sin(now*.012)*.018:Math.sin(now*.0018)*.008;receptionHuman.model.rotation.y=sway;receptionHuman.model.position.y=.006+Math.sin(now*.0024)*.006}else{for(let i=0;i<receptionHuman.arms.length;i++){const a=receptionHuman.arms[i],wave=receptionistTyping?Math.sin(now*.014+i*1.1):0;a.bone.rotation.x=a.rest.x+(receptionistTyping?(a.forearm?.18:.12)*wave:0);a.bone.rotation.y=a.rest.y+(receptionistTyping?(a.forearm?.08:.04)*Math.cos(now*.014+i):0);a.bone.rotation.z=a.rest.z+(receptionistTyping?(a.forearm?.1:.2)*Math.sin(now*.014+i*.8):0)}}}
    for(const agent of npcAgents){
+    if(agent.finished)continue;
     agent.mixer.update(dt);
     if(agent.procedural){const swing=Math.sin(now*.0045+agent.phase)*.24*(agent.pause>0?0.12:1);for(let ai=0;ai<agent.proceduralArms.length;ai++)agent.proceduralArms[ai].rotation.x=ai===0?swing:-swing;for(let li=0;li<(agent.proceduralLegs||[]).length;li++)agent.proceduralLegs[li].rotation.x=Math.sin(now*.0045+agent.phase+(li?Math.PI:0))*.16*(agent.pause>0?0:1);}
     agent.pause=Math.max(0,agent.pause-dt);
@@ -554,12 +571,21 @@ async function start3D(){
     }else{
      for(const bone of [...agent.rigBones.upperLegs,...agent.rigBones.lowerLegs,agent.rigBones.spine,agent.rigBones.hips].filter(Boolean)){const rest=agent.boneRest.get(bone);bone.rotation.x=rest.x;if(bone===agent.rigBones.hips)bone.position.y=rest.py}
     }
-    if(agent.state==='chat'&&agent.pause>0&&!agent.actions.talk&&agent.rigBones.head){const rest=agent.boneRest.get(agent.rigBones.head);agent.rigBones.head.rotation.y=rest.y+Math.sin(now*.003+agent.phase)*.16;}
-    else if(agent.rigBones.head){const rest=agent.boneRest.get(agent.rigBones.head);agent.rigBones.head.rotation.y=rest.y;}
+    const chatting=agent.state==='chat'&&agent.pause>0,observing=agent.state==='observe'&&agent.pause>0,photographing=agent.state==='photo'&&agent.pause>0;
+    if(agent.rigBones.head){const rest=agent.boneRest.get(agent.rigBones.head);agent.rigBones.head.rotation.y=rest.y+(chatting?Math.sin(now*.0025+agent.phase)*.2:observing?Math.sin(now*.0014+agent.phase)*.12:0);agent.rigBones.head.rotation.x=rest.x+(chatting?Math.max(0,Math.sin(now*.004+agent.phase))*.13:observing?Math.sin(now*.0018+agent.phase)*.045:0)}
+    // Gestes discrets : hochements de tête en conversation, bras qui désigne une toile, téléphone tenu pour une photo.
+    for(let ai=0;ai<agent.rigBones.arms.length;ai++){
+     const bone=agent.rigBones.arms[ai],rest=agent.boneRest.get(bone),pointing=observing&&ai===agent.index%Math.max(1,agent.rigBones.arms.length);
+     const gesture=chatting?Math.sin(now*.0032+agent.phase+ai)*.12:pointing?.34+Math.sin(now*.002+agent.phase)*.055:photographing?.48:0;
+     bone.rotation.x=rest.x+gesture;
+     bone.rotation.z=rest.z+(pointing?(ai===0?-.48:.48):photographing?(ai===0?-.24:.24):chatting?Math.sin(now*.0028+agent.phase+ai)*.1:0);
+    }
+    for(let fi=0;fi<agent.rigBones.forearms.length;fi++){const bone=agent.rigBones.forearms[fi],rest=agent.boneRest.get(bone);bone.rotation.x=rest.x+(observing&&fi===agent.index%Math.max(1,agent.rigBones.forearms.length)?-.62:photographing?-.72:chatting?Math.sin(now*.003+agent.phase+fi)*.12:0)}
+    for(const bone of agent.rigBones.hands){const rest=agent.boneRest.get(bone);bone.rotation.x=rest.x+(photographing?-.16:0)}
     const target=agent.route[agent.target];
     const dx=target.point.x-agent.model.position.x,dz=target.point.z-agent.model.position.z,dist=Math.hypot(dx,dz);
     const playAgentAction=name=>{if(agent.currentAction===name)return;const next=agent.actions[name]||agent.actions.idle||agent.actions.walk;if(!next)return;Object.values(agent.actions).forEach(action=>{if(action&&action!==next)action.fadeOut(.22)});next.reset().fadeIn(.22).play();agent.currentAction=name};
-    if(dist<.24){agent.state=target.activity||'observe';agent.target=(agent.target+1)%agent.route.length;agent.pause=agent.state==='sit'?5.5:agent.state==='chat'?3.8:agent.state==='observe'?3.2:1;if(agent.state==='observe')agent.model.rotation.y=agent.model.position.x<0?-Math.PI/2:Math.PI/2;playAgentAction(agent.state==='sit'?'sit':agent.state==='photo'?'photo':agent.state==='chat'?'talk':'idle');continue}
+    if(dist<.24){if(target.exit){agent.finished=true;agent.model.visible=false;agent.body.x=999;agent.body.z=999;continue}agent.state=target.activity||'observe';agent.target=(agent.target+1)%agent.route.length;agent.pause=agent.state==='sit'?6.5:agent.state==='chat'?5.8:agent.state==='observe'?4.8:agent.state==='photo'?4.2:1.4;if(agent.state==='observe')agent.model.rotation.y=agent.model.position.x<0?-Math.PI/2:Math.PI/2;playAgentAction(agent.state==='sit'?'sit':agent.state==='photo'?'photo':agent.state==='chat'?'talk':'idle');continue}
     if(agent.pause>0){if(agent.state==='photo'){agent.model.rotation.y=Math.PI/2;playAgentAction('photo')}else if(agent.state==='chat'){const partner=npcAgents.find(o=>o!==agent&&Math.hypot(o.model.position.x-agent.model.position.x,o.model.position.z-agent.model.position.z)<2.2);if(partner){agent.model.rotation.y=Math.atan2(partner.model.position.x-agent.model.position.x,partner.model.position.z-agent.model.position.z);playAgentAction('talk')}}continue}
     playAgentAction('walk');
     let vx=dx/Math.max(dist,.001),vz=dz/Math.max(dist,.001);
@@ -570,9 +596,11 @@ async function start3D(){
     const vl=Math.hypot(vx,vz)||1;vx/=vl;vz/=vl;
     const nx=agent.model.position.x+vx*agent.speed*dt,nz=agent.model.position.z+vz*agent.speed*dt;
     const nearSideWall=Math.abs(nx)>3.72;
-    const atEntranceWall=!doorsOpened&&nz>9.05&&Math.abs(nx)<2.05;
-    const atExitWall=!exitOpened&&nz< -15.15&&Math.abs(nx)<2.05;
-    const atBench=nx>3.18&&nx<4.25&&Math.abs(nz+7.5)<.98;const blocked=nearSideWall||nz< -15.6||nz>14.2||atEntranceWall||atExitWall||atBench||npcAgents.some(o=>o!==agent&&Math.hypot(nx-o.model.position.x,nz-o.model.position.z)<.72)||Math.hypot(nx-camera.position.x,nz-camera.position.z)<.76;
+    const atEntranceWall=!doorsOpened&&nz>9.05&&nz<10.95&&Math.abs(nx)<2.05;
+    const atExitWall=!exitOpened&&nz< -15.15&&nz> -18.2&&Math.abs(nx)<2.05;
+    if(atEntranceWall)openDoors();
+    if(atExitWall)openExit();
+    const atBench=nx>3.18&&nx<4.25&&Math.abs(nz+7.5)<.98;const blocked=nearSideWall||nz< -24.0||nz>14.2||(atEntranceWall&&!doorsOpened)||(atExitWall&&!exitOpened)||atBench||npcAgents.some(o=>o!==agent&&Math.hypot(nx-o.model.position.x,nz-o.model.position.z)<.72)||Math.hypot(nx-camera.position.x,nz-camera.position.z)<.76;
     if(!blocked){agent.model.position.x=nx;agent.model.position.z=nz;agent.body.x=nx;agent.body.z=nz;agent.model.rotation.y=Math.atan2(vx,vz)}
     else{agent.pause=.45;agent.target=(agent.target+1)%agent.route.length}
    }
