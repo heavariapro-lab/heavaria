@@ -251,6 +251,7 @@ async function start3D(){
     {url:'https://www.innerscene.com/api/library/relaxed-walk-sam-3d-person-animated-732f1206/download',x:-1.45,z:-3.8,route:[[-1.45,-3.8],[-1.55,-1.8],[-1.55,-5.5],[-1.45,-3.0]]}
    ];
    // Chaque visiteur est ajouté dès que son modèle arrive : inutile d'attendre les trois téléchargements.
+   let npcLoaded=0,npcFailed=0;setHint('Chargement des visiteurs dans cette galerie…');
    const npcLoads=npcSources.map(async(cfg,ni)=>{try{
      const gltf=await npcLoader.loadAsync(cfg.url);
      if(!active)return;
@@ -265,16 +266,12 @@ async function start3D(){
      const mixer=new THREE.AnimationMixer(model);
      const walkClip=gltf.animations.find(a=>/walk/i.test(a.name))||gltf.animations[0],idleClip=gltf.animations.find(a=>/idle|stand|look/i.test(a.name)),sitClip=gltf.animations.find(a=>/sit|seated/i.test(a.name)),talkClip=gltf.animations.find(a=>/talk|chat|convers/i.test(a.name));
      const actions={walk:walkClip?mixer.clipAction(walkClip):null,idle:idleClip?mixer.clipAction(idleClip):null,sit:sitClip?mixer.clipAction(sitClip):null,talk:talkClip?mixer.clipAction(talkClip):null};
-     const routes=[
-      [[-3.35,6.8,'observe'],[-3.45,5.15,'sit'],[-.65,-1.8,'chat'],[-3.35,-5.2,'observe'],[-1.45,1,'walk']],
-      [[3.35,-4.2,'observe'],[3.45,-5.1,'sit'],[.65,-1.8,'chat'],[3.35,-10.8,'observe'],[1.55,-5.5,'walk']],
-      [[-3.35,-10.8,'observe'],[-3.45,-12.55,'sit'],[-1.4,-8.2,'chat'],[-3.35,1.7,'observe'],[-2.35,-11.5,'walk']]
-     ];
+     const routes=cfg.route.map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:'walk'}));
      const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[]},boneRest=new Map();
      model.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase();boneRest.set(o,{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z,py:o.position.y});if(/head|neck/.test(n)&&!rigBones.head)rigBones.head=o;if(/spine|chest/.test(n)&&!rigBones.spine)rigBones.spine=o;if(/hips|pelvis/.test(n)&&!rigBones.hips)rigBones.hips=o;if(/upleg|thigh/.test(n))rigBones.upperLegs.push(o);if(/lowerleg|leftleg|rightleg|calf/.test(n))rigBones.lowerLegs.push(o);if(/arm/.test(n)&&!/forearm|hand/.test(n))rigBones.arms.push(o)});
-     const agent={model,mixer,actions,rigBones,boneRest,route:routes[ni].map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2]})),target:0,speed:.48+ni*.055,phase:ni*2.1,body:{x:cfg.x,z:cfg.z,radius:.36},pause:ni*.8,state:'walk',currentAction:null};
-     npcAgents.push(agent);npcCollisionBodies.push(agent.body);
-    }catch(npcError){console.warn('Visiteur 3D non chargé:',cfg.url,npcError)}});
+     const agent={model,mixer,actions,rigBones,boneRest,route:routes,target:0,speed:.48+ni*.055,phase:ni*2.1,body:{x:cfg.x,z:cfg.z,radius:.36},pause:ni*.8,state:'walk',currentAction:null};
+     npcAgents.push(agent);npcCollisionBodies.push(agent.body);npcLoaded++;setHint(npcLoaded+' visiteur(s) chargé(s) dans la galerie…');
+    }catch(npcError){npcFailed++;console.warn('Visiteur 3D non chargé:',cfg.url,npcError);setHint('Échec de chargement des visiteurs ('+npcFailed+').')}});
    await Promise.allSettled(npcLoads);
    // Deux visiteurs supplémentaires sont des copies animées des modèles déjà téléchargés : pas de nouveau gros fichier à charger.
    const extraRoutes=[[[2.15,2.1,'observe'],[2.15,.2,'walk'],[1.1,-.8,'chat'],[2.15,1.2,'observe']], [[-2.15,-1.7,'observe'],[-2.15,-3.8,'walk'],[-1.1,-2.8,'chat'],[-2.15,-.8,'observe']]];
@@ -285,7 +282,7 @@ async function start3D(){
     const start=extraRoutes[ei][0];const agent={model,mixer,actions,rigBones,boneRest,route:extraRoutes[ei].map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2]})),target:0,speed:.43+ei*.04,phase:5+ei*1.7,body:{x:start[0],z:start[1],radius:.36},pause:ei*.7,state:'walk',currentAction:null};npcAgents.push(agent);npcCollisionBodies.push(agent.body);
    }
    console.info(npcAgents.length+' visiteurs humains animés chargés');
-   if(!npcAgents.length)setHint('Aucun visiteur 3D ne se charge : la source des modèles bloque le téléchargement.');else setHint(npcAgents.length+' visiteurs sont dans la même galerie que toi.');
+   if(!npcAgents.length)setHint('Les modèles visiteurs sont bloqués par leur serveur de téléchargement.');else setHint(npcAgents.length+' visiteurs présents dans cette galerie.');
   }catch(npcSetupError){console.warn('Chargement des visiteurs 3D impossible',npcSetupError)}})();
   const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now(),handWalkBlend=0;
   function inspect(){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit){const w=hit.object.userData.work;$('museum3dCardTitle').textContent=w.name||'Œuvre HEAVARIA';$('museum3dCard').hidden=false;$('museum3dCard').dataset.work=String(w.id||w.name);selected=w}else{$('museum3dCard').hidden=true;selected=null}}
