@@ -645,26 +645,28 @@ async function start3D(){
     }
     const chatting=agent.state==='chat'&&agent.pause>0,observing=agent.state==='observe'&&agent.pause>0,photographing=agent.state==='photo'&&agent.pause>0;
     if(agent.rigBones.head){const rest=agent.boneRest.get(agent.rigBones.head);agent.rigBones.head.rotation.y=rest.y+(chatting?Math.sin(now*.0025+agent.phase)*.2:observing?Math.sin(now*.0014+agent.phase)*.12:0);agent.rigBones.head.rotation.x=rest.x+(chatting?Math.max(0,Math.sin(now*.004+agent.phase))*.13:observing?Math.sin(now*.0018+agent.phase)*.045:0)}
-    // Gestes discrets : hochements de tête en conversation, bras qui désigne une toile, téléphone tenu pour une photo.
-    // Bras relâchés mais naturellement balancés pendant la marche, en opposition avec les jambes.
+    // Position de repos : ramener les bras le long du corps, même si le modèle source démarre en T-pose.
+    // En marche, balancement ample et alterné des épaules, avant-bras et mains.
     const walking=agent.pause<=0&&agent.currentAction==='walk';
-    const walkCycle=now*.0062+agent.phase;
+    const walkCycle=now*.0068+agent.phase;
     for(let ai=0;ai<agent.rigBones.arms.length;ai++){
-     const bone=agent.rigBones.arms[ai],rest=agent.boneRest.get(bone),pointing=observing&&ai===agent.index%Math.max(1,agent.rigBones.arms.length);
+     const bone=agent.rigBones.arms[ai],rest=agent.boneRest.get(bone);
+     const pointing=observing&&ai===agent.index%Math.max(1,agent.rigBones.arms.length);
      const sidePhase=walkCycle+(ai%2?Math.PI:0);
-     const walkSwing=walking?Math.sin(sidePhase)*.22:0;
-     const gesture=chatting?Math.sin(now*.0032+agent.phase+ai)*.10:pointing?.30+Math.sin(now*.002+agent.phase)*.045:photographing?.42:walkSwing;
+     const swing=walking?Math.sin(sidePhase)*.48:0;
+     const gesture=chatting?Math.sin(now*.0032+agent.phase+ai)*.13:pointing?.42+Math.sin(now*.002+agent.phase)*.05:photographing?.48:swing;
      bone.rotation.x=rest.x+gesture;
-     bone.rotation.z=rest.z+(pointing?(ai===0?-.42:.42):photographing?(ai===0?-.20:.20):chatting?Math.sin(now*.0028+agent.phase+ai)*.075:walking?Math.sin(sidePhase)*.035:0);
+     bone.rotation.z=rest.z*.18+(pointing?(ai%2?-.48:.48):photographing?(ai%2?-.25:.25):chatting?Math.sin(now*.0028+agent.phase+ai)*.10:walking?Math.sin(sidePhase)*.08:0);
     }
     for(let fi=0;fi<agent.rigBones.forearms.length;fi++){
      const bone=agent.rigBones.forearms[fi],rest=agent.boneRest.get(bone),sidePhase=walkCycle+(fi%2?Math.PI:0);
-     const gesture=observing&&fi===agent.index%Math.max(1,agent.rigBones.forearms.length)?-.54:photographing?-.66:chatting?Math.sin(now*.003+agent.phase+fi)*.10:walking?Math.sin(sidePhase+Math.PI)*.11:0;
+     const gesture=observing&&fi===agent.index%Math.max(1,agent.rigBones.forearms.length)?-.58:photographing?-.72:chatting?Math.sin(now*.003+agent.phase+fi)*.12:walking?Math.sin(sidePhase+Math.PI)*.22:0;
      bone.rotation.x=rest.x+gesture;
+     bone.rotation.z=rest.z*.35+(walking?Math.sin(sidePhase+Math.PI)*.045:0);
     }
     for(let hi=0;hi<agent.rigBones.hands.length;hi++){
-     const bone=agent.rigBones.hands[hi],rest=agent.boneRest.get(bone);
-     bone.rotation.x=rest.x+(photographing?-.14:walking?Math.sin(walkCycle+(hi%2?Math.PI:0)+Math.PI)*.045:0);
+     const bone=agent.rigBones.hands[hi],rest=agent.boneRest.get(bone),sidePhase=walkCycle+(hi%2?Math.PI:0);
+     bone.rotation.x=rest.x+(photographing?-.16:walking?Math.sin(sidePhase+Math.PI)*.08:0);
     }
     const target=agent.route[agent.target];
     const dx=target.point.x-agent.model.position.x,dz=target.point.z-agent.model.position.z,dist=Math.hypot(dx,dz);
