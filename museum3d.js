@@ -387,37 +387,29 @@ async function start3D(){
     ]);
     const loader=new GLTFLoader();loader.setCrossOrigin('anonymous');
     setHint('Chargement des visiteurs réalistes…');
-    const sources=[
-     'https://characters.vinish.dev/h1-base-bodies/man-slim.glb',
-     'https://characters.vinish.dev/h1-base-bodies/man-average.glb',
-     'https://characters.vinish.dev/h1-base-bodies/man-athletic.glb',
-     'https://characters.vinish.dev/h1-base-bodies/woman-slim.glb',
-     'https://characters.vinish.dev/h1-base-bodies/woman-average.glb'
-    ];
-    let gltf=null,lastError=null;
-    for(const url of sources){
-     try{
-      // Délai maximal par source : un serveur qui ne répond pas ne bloque pas indéfiniment le musée.
-      gltf=await Promise.race([loader.loadAsync(url),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai de chargement dépassé')),18000))]);
-      if(gltf?.scene)break;
-     }catch(err){lastError=err;console.warn('Modèle visiteur indisponible :',url,err)}
-    }
-    if(!gltf?.scene)throw lastError||new Error('Aucun modèle humain n’a pu être chargé.');
+    // Charger la bibliothèque publique de personnages riggés, puis sélectionner cinq humains distincts.
+    const manifestResponse=await fetch('https://three.ws/api/avatars/library',{mode:'cors',cache:'force-cache'});
+    if(!manifestResponse.ok)throw new Error('Bibliothèque de personnages indisponible : HTTP '+manifestResponse.status);
+    const manifest=await manifestResponse.json();
+    const available=(manifest.avatars||[]).filter(a=>a&&a.url&&a.skins>=1&&a.bytes<10000000&&a.source==='mixamo'&&!/bot|robot|alien|monster|zombie|skeleton/i.test((a.name||'')+' '+(a.label||'')));
+    const preferredNames=['abe','peasant-man','lola-b-styperek','big-vegas','medea-by-m-arrebola'];
+    const chosen=[];
+    for(const name of preferredNames){const item=available.find(a=>a.name===name);if(item&&!chosen.includes(item))chosen.push(item)}
+    for(const item of available){if(chosen.length>=5)break;if(!chosen.includes(item))chosen.push(item)}
+    if(chosen.length<5)throw new Error('La bibliothèque ne fournit pas cinq personnages humains distincts.');
+    setHint('Chargement de cinq visiteurs différents…');
+    const visitorModels=await Promise.all(chosen.slice(0,5).map(async item=>{
+     const loaded=await loader.loadAsync(item.url);
+     if(!loaded?.scene)throw new Error('Modèle vide : '+item.name);
+     return {...loaded,avatarName:item.label||item.name};
+    }));
     if(!active||thisRun!==runToken)return;
-    // Charger aussi les autres visiteurs disponibles pour éviter cinq clones identiques.
-    const extraModels=await Promise.all(sources.filter(url=>url!==sources[0]).map(url=>Promise.race([
-     loader.loadAsync(url).catch(err=>{console.warn('Modèle visiteur secondaire indisponible :',url,err);return null}),
-     new Promise(resolve=>setTimeout(()=>resolve(null),8500))
-    ])));
-    if(!active||thisRun!==runToken)return;
-    const visitorModels=[gltf,...extraModels.filter(item=>item?.scene)];
-    const clips=gltf.animations||[];
+    const clips=visitorModels[0].animations||[];
     const findClip=(list,patterns)=>list.find(c=>patterns.some(p=>p.test(c.name)));
     const walkClip=findClip(clips,[/relaxed.*walk/i,/walk/i]);
     const idleClip=findClip(clips,[/idle/i,/stand/i]);
     const sitClip=findClip(clips,[/sit/i]);
     const carryClip=findClip(clips,[/carry/i,/phone/i]);
-    const receptionModel=cloneSkinned(gltf.scene);const receptionBounds=new THREE.Box3().setFromObject(receptionModel);const receptionHeight=Math.max(.1,receptionBounds.max.y-receptionBounds.min.y);receptionModel.scale.setScalar(1.72/receptionHeight);const receptionScaled=new THREE.Box3().setFromObject(receptionModel);receptionModel.position.set(0,-receptionScaled.min.y,20.92);receptionModel.rotation.y=0;receptionModel.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material=o.material.clone();o.material.side=THREE.DoubleSide}}});scene.add(receptionModel);const receptionMixer=new THREE.AnimationMixer(receptionModel);const receptionIdle=idleClip;if(receptionIdle)receptionMixer.clipAction(receptionIdle).play();const receptionArms=[];receptionModel.traverse(o=>{if(o.isBone&&/arm/i.test(o.name)&&!/hand/i.test(o.name))receptionArms.push({bone:o,rest:{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z},forearm:/forearm/i.test(o.name)})});receptionHuman={model:receptionModel,mixer:receptionMixer,arms:receptionArms};receptionModel.visible=true;receptionist.visible=false;
     const layouts=[
      {x:-1.55,z:3.0,route:[[-1.55,3.0,'walk'],[-1.55,1.0,'observe'],[-1.55,-1.7,'walk'],[-1.55,-2.1,'chat'],[-1.55,2.4,'walk']]},
      {x:1.55,z:-.4,route:[[1.55,-.4,'walk'],[1.55,-2.4,'observe'],[1.55,-4.8,'walk'],[1.55,-5.1,'photo'],[3.0,-7.5,'sit'],[1.55,-1.2,'walk']]},
@@ -476,27 +468,23 @@ async function start3D(){
     if(thisRun!==runToken)return;
     console.error('Chargement des visiteurs animés indisponible, activation des visiteurs de secours :',err);
     try{
-     // Réimporter les outils dans le bloc de secours : les variables du try précédent ne sont pas visibles ici.
+     // Deuxième tentative sur la même bibliothèque, sans dépendre d'URL de modèles non vérifiées.
      const [{GLTFLoader},{clone:cloneSkinned}]=await Promise.all([
       import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'),
       import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
      ]);
-     const fallbackLoader=new GLTFLoader();fallbackLoader.setCrossOrigin('anonymous');
-     // Reprendre cinq silhouettes distinctes, avec morphologies, carnations et cheveux différents.
-     const fallbackSources=[
-      'https://characters.vinish.dev/h1-base-bodies/man-slim.glb',
-      'https://characters.vinish.dev/h1-base-bodies/man-average.glb',
-      'https://characters.vinish.dev/h1-base-bodies/man-athletic.glb',
-      'https://characters.vinish.dev/h1-base-bodies/woman-slim.glb',
-      'https://characters.vinish.dev/h1-base-bodies/woman-average.glb'
-     ];
-     const fallbackResults=await Promise.all(fallbackSources.map(url=>Promise.race([
-      fallbackLoader.loadAsync(url).catch(loadError=>{console.warn('Visiteur alternatif indisponible :',url,loadError);return null}),
-      new Promise(resolve=>setTimeout(()=>resolve(null),18000))
-     ])));
+     const retryLoader=new GLTFLoader();retryLoader.setCrossOrigin('anonymous');
+     const retryResponse=await fetch('https://three.ws/api/avatars/library',{mode:'cors',cache:'no-store'});
+     if(!retryResponse.ok)throw new Error('Bibliothèque de secours indisponible : HTTP '+retryResponse.status);
+     const retryManifest=await retryResponse.json();
+     const retryAvatars=(retryManifest.avatars||[]).filter(a=>a?.url&&a.skins>=1&&a.bytes<10000000&&a.source==='mixamo'&&!/bot|robot|alien|monster|zombie|skeleton/i.test((a.name||'')+' '+(a.label||'')));
+     if(retryAvatars.length<5)throw new Error('Moins de cinq personnages humains dans la bibliothèque.');
+     const retryPreferred=['abe','peasant-man','lola-b-styperek','big-vegas','medea-by-m-arrebola'];
+     const retryChosen=[];
+     for(const name of retryPreferred){const item=retryAvatars.find(a=>a.name===name);if(item&&!retryChosen.includes(item))retryChosen.push(item)}
+     for(const item of retryAvatars){if(retryChosen.length>=5)break;if(!retryChosen.includes(item))retryChosen.push(item)}
+     const fallbackModels=await Promise.all(retryChosen.slice(0,5).map(item=>retryLoader.loadAsync(item.url)));
      if(!active||thisRun!==runToken)return;
-     const fallbackModels=fallbackResults.filter(item=>item?.scene);
-     if(!fallbackModels.length)throw new Error('Aucun modèle humain alternatif disponible.');
      const fallbackFind=(clips,patterns)=>clips.find(c=>patterns.some(p=>p.test(c.name)))||null;
      const fallbackLayouts=[
       {x:-1.55,z:3.0,route:[[-1.55,3.0,'walk'],[-1.55,1.0,'observe'],[-1.55,-1.7,'walk'],[-1.55,-2.1,'chat'],[-1.55,2.4,'walk']]},
@@ -506,13 +494,11 @@ async function start3D(){
       {x:-1.2,z:-2.7,route:[[-1.2,-2.7,'walk'],[-1.2,-5.8,'observe'],[-1.2,-10.5,'walk'],[-1.2,-14.8,'walk'],[-1.2,-17.2,'walk'],[-1.2,-23.1,'walk',true]]}
      ];
      for(let i=0;i<fallbackLayouts.length;i++){
-      const cfg=fallbackLayouts[i],source=fallbackModels[i%fallbackModels.length],model=cloneSkinned(source.scene);
+      const cfg=fallbackLayouts[i],source=fallbackModels[i],model=cloneSkinned(source.scene);
       const bounds=new THREE.Box3().setFromObject(model);
-      // Conserver les différences de taille et de silhouette propres à chaque personnage.
       model.scale.setScalar(1.10);
       const scaled=new THREE.Box3().setFromObject(model);
       model.position.set(cfg.x,-scaled.min.y,cfg.z);
-      model.rotation.y=i%2?Math.PI:0;
       model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material=o.material.clone();o.material.side=THREE.DoubleSide}}});
       scene.add(model);
       const rigBones={head:null,spine:null,hips:null,upperLegs:[],lowerLegs:[],arms:[],forearms:[],hands:[]},boneRest=new Map(),proceduralArms=[],proceduralLegs=[];
@@ -529,16 +515,10 @@ async function start3D(){
        if(/forearm/.test(n))rigBones.forearms.push(o);
        if(/hand/.test(n))rigBones.hands.push(o);
       });
-      const sourceClips=source.animations||[],walkClip= fallbackFind(sourceClips,[/walk/i]),idleClip=fallbackFind(sourceClips,[/idle/i,/stand/i]),sitClip=fallbackFind(sourceClips,[/sit/i]);
-      const mixer=new THREE.AnimationMixer(model),actions={
-       walk:walkClip?mixer.clipAction(walkClip):null,
-       idle:idleClip?mixer.clipAction(idleClip):null,
-       sit:sitClip?mixer.clipAction(sitClip):null,
-       talk:idleClip?mixer.clipAction(idleClip):null,
-       photo:idleClip?mixer.clipAction(idleClip):null
-      };
+      const sourceClips=source.animations||[],walkClip=fallbackFind(sourceClips,[/walk/i]),idleClip=fallbackFind(sourceClips,[/idle/i,/stand/i]),sitClip=fallbackFind(sourceClips,[/sit/i]);
+      const mixer=new THREE.AnimationMixer(model),actions={walk:walkClip?mixer.clipAction(walkClip):null,idle:idleClip?mixer.clipAction(idleClip):null,sit:sitClip?mixer.clipAction(sitClip):null,talk:idleClip?mixer.clipAction(idleClip):null,photo:idleClip?mixer.clipAction(idleClip):null};
       const route=cfg.route.map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2],exit:!!p[3]}));
-      const agent={model,mixer,actions,rigBones,boneRest,route,target:0,index:i,speed:.16+i*.012,phase:i*2.1,body:{x:cfg.x,z:cfg.z,radius:.34},pause:i*.55,state:'walk',currentAction:null,finished:false,procedural:true,proceduralArms,proceduralLegs};
+      const agent={model,mixer,actions,rigBones,boneRest,route,target:0,index:i,speed:.18+i*.012,phase:i*2.1,body:{x:cfg.x,z:cfg.z,radius:.34},pause:i*.55,state:'walk',currentAction:null,finished:false,procedural:true,proceduralArms,proceduralLegs};
       npcAgents.push(agent);npcCollisionBodies.push(agent.body);
       const first=actions.idle||actions.walk;if(first){first.play();agent.currentAction=actions.idle?'idle':'walk'}
      }
