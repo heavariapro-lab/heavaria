@@ -1005,6 +1005,7 @@
 .passport-section{padding:110px 9vw;background:#e8dfd0}
 .passport-heading{display:grid;grid-template-columns:1fr 1fr;gap:8vw;align-items:end;margin-bottom:45px}
 .passport-heading>p{max-width:430px;color:var(--muted);margin:0 0 8px}
+.passport-cover[hidden]{display:none!important}
 .passport-cover{max-width:850px;margin:0 auto 28px;padding:30px 38px;min-height:190px;display:flex;align-items:center;gap:25px;position:relative;overflow:hidden;background:linear-gradient(115deg,#34272c,#6c424d 58%,#9a6970);color:#f8eddd;border:1px solid #c8a878;box-shadow:0 22px 45px #201b1726}
 .passport-cover:before{content:"";position:absolute;inset:10px;border:1px solid #d8c49b66;pointer-events:none}
 .passport-cover-mark{font:64px var(--serif);color:#d8bd8b}
