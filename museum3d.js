@@ -120,6 +120,8 @@ async function start3D(){
     const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;return t;
   };
   const leftCity=cityTexture('left'),rightCity=cityTexture('right'),skyPhoto=skyTexture();
+  // Panneaux extérieurs : matériau non éclairé pour conserver les couleurs des panoramas.
+  const makeOutdoorScreen=(geometry,texture,position,rotation={})=>{const material=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,depthWrite:false});const screen=new THREE.Mesh(geometry,material);screen.position.copy(position);screen.rotation.set(rotation.x||0,rotation.y||0,rotation.z||0);screen.renderOrder=2;scene.add(screen);return screen};
   // Deux panoramas urbains, visibles uniquement par les fenêtres latérales.
   makeOutdoorScreen(new THREE.PlaneGeometry(42,16),leftCity,new THREE.Vector3(-5.38,6,-1),{y:Math.PI/2});
   makeOutdoorScreen(new THREE.PlaneGeometry(42,16),rightCity,new THREE.Vector3(5.38,6,-1),{y:-Math.PI/2});
