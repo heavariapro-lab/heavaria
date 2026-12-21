@@ -153,10 +153,12 @@ async function start3D(){
   // La sphère entoure tout le musée : le décor n'est pas collé aux fenêtres.
   const animatedOutdoorTextures=[];
   // Murs continus : aucune image panoramique extérieure ne vient se plaquer sur les côtés.
-  // Mur de fond derrière le visiteur au point de départ, avant le premier portail.
-  makeBox(10,5.25,.36,ivory,0,2.58,15.55);
-  makeBox(9.7,2.7,.08,redWall,0,3.8,15.78,false);
-  makeBox(9.7,1.08,.1,ivory,0,.56,15.78);
+  // Passage central dégagé derrière le guichet : aucun panneau plein devant le visiteur.
+  for(const side of [-1,1]){
+   makeBox(2.35,5.25,.36,ivory,side*3.82,2.58,15.55);
+   makeBox(2.2,2.7,.08,redWall,side*3.82,3.8,15.78,false);
+   makeBox(2.2,1.08,.1,ivory,side*3.82,.56,15.78);
+  }
   // Le sol et la chaussée visibles au-delà des fenêtres font partie du panorama photo 360°.
   const daylight=new THREE.DirectionalLight(0xffe6c4,1.15);daylight.position.set(-8,14,6);daylight.castShadow=false;scene.add(daylight);
   // Murs fermés, avec soubassements en pierre, panneaux bordeaux et lambris bas.
