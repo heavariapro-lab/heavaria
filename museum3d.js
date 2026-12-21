@@ -15,7 +15,7 @@ function playReceptionAudio(start,end,fallbackText=''){
  audio.onerror=()=>{console.warn('Fichier audio de la réceptionniste introuvable ou illisible.');fallback()};
  if(audio.readyState>=1)begin();else audio.addEventListener('loadedmetadata',begin,{once:true});
 }
-function stopMuseumAudio(){[musicAudio,ambienceAudio,receptionAudio].forEach(a=>{if(a){a.pause();a.currentTime=0}});receptionAudioRun++;if('speechSynthesis'in window)window.speechSynthesis.cancel()}
+function stopMuseumAudio(){[musicAudio,ambienceAudio,receptionAudio,window.heavariaPrinterAudio].forEach(a=>{if(a){a.pause();a.currentTime=0}});receptionAudioRun++;if('speechSynthesis'in window)window.speechSynthesis.cancel()}
 function speakFrenchNaturally(text,settings={}){
  if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window))return false;
  const synth=window.speechSynthesis;
@@ -184,11 +184,20 @@ async function start3D(){
   const recLeftSleeve=recPart(new THREE.BoxGeometry(.15,.5,.16),uniformMat,-.48,1.82,.02);recLeftSleeve.rotation.z=-.22;
   const recRightSleeve=recPart(new THREE.BoxGeometry(.15,.5,.16),uniformMat,.48,1.82,.02);recRightSleeve.rotation.z=.22;
   recPart(new THREE.BoxGeometry(.36,.09,.08),mat(0xeee8df,.5),0,1.73,.218);
-  // Écran, clavier et lecteur de billets sur le plateau.
-  makeBox(.72,.055,.48,mat(0x25282c,.35),-.82,1.36,21.95);
-  makeBox(.68,.035,.43,mat(0x8ba0a0,.25),-.82,1.41,21.95,false);
-  makeBox(.42,.12,.34,mat(0x25282c,.3),1.2,1.35,21.96);
-  makeBox(.32,.025,.25,mat(0x76a99b,.25),1.2,1.42,21.96,false);
+  // Poste informatique crédible : écran orienté vers la réceptionniste, clavier, souris et imprimante.
+  const pcBlack=mat(0x202329,.28),pcScreenMat=mat(0x111c22,.22),pcSilver=mat(0xb9b8b2,.38),pcPaper=mat(0xf4eee2,.72);
+  makeBox(.86,.62,.075,pcBlack,-.92,1.77,22.0);
+  makeBox(.79,.53,.012,pcScreenMat,-.92,1.78,22.043,false);
+  makeBox(.18,.22,.16,pcSilver,-.92,1.39,22.0);
+  makeBox(.48,.045,.36,pcBlack,-.92,1.34,22.0);
+  makeBox(.58,.035,.24,pcSilver,-.86,1.34,21.68,false);
+  for(let row=0;row<3;row++)for(let col=0;col<11;col++)makeBox(.035,.012,.026,pcBlack,-1.12+col*.052,1.365,21.61+row*.065,false);
+  makeBox(.12,.035,.19,pcSilver,-.15,1.35,21.7,false);
+  makeBox(.48,.34,.42,pcBlack,1.13,1.48,21.94);
+  makeBox(.4,.012,.3,pcSilver,1.13,1.66,21.94,false);
+  makeBox(.33,.018,.02,pcPaper,1.13,1.67,21.72,false);
+  makeBox(.28,.025,.025,pcPaper,1.13,1.69,21.72,false);
+  makeBox(.12,.018,.12,pcBlack,1.13,1.7,22.2,false);
   ticketMesh=new THREE.Mesh(new THREE.BoxGeometry(.52,.72,.025),mat(0xf5eddb,.7));
   ticketMesh.position.set(.55,1.72,21.12);ticketMesh.rotation.x=-.18;ticketMesh.visible=false;scene.add(ticketMesh);
   const stairMat=mat(0x8b7865,.9),stairTrim=mat(0xb28b4f,.42);for(let i=0;i<8;i++){const z=-17.1-i*.78,y=-.12-i*.19;makeBox(4.8,.22,.82,stairMat,0,y,z);makeBox(4.82,.035,.84,stairTrim,0,y+.12,z,false)}makeBox(5,.18,1,ivoryLight,0,-1.62,-23.45);;  // Monde extérieur B : véritable photographie panoramique 360° d'une rue européenne.
@@ -289,6 +298,16 @@ async function start3D(){
   }
   const doors=[];buildDoor(10.0,doors);let doorsOpened=false;
   function openDoors(){if(doorsOpened)return;doorsOpened=true;const start=performance.now();function swing(now){const p=Math.min(1,(now-start)/1300),ease=1-Math.pow(1-p,3);doors.forEach(d=>d.hinge.rotation.y=d.side*(-ease*1.18));if(p<1)requestAnimationFrame(swing)}requestAnimationFrame(swing)}
+  // Lecteur de billets physique à côté du portail.
+  const scannerGroup=new THREE.Group();scannerGroup.position.set(2.55,0,10.72);scene.add(scannerGroup);
+  const scannerBase=new THREE.Mesh(new THREE.BoxGeometry(.42,.92,.42),mat(0x343238,.34));scannerBase.position.y=.46;scannerGroup.add(scannerBase);
+  const scannerNeck=new THREE.Mesh(new THREE.BoxGeometry(.3,.18,.3),mat(0xaaa49a,.35));scannerNeck.position.y=.99;scannerGroup.add(scannerNeck);
+  const scannerHead=new THREE.Mesh(new THREE.BoxGeometry(.56,.2,.4),mat(0x25282d,.25));scannerHead.position.set(0,1.16,0);scannerGroup.add(scannerHead);
+  const scannerGlass=new THREE.Mesh(new THREE.PlaneGeometry(.38,.22),new THREE.MeshStandardMaterial({color:0x263e43,emissive:0x173b40,emissiveIntensity:.7,roughness:.22}));scannerGlass.position.set(0,1.17,.205);scannerGroup.add(scannerGlass);
+  const scannerLed=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),new THREE.MeshBasicMaterial({color:0xb98c4b}));scannerLed.position.set(.2,1.18,.21);scannerGroup.add(scannerLed);
+  const scanBeam=new THREE.Mesh(new THREE.BoxGeometry(.46,.018,.34),new THREE.MeshBasicMaterial({color:0x8fe6c0,transparent:true,opacity:.0,depthWrite:false}));scanBeam.position.set(0,1.29,0);scanBeam.visible=false;scannerGroup.add(scanBeam);
+  const scannerHit=scannerGroup;
+  function animateScanner(){scanBeam.visible=true;scanBeam.scale.y=.1;const start=performance.now();function pulse(now){const p=Math.min(1,(now-start)/850);scanBeam.scale.y=.1+p*2.8;scanBeam.material.opacity=.8*(1-p);scannerLed.material.color.setHex(p<.55?0x8fe6c0:0xb98c4b);if(p<1)requestAnimationFrame(pulse);else{scanBeam.visible=false;scanBeam.material.opacity=0;scannerLed.material.color.setHex(0xb98c4b)}}requestAnimationFrame(pulse)}
   // Éclairage muséal chaud + lumière diffuse de verrière.
   for(const z of [7,-3,-13]){const spot=new THREE.SpotLight(0xffe4bd,34,11,Math.PI/5,.62,1.25);spot.position.set(0,4.95,z);spot.target.position.set(0,0,z-1);scene.add(spot,spot.target);}
   const loader=new THREE.TextureLoader();const rayObjects=[];
@@ -366,6 +385,20 @@ async function start3D(){
     const sitClip=findClip([/sit/i]);
     const carryClip=findClip([/carry/i,/phone/i]);
     const receptionModel=cloneSkinned(gltf.scene);const receptionBounds=new THREE.Box3().setFromObject(receptionModel);const receptionHeight=Math.max(.1,receptionBounds.max.y-receptionBounds.min.y);receptionModel.scale.setScalar(1.72/receptionHeight);const receptionScaled=new THREE.Box3().setFromObject(receptionModel);receptionModel.position.set(0,-receptionScaled.min.y,20.92);receptionModel.rotation.y=0;receptionModel.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material=o.material.clone();o.material.side=THREE.DoubleSide}}});scene.add(receptionModel);const receptionMixer=new THREE.AnimationMixer(receptionModel);const receptionIdle=idleClip;if(receptionIdle)receptionMixer.clipAction(receptionIdle).play();const receptionArms=[];receptionModel.traverse(o=>{if(o.isBone&&/arm/i.test(o.name)&&!/hand/i.test(o.name))receptionArms.push({bone:o,rest:{x:o.rotation.x,y:o.rotation.y,z:o.rotation.z},forearm:/forearm/i.test(o.name)})});receptionHuman={model:receptionModel,mixer:receptionMixer,arms:receptionArms};receptionModel.visible=true;receptionist.visible=false;
+    // Modèle féminin réaliste CC0 (maillage texturé). Il remplace le personnage provisoire du guichet.
+    try{
+     const realisticReception=await loader.loadAsync('https://cdn.mint.gg/owned-artifacts/c30e2628483b2cbd5e8aabeac94eefcc7f9c33871aed26dc61262579017c80e9');
+     if(!active||thisRun!==runToken)return;
+     const realisticRoot=new THREE.Group(),realisticFigure=realisticReception.scene;
+     const realisticBounds=new THREE.Box3().setFromObject(realisticFigure),realisticHeight=Math.max(.1,realisticBounds.max.y-realisticBounds.min.y);
+     realisticFigure.scale.setScalar(1.72/realisticHeight);
+     const realisticScaled=new THREE.Box3().setFromObject(realisticFigure);
+     realisticFigure.position.set(0,-realisticScaled.min.y,0);
+     realisticFigure.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material=o.material.clone();o.material.side=THREE.DoubleSide}}});
+     realisticRoot.add(realisticFigure);realisticRoot.position.set(0,0,20.92);realisticRoot.rotation.y=0;scene.add(realisticRoot);
+     receptionModel.visible=false;receptionist.visible=false;
+     receptionHuman={model:realisticRoot,mixer:null,arms:[],staticFigure:true,baseY:0};
+    }catch(realisticError){console.warn('Modèle féminin réaliste indisponible, conservation du modèle animé de secours.',realisticError);}
 
     const layouts=[
      {x:-1.55,z:3.0,route:[[-1.55,3.0,'walk'],[-1.55,1.0,'observe'],[-1.55,-1.7,'walk'],[-1.55,-2.1,'chat'],[-1.55,2.4,'walk']]},
@@ -419,7 +452,7 @@ async function start3D(){
   })();
   const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),prev=performance.now();
   function inspect(){raycaster.setFromCamera(center,camera);const hit=raycaster.intersectObjects(rayObjects,false)[0];if(hit){const w=hit.object.userData.work;$('museum3dCardTitle').textContent=w.name||'Œuvre HEAVARIA';$('museum3dCard').hidden=false;$('museum3dCard').dataset.work=String(w.id||w.name);selected=w}else{$('museum3dCard').hidden=true;selected=null}}
-  canvas.addEventListener('click',event=>{const pointer=controls.isLocked?center:new THREE.Vector2(event.offsetX/canvas.clientWidth*2-1,-(event.offsetY/canvas.clientHeight)*2+1);raycaster.setFromCamera(pointer,camera);if(ticketMesh?.visible&&!ticketCollected&&raycaster.intersectObject(ticketMesh,false).length){$('museumCollectTicket').click();return}const receptionistTarget=receptionHuman?.model?.visible?receptionHuman.model:receptionist;if(receptionistTarget?.visible&&raycaster.intersectObject(receptionistTarget,true).length){reception.hidden=false;speakReception('Bonjour et bienvenue au musée HEAVARIA ! Un billet pour l’exposition, s’il vous plaît ?',0,4);return}if(!controls.isLocked&&!('ontouchstart'in window)){controls.lock();$('museum3dCenter').classList.add('hidden')}else if(controls.isLocked){inspect();if(selected)showDetails(selected)}});
+  canvas.addEventListener('click',event=>{const pointer=controls.isLocked?center:new THREE.Vector2(event.offsetX/canvas.clientWidth*2-1,-(event.offsetY/canvas.clientHeight)*2+1);raycaster.setFromCamera(pointer,camera);if(ticketMesh?.visible&&!ticketCollected&&raycaster.intersectObject(ticketMesh,false).length){$('museumCollectTicket').click();return}if(ticketCollected&&!museumAccessGranted&&raycaster.intersectObjects(scannerGroup.children,true).length){animateScanner();scanTicket.click();return}const receptionistTarget=receptionHuman?.model?.visible?receptionHuman.model:receptionist;if(receptionistTarget?.visible&&raycaster.intersectObject(receptionistTarget,true).length){reception.hidden=false;speakReception('Bonjour et bienvenue au musée HEAVARIA ! Un billet pour l’exposition, s’il vous plaît ?',0,4);return}if(!controls.isLocked&&!('ontouchstart'in window)){controls.lock();$('museum3dCenter').classList.add('hidden')}else if(controls.isLocked){inspect();if(selected)showDetails(selected)}});
   // Le verrouillage du pointeur est géré nativement par le navigateur.
   const reception=$('museumReception'),receptionLine=$('museumReceptionLine'),receptionActions=$('museumReceptionActions'),ticketPreview=$('museumTicketPreview'),scanTicket=$('museumScanTicket'),receptionFoot=$('museumReceptionFoot');
   const speakReception=(line,from,to)=>{receptionLine.textContent=line;playReceptionAudio(from,to,line)};
@@ -428,7 +461,9 @@ async function start3D(){
   const printTicket=()=>{
    receptionLine.textContent='Le réceptionniste saisit vos informations sur son ordinateur…';receptionist.rotation.y=.08;receptionistTyping=true;
    playReceptionAudio(9,12);
-   setTimeout(()=>{if(!active)return;receptionistTyping=false;ticketPrinted=true;if(ticketMesh)ticketMesh.visible=true;ticketPreview.hidden=false;receptionFoot.textContent='Votre billet est prêt. Cliquez dessus pour le récupérer.';speakReception('Et voilà votre billet ! Vous pouvez le récupérer juste ici, dans ma main.',13,17)},2800);
+   if(!window.heavariaPrinterAudio){window.heavariaPrinterAudio=new Audio('audio/bruit-imprimante/imprimante.mp3');window.heavariaPrinterAudio.preload='auto';window.heavariaPrinterAudio.volume=.48}
+   const printerAudio=window.heavariaPrinterAudio;printerAudio.pause();printerAudio.currentTime=0;printerAudio.play().catch(err=>console.warn('Ajoutez audio/bruit-imprimante/imprimante.mp3 pour activer le bruit de l’imprimante.',err));
+   setTimeout(()=>{if(!active)return;printerAudio.pause();printerAudio.currentTime=0;receptionistTyping=false;ticketPrinted=true;if(ticketMesh)ticketMesh.visible=true;ticketPreview.hidden=false;receptionFoot.textContent='Votre billet est prêt. Cliquez dessus pour le récupérer.';speakReception('Et voilà votre billet ! Vous pouvez le récupérer juste ici, dans ma main.',13,17)},2800);
   };
   $('museumReceptionYes').addEventListener('click',()=>{
    receptionActions.hidden=true;receptionFoot.textContent='Le réceptionniste prépare votre billet…';
@@ -477,7 +512,7 @@ async function start3D(){
    nx=camera.position.x;nz=proposed.z;if(!collides(nx,nz))camera.position.z=nz;else velocity.z=0;
    camera.position.x=clamp(camera.position.x,-4.05,4.05);camera.position.z=clamp(camera.position.z,-24.0,25.2);const stairProgress=clamp((-camera.position.z-16.2)/7.0,0,1);const targetEye=isSeated?1.08:1.68-stairProgress*1.35;camera.position.y=THREE.MathUtils.damp(camera.position.y,targetEye,5,dt);if(camera.position.z<-14.7)openExit();if(camera.position.z<-23.1&&!finale.dataset.shown){finale.dataset.shown='true';finale.hidden=false;finale.style.display='flex';showSouvenirTicket();}
    // Déplacement des visiteurs : trajectoires lentes, pauses d'observation et évitement des murs, du public et des autres visiteurs.
-   if(receptionHuman){receptionHuman.mixer.update(dt);for(let i=0;i<receptionHuman.arms.length;i++){const a=receptionHuman.arms[i],wave=receptionistTyping?Math.sin(now*.014+i*1.1):0;a.bone.rotation.x=a.rest.x+(receptionistTyping?(a.forearm?.18:.12)*wave:0);a.bone.rotation.y=a.rest.y+(receptionistTyping?(a.forearm?.08:.04)*Math.cos(now*.014+i):0);a.bone.rotation.z=a.rest.z+(receptionistTyping?(a.forearm?.1:.2)*Math.sin(now*.014+i*.8):0)}}
+   if(receptionHuman){if(receptionHuman.mixer)receptionHuman.mixer.update(dt);if(receptionHuman.staticFigure){const sway=receptionistTyping?Math.sin(now*.012)*.018:Math.sin(now*.0018)*.008;receptionHuman.model.rotation.y=sway;receptionHuman.model.position.y=.006+Math.sin(now*.0024)*.006}else{for(let i=0;i<receptionHuman.arms.length;i++){const a=receptionHuman.arms[i],wave=receptionistTyping?Math.sin(now*.014+i*1.1):0;a.bone.rotation.x=a.rest.x+(receptionistTyping?(a.forearm?.18:.12)*wave:0);a.bone.rotation.y=a.rest.y+(receptionistTyping?(a.forearm?.08:.04)*Math.cos(now*.014+i):0);a.bone.rotation.z=a.rest.z+(receptionistTyping?(a.forearm?.1:.2)*Math.sin(now*.014+i*.8):0)}}}
    for(const agent of npcAgents){
     agent.mixer.update(dt);
     if(agent.procedural){const swing=Math.sin(now*.0045+agent.phase)*.24*(agent.pause>0?0.12:1);for(let ai=0;ai<agent.proceduralArms.length;ai++)agent.proceduralArms[ai].rotation.x=ai===0?swing:-swing;for(let li=0;li<(agent.proceduralLegs||[]).length;li++)agent.proceduralLegs[li].rotation.x=Math.sin(now*.0045+agent.phase+(li?Math.PI:0))*.16*(agent.pause>0?0:1);}
