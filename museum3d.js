@@ -55,7 +55,7 @@ async function start3D(){
   const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
   // Galerie classique HEAVARIA : boiseries, panneaux, pilastres, corniches, verrière et parquet.
 
-  const redWall=mat(0x9b6670,.88),ivory=mat(0xffffff,.82),ivoryLight=mat(0xffffff,.72),trim=mat(0x55483b,.8),gold=mat(0xb28b4f,.38),ceilingMat=mat(0xffffff,.9),darkWood=mat(0x38251a,.5),glass=new THREE.MeshPhysicalMaterial({color:0xd9e4e0,roughness:.12,metalness:.08,transparent:true,opacity:.38});
+  const redWall=mat(0x9b6670,.88),ivory=mat(0xffffff,.82),ivoryLight=mat(0xffffff,.72),trim=mat(0x55483b,.8),gold=mat(0xb28b4f,.38),ceilingMat=mat(0xffffff,.9),darkWood=mat(0x38251a,.5),glass=new THREE.MeshPhysicalMaterial({color:0xf4f8f8,roughness:.06,metalness:.02,transparent:true,opacity:.12,depthWrite:false});
   const floorMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.48});
   const pbrLoader=new THREE.TextureLoader();
   const setPbr=(material,urls,repeatX=1,repeatY=1)=>{
@@ -236,10 +236,10 @@ async function start3D(){
   try{
    const {GLTFLoader}=await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
    const {clone:cloneSkinned}=await import('https://esm.sh/three@0.160.0/examples/jsm/utils/SkeletonUtils.js');
-   const npcLoader=new GLTFLoader();
+   const npcLoader=new GLTFLoader();npcLoader.setCrossOrigin('anonymous');
    const npcSources=[
-    {url:'https://www.innerscene.com/api/library/relaxed-walk-jordan-3d-person-animated-7ab9479d/download',x:-1.45,z:1.0,route:[[-1.45,1],[-1.45,-4],[-2.2,-7],[-2.2,-2]]},
-    {url:'https://www.innerscene.com/api/library/relaxed-walk-harper-3d-person-animated-b504cbac/download',x:1.55,z:-5.5,route:[[1.55,-5.5],[1.55,-10],[2.25,-12],[2.25,-7]]},
+    {url:'https://www.innerscene.com/api/library/locomotion-collection-jordan-3d-person-animated-911f1584/download',x:-1.45,z:1.0,route:[[-1.45,1],[-1.45,-4],[-2.2,-7],[-2.2,-2]]},
+    {url:'https://www.innerscene.com/api/library/locomotion-collection-harper-3d-person-animated-797e1e2a/download',x:1.55,z:-5.5,route:[[1.55,-5.5],[1.55,-10],[2.25,-12],[2.25,-7]]},
     {url:'https://www.innerscene.com/api/library/relaxed-walk-sam-3d-person-animated-732f1206/download',x:-2.35,z:-11.5,route:[[-2.35,-11.5],[-2.35,-7],[-1.8,-4],[-1.8,-9]]}
    ];
    // Les trois modèles pèsent lourd : les télécharger en parallèle évite une attente séquentielle.
