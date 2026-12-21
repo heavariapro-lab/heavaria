@@ -307,8 +307,8 @@ async function start3D(){
   function openDoors(){
    if(doorCloseTimer)clearTimeout(doorCloseTimer);
    if(!doorsOpened){doorsOpened=true;moveEntranceDoors(true)}
-   // Le portail reste ouvert 15 secondes après le dernier passage autorisé.
-   doorCloseTimer=setTimeout(closeDoors,15000);
+   // Le portail reste ouvert 5 secondes après le dernier passage autorisé.
+   doorCloseTimer=setTimeout(closeDoors,5000);
   }
   // Lecteur de billets physique à côté du portail.
   const scannerGroup=new THREE.Group();scannerGroup.position.set(2.55,0,10.72);scene.add(scannerGroup);
@@ -388,9 +388,11 @@ async function start3D(){
     const loader=new GLTFLoader();loader.setCrossOrigin('anonymous');
     setHint('Chargement des visiteurs réalistes…');
     const sources=[
-     'https://www.innerscene.com/api/library/locomotion-collection-harper-3d-person-animated-797e1e2a/download',
-     'https://www.innerscene.com/api/library/locomotion-collection-jordan-3d-person-animated-911f1584/download',
-     'https://www.innerscene.com/api/library/relaxed-walk-sam-3d-person-animated-732f1206/download'
+     'https://characters.vinish.dev/h1-base-bodies/man-slim.glb',
+     'https://characters.vinish.dev/h1-base-bodies/man-average.glb',
+     'https://characters.vinish.dev/h1-base-bodies/man-athletic.glb',
+     'https://characters.vinish.dev/h1-base-bodies/woman-slim.glb',
+     'https://characters.vinish.dev/h1-base-bodies/woman-average.glb'
     ];
     let gltf=null,lastError=null;
     for(const url of sources){
@@ -430,8 +432,9 @@ async function start3D(){
      const sourceIdle=findClip(sourceClips,[/idle/i,/stand/i])||idleClip;
      const sourceSit=findClip(sourceClips,[/sit/i])||sitClip;
      const sourceCarry=findClip(sourceClips,[/carry/i,/phone/i])||carryClip;
-     const bounds=new THREE.Box3().setFromObject(model),height=Math.max(.1,bounds.max.y-bounds.min.y);
-     model.scale.setScalar(1.72/height*(i===1?.985:i===2?1.015:i===3?.97:i===4?1.025:1));
+     const bounds=new THREE.Box3().setFromObject(model);
+     // Les personnages gardent leurs morphologies et tailles naturelles, agrandies de 10 %.
+     model.scale.setScalar(1.10);
      const scaled=new THREE.Box3().setFromObject(model);
      model.position.set(cfg.x,-scaled.min.y,cfg.z);
      model.traverse(o=>{
@@ -479,13 +482,22 @@ async function start3D(){
       import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
      ]);
      const fallbackLoader=new GLTFLoader();fallbackLoader.setCrossOrigin('anonymous');
-     // Le modèle féminin déjà utilisé par la réceptionniste sert de secours fiable :
-     // on crée plusieurs visiteurs humains, sans personnages provisoires en pâte à modeler.
-     const fallbackGltf=await fallbackLoader.loadAsync('https://cdn.mint.gg/owned-artifacts/c30e2628483b2cbd5e8aabeac94eefcc7f9c33871aed26dc61262579017c80e9');
+     // Reprendre cinq silhouettes distinctes, avec morphologies, carnations et cheveux différents.
+     const fallbackSources=[
+      'https://characters.vinish.dev/h1-base-bodies/man-slim.glb',
+      'https://characters.vinish.dev/h1-base-bodies/man-average.glb',
+      'https://characters.vinish.dev/h1-base-bodies/man-athletic.glb',
+      'https://characters.vinish.dev/h1-base-bodies/woman-slim.glb',
+      'https://characters.vinish.dev/h1-base-bodies/woman-average.glb'
+     ];
+     const fallbackResults=await Promise.all(fallbackSources.map(url=>Promise.race([
+      fallbackLoader.loadAsync(url).catch(loadError=>{console.warn('Visiteur alternatif indisponible :',url,loadError);return null}),
+      new Promise(resolve=>setTimeout(()=>resolve(null),18000))
+     ])));
      if(!active||thisRun!==runToken)return;
-     const fallbackClips=fallbackGltf.animations||[];
-     const fallbackFind=patterns=>fallbackClips.find(c=>patterns.some(p=>p.test(c.name)))||null;
-     const fallbackWalk=fallbackFind([/walk/i]),fallbackIdle=fallbackFind([/idle/i,/stand/i]),fallbackSit=fallbackFind([/sit/i]);
+     const fallbackModels=fallbackResults.filter(item=>item?.scene);
+     if(!fallbackModels.length)throw new Error('Aucun modèle humain alternatif disponible.');
+     const fallbackFind=(clips,patterns)=>clips.find(c=>patterns.some(p=>p.test(c.name)))||null;
      const fallbackLayouts=[
       {x:-1.55,z:3.0,route:[[-1.55,3.0,'walk'],[-1.55,1.0,'observe'],[-1.55,-1.7,'walk'],[-1.55,-2.1,'chat'],[-1.55,2.4,'walk']]},
       {x:1.55,z:-.4,route:[[1.55,-.4,'walk'],[1.55,-2.4,'observe'],[1.55,-4.8,'walk'],[1.55,-5.1,'photo'],[2.8,-7.2,'sit'],[1.55,-1.2,'walk']]},
@@ -494,9 +506,10 @@ async function start3D(){
       {x:-1.2,z:-2.7,route:[[-1.2,-2.7,'walk'],[-1.2,-5.8,'observe'],[-1.2,-10.5,'walk'],[-1.2,-14.8,'walk'],[-1.2,-17.2,'walk'],[-1.2,-23.1,'walk',true]]}
      ];
      for(let i=0;i<fallbackLayouts.length;i++){
-      const cfg=fallbackLayouts[i],model=cloneSkinned(fallbackGltf.scene);
-      const bounds=new THREE.Box3().setFromObject(model),height=Math.max(.1,bounds.max.y-bounds.min.y);
-      model.scale.setScalar(1.68/height*(i===1?.96:i===2?1.03:i===3?.98:i===4?1.02:1));
+      const cfg=fallbackLayouts[i],source=fallbackModels[i%fallbackModels.length],model=cloneSkinned(source.scene);
+      const bounds=new THREE.Box3().setFromObject(model);
+      // Conserver les différences de taille et de silhouette propres à chaque personnage.
+      model.scale.setScalar(1.10);
       const scaled=new THREE.Box3().setFromObject(model);
       model.position.set(cfg.x,-scaled.min.y,cfg.z);
       model.rotation.y=i%2?Math.PI:0;
@@ -516,12 +529,13 @@ async function start3D(){
        if(/forearm/.test(n))rigBones.forearms.push(o);
        if(/hand/.test(n))rigBones.hands.push(o);
       });
+      const sourceClips=source.animations||[],walkClip= fallbackFind(sourceClips,[/walk/i]),idleClip=fallbackFind(sourceClips,[/idle/i,/stand/i]),sitClip=fallbackFind(sourceClips,[/sit/i]);
       const mixer=new THREE.AnimationMixer(model),actions={
-       walk:fallbackWalk?mixer.clipAction(fallbackWalk):null,
-       idle:fallbackIdle?mixer.clipAction(fallbackIdle):null,
-       sit:fallbackSit?mixer.clipAction(fallbackSit):null,
-       talk:fallbackIdle?mixer.clipAction(fallbackIdle):null,
-       photo:fallbackIdle?mixer.clipAction(fallbackIdle):null
+       walk:walkClip?mixer.clipAction(walkClip):null,
+       idle:idleClip?mixer.clipAction(idleClip):null,
+       sit:sitClip?mixer.clipAction(sitClip):null,
+       talk:idleClip?mixer.clipAction(idleClip):null,
+       photo:idleClip?mixer.clipAction(idleClip):null
       };
       const route=cfg.route.map(p=>({point:new THREE.Vector3(p[0],0,p[1]),activity:p[2],exit:!!p[3]}));
       const agent={model,mixer,actions,rigBones,boneRest,route,target:0,index:i,speed:.16+i*.012,phase:i*2.1,body:{x:cfg.x,z:cfg.z,radius:.34},pause:i*.55,state:'walk',currentAction:null,finished:false,procedural:true,proceduralArms,proceduralLegs};
