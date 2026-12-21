@@ -223,7 +223,17 @@ async function start3D(){
    handLoader.load('https://cdn.mint.gg/owned-artifacts/e85a4d40e2d244d1f8915167eeb9f93569a5c91fbf9bd5c60131b89d312a9ea6',gltf=>{
     if(!active)return;
     const source=gltf.scene;const bounds=new THREE.Box3().setFromObject(source),centerPoint=bounds.getCenter(new THREE.Vector3());
-    const createHand=side=>{const arm=new THREE.Group(),hand=source.clone(true),s=.115,sx=side<0?-s:s;hand.scale.set(sx,s,s);hand.position.set(-centerPoint.x*sx,-centerPoint.y*s,-centerPoint.z*s);hand.rotation.set(-.42,side<0?.12:-.12,side<0?-.22:.22);arm.position.set(side*.34,-.43,-.72);arm.add(hand);hand.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});handsRoot.add(arm);handArms.push({arm,side,phase:side<0?0:Math.PI})};
+    const createHand=side=>{
+     const arm=new THREE.Group(),hand=source.clone(true),skin=new THREE.MeshStandardMaterial({color:0xb98262,roughness:.88}),sleeve=new THREE.MeshStandardMaterial({color:0x343238,roughness:.94}),sx=side<0?-1:1;
+     const segment=(a,b,rA,rB,material)=>{const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start),mesh=new THREE.Mesh(new THREE.CylinderGeometry(rB,rA,delta.length(),8),material);mesh.position.copy(start.add(end).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());mesh.castShadow=false;arm.add(mesh)};
+     const shoulder=[0,0,0],elbow=[-sx*.075,-.25,-.035],wrist=[-sx*.15,-.48,-.10];
+     segment(shoulder,elbow,.105,.082,sleeve);segment(elbow,wrist,.082,.052,sleeve);
+     const handScale=.105;hand.scale.set(sx<0?-handScale:handScale,handScale,handScale);
+     hand.position.set(-centerPoint.x*handScale*(sx<0?-1:1)-sx*.15,-centerPoint.y*handScale-.49,-centerPoint.z*handScale-.12);
+     hand.rotation.set(-.30,side<0?.10:-.10,side<0?-.12:.12);arm.position.set(side*.49,-.25,-.55);arm.add(hand);
+     hand.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
+     handsRoot.add(arm);handArms.push({arm,side,phase:side<0?0:Math.PI});
+    };
     createHand(-1);createHand(1);handsRoot.userData.loaded=true;console.info('Mains humaines CC0 chargées');
    },undefined,err=>console.warn('Modèle de mains indisponible',err));
   }catch(handError){console.warn('Chargement du modèle de mains impossible',handError)}
@@ -340,7 +350,7 @@ async function start3D(){
     if(!blocked){agent.model.position.x=nx;agent.model.position.z=nz;agent.body.x=nx;agent.body.z=nz;agent.model.rotation.y=Math.atan2(vx,vz)}
     else{agent.pause=.45;agent.target=(agent.target+1)%agent.route.length}
    }
-   if(handsRoot?.userData.loaded){const walkAmount=Math.min(1,velocity.length()/1.9);handWalkBlend+=(walkAmount-handWalkBlend)*(1-Math.exp(-7*dt));const swing=Math.sin(now*.0095)*.16*handWalkBlend;handsRoot.position.y=Math.sin(now*.006)*.006+walkAmount*.012;handsRoot.rotation.z=Math.sin(now*.0095)*.035*handWalkBlend;handsRoot.rotation.x=-.025*handWalkBlend;for(const item of handArms){item.arm.rotation.x=Math.sin(now*.0095+item.phase)*.13*handWalkBlend;item.arm.rotation.z=item.side*swing;item.arm.rotation.y=Math.cos(now*.0095+item.phase)*.035*handWalkBlend;}}renderer.render(scene,camera);if(locked||('ontouchstart'in window))inspect();
+    if(handsRoot?.userData.loaded){const walkAmount=Math.min(1,velocity.length()/1.9);handWalkBlend+=(walkAmount-handWalkBlend)*(1-Math.exp(-8*dt));for(const item of handArms){const phase=now*.0078+item.phase;const swing=Math.sin(phase)*.20*handWalkBlend;item.arm.rotation.x=.025+Math.sin(phase)*.045*handWalkBlend;item.arm.rotation.z=item.side*swing;item.arm.rotation.y=Math.cos(phase)*.025*handWalkBlend;}handsRoot.position.y=-.012+Math.sin(now*.015)*.003*handWalkBlend;handsRoot.rotation.set(0,0,0);}
   }
   const resize=()=>{if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)};window.addEventListener('resize',resize);
   setHint('WASD / ZQSD pour avancer · Souris pour regarder autour · Clique sur une toile');
