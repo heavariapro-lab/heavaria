@@ -183,10 +183,9 @@ async function start3D(){
     for(const lx of [-.58,.58]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,.48,.13),benchMat);leg.position.set(lx,.22,0);bench.add(leg);}
     const trimSeat=new THREE.Mesh(new THREE.BoxGeometry(1.5,.045,.53),gold);trimSeat.position.y=.68;bench.add(trimSeat);
   }
-  // Mur de fond fermé.
-  makeBox(10,5.25,.36,ivory,0,2.58,-17);
-  makeBox(9.7,2.7,.08,redWall,0,3.8,-16.78,false);
-  makeBox(9.7,1.08,.1,ivory,0,.56,-16.78);
+  // Mur de fond avec une véritable ouverture vers l'escalier de sortie.
+  for(const side of [-1,1]){makeBox(2.9,5.25,.36,ivory,side*3.55,2.58,-17);makeBox(2.68,2.7,.08,redWall,side*3.55,3.8,-16.78,false);makeBox(2.68,1.08,.1,ivory,side*3.55,.56,-16.78);}
+  makeBox(4.1,.82,.36,ivory,0,4.96,-17);makeBox(4.1,.12,.36,ivory,0,.06,-17);
   // Corniches en plusieurs ressauts tout autour de la salle.
   for(const y of [4.72,4.82,4.93,5.04]){makeBox(9.9,.055,.16,gold,0,y,14.8,false);makeBox(9.9,.055,.16,gold,0,y,-16.8,false)}
   // Verrière zénithale à carreaux vitrés et traverses métalliques.
