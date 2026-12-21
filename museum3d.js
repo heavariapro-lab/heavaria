@@ -393,12 +393,12 @@ async function start3D(){
   const printTicket=()=>{
    receptionLine.textContent='Le réceptionniste saisit vos informations sur son ordinateur…';receptionist.rotation.y=.08;receptionistTyping=true;
    playReceptionAudio(9,12);
-   setTimeout(()=>{if(!active)return;receptionistTyping=false;ticketPrinted=true;ticketMesh.visible=true;ticketPreview.hidden=false;receptionFoot.textContent='Votre billet est prêt. Cliquez dessus pour le récupérer.';speakReception('Et voilà votre billet ! Vous pouvez le récupérer juste ici, dans ma main.',13,17)},3000);
+   setTimeout(()=>{if(!active)return;receptionistTyping=false;ticketPrinted=true;ticketMesh.visible=true;ticketPreview.hidden=false;receptionFoot.textContent='Votre billet est prêt. Cliquez dessus pour le récupérer.';speakReception('Et voilà votre billet ! Vous pouvez le récupérer juste ici, dans ma main.',13,17)},4000);
   };
   $('museumReceptionYes').addEventListener('click',()=>{
    receptionActions.hidden=true;receptionFoot.textContent='Le réceptionniste prépare votre billet…';
    if(declinedOnce){speakReception('Ah, excellente décision ! Je savais bien que vous ne pouviez pas résister à une petite visite chez HEAVARIA !',42,48);setTimeout(()=>{if(active)printTicket()},6100)}
-   else{speakReception('Avec plaisir ! Un petit instant, je vais vous préparer ça.',5,8);setTimeout(()=>{if(active)printTicket()},2600)}
+   else{speakReception('Avec plaisir ! Un petit instant, je vais vous préparer ça.',5,8);setTimeout(()=>{if(active)printTicket()},4000)}
   });
   $('museumReceptionNo').addEventListener('click',()=>{
    receptionActions.hidden=true;receptionFoot.textContent='Le réceptionniste attend votre décision…';declinedOnce=true;
