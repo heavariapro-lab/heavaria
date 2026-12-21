@@ -473,9 +473,15 @@ async function start3D(){
     if(thisRun!==runToken)return;
     console.error('Chargement des visiteurs animés indisponible, activation des visiteurs de secours :',err);
     try{
+     // Réimporter les outils dans le bloc de secours : les variables du try précédent ne sont pas visibles ici.
+     const [{GLTFLoader},{clone:cloneSkinned}]=await Promise.all([
+      import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'),
+      import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
+     ]);
+     const fallbackLoader=new GLTFLoader();fallbackLoader.setCrossOrigin('anonymous');
      // Le modèle féminin déjà utilisé par la réceptionniste sert de secours fiable :
      // on crée plusieurs visiteurs humains, sans personnages provisoires en pâte à modeler.
-     const fallbackGltf=await loader.loadAsync('https://cdn.mint.gg/owned-artifacts/c30e2628483b2cbd5e8aabeac94eefcc7f9c33871aed26dc61262579017c80e9');
+     const fallbackGltf=await fallbackLoader.loadAsync('https://cdn.mint.gg/owned-artifacts/c30e2628483b2cbd5e8aabeac94eefcc7f9c33871aed26dc61262579017c80e9');
      if(!active||thisRun!==runToken)return;
      const fallbackClips=fallbackGltf.animations||[];
      const fallbackFind=patterns=>fallbackClips.find(c=>patterns.some(p=>p.test(c.name)))||null;
