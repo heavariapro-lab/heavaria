@@ -461,8 +461,8 @@ async function start3D(){
   const printTicket=()=>{
    receptionLine.textContent='Le réceptionniste saisit vos informations sur son ordinateur…';receptionist.rotation.y=.08;receptionistTyping=true;
    playReceptionAudio(9,12);
-   if(!window.heavariaPrinterAudio){window.heavariaPrinterAudio=new Audio('audio/bruit-imprimante/imprimante.mp3');window.heavariaPrinterAudio.preload='auto';window.heavariaPrinterAudio.volume=.48}
-   const printerAudio=window.heavariaPrinterAudio;printerAudio.pause();printerAudio.currentTime=0;printerAudio.play().catch(err=>console.warn('Ajoutez audio/bruit-imprimante/imprimante.mp3 pour activer le bruit de l’imprimante.',err));
+   if(!window.heavariaPrinterAudio){window.heavariaPrinterAudio=new Audio('audio/bruit-imprimante/imprimante.mp3.mp3');window.heavariaPrinterAudio.preload='auto';window.heavariaPrinterAudio.volume=.48}
+   const printerAudio=window.heavariaPrinterAudio;printerAudio.pause();printerAudio.currentTime=0;printerAudio.play().catch(err=>console.warn('Ajoutez audio/bruit-imprimante/imprimante.mp3.mp3 pour activer le bruit de l’imprimante.',err));
    setTimeout(()=>{if(!active)return;printerAudio.pause();printerAudio.currentTime=0;receptionistTyping=false;ticketPrinted=true;if(ticketMesh)ticketMesh.visible=true;ticketPreview.hidden=false;receptionFoot.textContent='Votre billet est prêt. Cliquez dessus pour le récupérer.';speakReception('Et voilà votre billet ! Vous pouvez le récupérer juste ici, dans ma main.',13,17)},2800);
   };
   $('museumReceptionYes').addEventListener('click',()=>{
