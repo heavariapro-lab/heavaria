@@ -916,3 +916,7 @@
 .museum-modal-guide{margin-top:12px;padding:10px 15px;font-size:12px}
 .museum3d-sit{border:1px solid #d2b77f;background:#21180fe8;color:#f5e8d0;border-radius:22px;padding:9px 13px;font-size:10px;letter-spacing:.04em;cursor:pointer;margin-bottom:8px;box-shadow:0 4px 16px #0006}
 .museum3d-sit[hidden]{display:none}
+
+.museum3d-seat-hint{position:absolute;z-index:5;left:50%;bottom:72px;transform:translateX(-50%);padding:9px 14px;border:1px solid #b8985a;background:#17120dcc;color:#f4e7d0;font:10px/1.4 Arial,sans-serif;letter-spacing:.1em;text-align:center;white-space:nowrap;pointer-events:none}
+.museum3d-seat-hint[hidden]{display:none!important}
+@media(max-width:760px){.museum3d-seat-hint{display:none}}
