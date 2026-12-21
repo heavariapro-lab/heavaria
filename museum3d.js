@@ -2,12 +2,12 @@
 const $=id=>document.getElementById(id);
 const root=$('museumExperience'),intro=$('museumIntro'),hall=$('museumHall'),finale=$('museumFinale'),modal=$('museumArtModal');
 if(!root||!hall)return;
-let THREE,controls,renderer,scene,camera,raf=0,active=false,locked=false,works=[],paintings=[],selected=null;
+let THREE,controls,renderer,scene,camera,raf=0,active=false,locked=false,runToken=0,works=[],paintings=[],selected=null;
 let move={f:0,b:0,l:0,r:0},yawTouch=0,pitchTouch=0,lastTouch=null,clock,musicAudio=null,ambienceAudio=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const usable=a=>(a||[]).filter(w=>w&&w.image&&w.status!=='masque'&&w.status!=='masquee');
 function stopMuseumAudio(){[musicAudio,ambienceAudio].forEach(a=>{if(a){a.pause();a.currentTime=0}})}
-function close(){stopMuseumAudio();active=false;cancelAnimationFrame(raf);if(controls?.isLocked)controls.unlock();root.classList.remove('open','museum-first-person');root.setAttribute('aria-hidden','true');modal.classList.remove('open');document.body.style.overflow='';if(renderer){renderer.dispose();renderer.domElement.remove();renderer=null}}
+function close(){stopMuseumAudio();runToken++;active=false;cancelAnimationFrame(raf);if(controls?.isLocked)controls.unlock();root.classList.remove('open','museum-first-person');root.setAttribute('aria-hidden','true');modal.classList.remove('open');document.body.style.overflow='';if(renderer){renderer.dispose();renderer.domElement.remove();renderer=null}}
 function showDetails(w){if(!w)return;selected=w;$('museumModalImage').src=w.image;$('museumModalImage').alt=w.name||'Œuvre HEAVARIA';$('museumModalTitle').textContent=w.name||'Œuvre HEAVARIA';$('museumModalDescription').textContent=w.description||'';$('museumModalDimensions').textContent=w.dimensions?'Dimensions : '+w.dimensions:'';modal.classList.add('open');modal.setAttribute('aria-hidden','false');if(controls?.isLocked)controls.unlock()}
 function setHint(t){const e=$('museum3dHint');if(e)e.textContent=t}
 // Remonter les erreurs du moteur directement dans l'écran du musée au lieu de laisser un écran vide.
@@ -42,7 +42,7 @@ function setupMuseumAudio(){
  $id('museum3dCenter').addEventListener('click',startAmbience,{once:true});
 }
 async function start3D(){
- if(active)return;active=true;works=usable(window.HEAVARIA_WORKS||[]);
+ if(active)return;active=true;const thisRun=++runToken;works=usable(window.HEAVARIA_WORKS||[]);
  const {stage,canvas}=buildHUD();
  setupMuseumAudio();
  setHint('Chargement du musée 3D…');
@@ -296,7 +296,7 @@ async function start3D(){
      }catch(err){lastError=err;console.warn('Modèle visiteur indisponible :',url,err)}
     }
     if(!gltf?.scene)throw lastError||new Error('Aucun modèle humain n’a pu être chargé.');
-    if(!active)return;
+    if(!active||thisRun!==runToken)return;
     const clips=gltf.animations||[];
     const findClip=patterns=>clips.find(c=>patterns.some(p=>p.test(c.name)));
     const walkClip=findClip([/relaxed.*walk/i,/walk/i]);
@@ -348,6 +348,7 @@ async function start3D(){
     console.info('3 visiteurs humains réalistes chargés depuis un modèle CC0, cloné pour préserver les performances.');
     setHint('3 visiteurs réalistes présents dans la galerie.');
    }catch(err){
+    if(thisRun!==runToken)return;
     console.error('Chargement des visiteurs réalistes impossible :',err);
     setHint('Visiteurs indisponibles : le serveur du modèle 3D ne répond pas. Aucun personnage provisoire en pâte à modeler ne sera affiché.');
    }
