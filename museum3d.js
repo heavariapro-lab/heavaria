@@ -526,7 +526,7 @@ async function start3D(){
      console.info('Visiteurs de secours chargés : '+npcAgents.length);
     }catch(fallbackError){
      console.error('Échec du modèle de secours des visiteurs :',fallbackError);
-     setHint('Les visiteurs n’ont pas pu être téléchargés. Vérifiez la connexion puis relancez le musée.');
+     setHint('Chargement des visiteurs impossible : '+String(fallbackError?.message||fallbackError));
     }
    }
   })();
