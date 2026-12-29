@@ -117,7 +117,7 @@ const renderCalendar=()=>{
  const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate();
  $('monthLabel').textContent=month.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
  let h=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(x=>'<div class="dayname">'+x+'</div>').join('');
- for(let i=0;i<42;i++){let d=i-start+1,dt=new Date(y,m,d),inMonth=d>0&&d<=days,day=inMonth?d:d<1?prev+d:d-days,iso=dt.toISOString().slice(0,10),events=data.events.filter(e=>e.date===iso);h+='<div class="day '+(!inMonth?'muted ':'')+(iso===today()?'today':'')+'><span>'+day+'</span>'+events.map(e=>'<span class="eventdot" title="'+esc(e.title)+'">'+esc(e.title)+'</span>').join('')+'</div>'}
+ for(let i=0;i<42;i++){let d=i-start+1,dt=new Date(y,m,d),inMonth=d>0&&d<=days,day=inMonth?d:d<1?prev+d:d-days,iso=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),events=data.events.filter(e=>e.date===iso);h+='<div class="day '+(!inMonth?'muted ':'')+(iso===today()?'today':'')+'"><span>'+day+'</span>'+events.map(e=>'<span class="eventdot" title="'+esc(e.title)+'">'+esc(e.title)+'</span>').join('')+'</div>'}
  $('calendarGrid').innerHTML=h;
  $('eventList').innerHTML=data.events.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>'<div class="item"><div><strong>'+esc(e.title)+'</strong><small>'+new Date(e.date+'T12:00:00').toLocaleDateString('fr-FR')+' · '+esc(e.type)+'</small></div><div class="item-actions"><button class="mini" data-del-event="'+e.id+'">Retirer</button></div></div>').join('')||'<div class="empty">Aucun événement pour le moment.</div>';
 };
