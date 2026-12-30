@@ -44,13 +44,13 @@ const locked=()=>{const p=document.getElementById('page');fab.hidden=!p?.offsetP
 
 // Synchronisation des outils Mise en scène et Portfolio entre appareils
 const EXT='heavaria_creative_tools_v1';let seen=null;
-setInterval(()=>{try{if(!adminCloudReady)return;const local=localStorage.getItem(EXT),cloud=data.creative||null;
+setInterval(()=>{try{const admin=window.HEAVARIA_ADMIN;if(!admin?.ready)return;const local=localStorage.getItem(EXT),cloud=admin.data.creative||null;
  if(cloud&&cloud!==seen){seen=cloud;if(cloud!==local){localStorage.setItem(EXT,cloud);if(!sessionStorage.getItem('x3d-synced')){sessionStorage.setItem('x3d-synced','1');location.reload()}}}
- else if(local&&local!==seen){seen=local;data.creative=local;save()}}catch{}},2000);
+ else if(local&&local!==seen){seen=local;admin.data.creative=local;admin.save()}}catch{}},2000);
 
 // Verrouillage après 30 minutes d’inactivité
 let last=Date.now();['pointerdown','keydown','scroll','pointermove'].forEach(n=>addEventListener(n,()=>last=Date.now(),{passive:true}));
-setInterval(async()=>{if(Date.now()-last<18e5||fab.hidden)return;await saveAdminCloud();await supabaseClient.auth.signOut();location.reload()},30000);
+setInterval(async()=>{if(Date.now()-last<18e5||fab.hidden)return;await supabaseClient.auth.signOut({scope:'local'});location.reload()},30000);
 })();
 // Retire les onglets affichés en double
 setTimeout(()=>{const s=new Set();document.querySelectorAll('.workspace .tab').forEach(t=>{const k=t.dataset.tab||t.textContent.trim();if(s.has(k))t.hidden=true;else s.add(k)})},600);
