@@ -26,7 +26,7 @@ document.querySelectorAll('.eyebrow,.section-head,.story-copy,.contact-section>d
 
 
 // Catégories dynamiques et filtre par univers.
-function slugWork(value){return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+function slugWork(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
 function renderCategoryFilters(){const root=$('categoryFilters');if(!root)return;root.textContent='';const categories=[...new Set(works.map(w=>(w.category||'Autres').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));const add=(label,value)=>{const b=document.createElement('button');b.type='button';b.className='category-chip'+(value==='*'?' active':'');b.textContent=label;b.dataset.category=value;b.addEventListener('click',()=>{root.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('#gallery .art-card').forEach(card=>{card.hidden=value!=='*'&&card.dataset.category!==value})});root.append(b)};add('Toutes','*');categories.forEach(c=>add(c,c))}
 const originalRenderCard=renderCard;
 renderCard=function(w){const card=originalRenderCard(w);card.dataset.category=(w.category||'Autres').trim();return card};
