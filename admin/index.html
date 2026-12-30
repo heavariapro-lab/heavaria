@@ -227,4 +227,4 @@ function renderAdminNotifications(){const list=buildAdminNotifications(),root=$(
 $('adminNotifications')?.addEventListener('click',()=>{const p=$('adminNotificationPopover'),open=p.hidden;p.hidden=!open;$('adminNotifications').setAttribute('aria-expanded',String(open));renderAdminNotifications()});$('closeAdminNotifications')?.addEventListener('click',()=>{$('adminNotificationPopover').hidden=true;$('adminNotifications').setAttribute('aria-expanded','false')});
 renderTrash();renderAdminNotifications();const originalLoadAdminCloud=loadAdminCloud;loadAdminCloud=async(...args)=>{await originalLoadAdminCloud(...args);renderTrash();renderAdminNotifications()};document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='trash')renderTrash()}));
 })();
-</script></body></html>
+</script><script src="../admin-sales-studio.js" defer></script></body></html>
