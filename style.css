@@ -1080,3 +1080,38 @@ body.night-mode .expo-search-result:hover,body.night-mode .expo-search-result.is
 @media(max-width:1000px){.topbar-search{width:clamp(180px,27vw,260px)}.topbar nav{gap:16px}}
 @media(max-width:760px){.topbar{height:auto;min-height:70px;flex-wrap:wrap;padding:10px 5vw;gap:8px}.topbar-search{order:3;flex:1 0 100%;width:100%;height:40px}.topbar nav{gap:12px;font-size:11px}.expo-search-results{max-height:50vh}}
 @media(max-width:390px){.topbar nav{gap:8px}.topbar nav a{font-size:10px}}
+
+/* Passeport HEAVARIA — frise progressive et récompense */
+.passport-track{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;max-width:1050px;margin:0 auto}
+.passport-track:before{content:'';position:absolute;left:5%;right:5%;top:46px;height:2px;background:linear-gradient(90deg,#b8985a,#d7c8a9);opacity:.75}
+.passport-mission{position:relative;z-index:1;min-height:190px;padding:20px 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:9px;background:#f8f3e9;border:1px solid #cbbd9f;transition:filter .4s,opacity .4s,transform .3s}
+.passport-mission .passport-seal{background:#f8f3e9}
+.passport-mission strong{font:500 16px/1.2 var(--serif)}
+.passport-mission small{font-size:10px;line-height:1.45;color:var(--muted)}
+.passport-mission time{font-size:9px;color:#987b4d}
+.passport-mission.locked{filter:blur(4px);opacity:.48;user-select:none;pointer-events:none;transform:scale(.98)}
+.passport-mission.done{border-color:#b8985a;background:#fffaf0}
+.passport-mission-action{margin-top:5px;border:1px solid #b8985a;border-radius:22px;padding:7px 11px;background:transparent;color:var(--ink);font:11px var(--sans);cursor:pointer}
+.passport-mission-action:disabled{opacity:.45;cursor:not-allowed}
+.passport-reward{grid-column:1/-1;margin:25px auto 0;width:min(100%,650px);padding:35px 22px;text-align:center;background:#fffaf0;border:1px solid #b8985a;box-shadow:0 20px 45px #201b1718;animation:passportReveal .9s ease both}
+.passport-gift{font:48px var(--serif);color:#b8985a}
+.passport-reward h3{font:400 clamp(25px,4vw,38px) var(--serif);margin:8px 0}
+.passport-open-book{width:min(360px,90%);height:150px;margin:24px auto;perspective:700px;display:grid;place-items:center}
+.passport-open-page{width:100%;height:100%;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#f8eddd;background:linear-gradient(100deg,#4a3037,#81565d 49%,#4a3037);border:1px solid #c8a878;box-shadow:0 12px 25px #34272c33;transform-origin:center;animation:passportBookOpen 1.2s cubic-bezier(.2,.8,.2,1) both}
+.passport-open-page span{font:9px var(--sans);letter-spacing:4px;color:#e3cda9}
+.passport-open-page strong{font:58px var(--serif);line-height:1;color:#f0d7a8}
+.passport-open-page small{font:12px var(--sans)}
+.passport-reward-copy{color:var(--muted);font:italic 16px var(--serif)}
+.passport-voucher-corner{position:fixed;right:18px;bottom:18px;z-index:45;border:1px solid #b8985a;border-radius:28px;padding:12px 17px;background:#34272c;color:#fff4df;box-shadow:0 8px 24px #201b1733;font:12px var(--sans);cursor:pointer}
+.passport-next-teaser{grid-column:1/-1;margin-top:30px;text-align:center;padding:25px 20px;border:1px solid #cbbd9f;background:#f4eee3}
+.passport-next-teaser .eyebrow{margin-bottom:10px;color:#987b4d}
+.passport-next-teaser strong{font:400 20px/1.4 var(--serif)}
+.passport-teaser-track{display:flex;justify-content:center;gap:9px;margin:20px auto 0;max-width:320px}
+.passport-teaser-track i{height:13px;flex:1;background:#c9bda9;filter:blur(4px);opacity:.7}
+.passport-voucher-feedback{font-size:12px;color:var(--muted)}
+@keyframes passportReveal{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:none}}
+@keyframes passportBookOpen{from{transform:rotateY(-75deg) scale(.8);opacity:.2}to{transform:rotateY(0) scale(1);opacity:1}}
+body.night-mode .passport-mission,body.night-mode .passport-next-teaser{background:#2b2630;border-color:#554650;color:#eee8df}
+body.night-mode .passport-mission .passport-seal{background:#2b2630}
+@media(max-width:760px){.passport-section{padding:72px 6vw}.passport-heading{grid-template-columns:1fr;gap:16px;margin-bottom:28px}.passport-track{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.passport-track:before{display:none}.passport-mission{min-height:165px;padding:15px 9px}.passport-mission strong{font-size:14px}.passport-mission small{font-size:9px}.passport-voucher-corner{right:10px;bottom:10px;padding:10px 13px}.passport-reward{padding:27px 14px}.passport-open-book{height:130px}.story-stamp,.commission-orbit{display:none!important}}
+@media(prefers-reduced-motion:reduce){.passport-reward,.passport-open-page{animation:none}}
