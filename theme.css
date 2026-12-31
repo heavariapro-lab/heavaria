@@ -29,3 +29,14 @@ body.night-mode .hv-line i,body.night-mode .hv-gift{background:#1d1f40;color:#f4
 .hv-book{width:100vw;height:100dvh;margin:0;box-sizing:border-box;overflow:auto}
 body.night-mode .topbar .brand img{filter:brightness(0) invert(1)}
 body.night-mode .music-player{background:#191b38!important;color:#f4efe6!important;border-color:rgba(217,185,120,.3)!important}body.night-mode .music-player p,body.night-mode .music-player button{color:#f4efe6!important}
+/* Mode clair */
+body:not(.night-mode){--paper:#fffaf5;--paper2:#f7ebe4;--muted:#75667a;--blue:#4a55b8;background:#fffaf5}
+body:not(.night-mode) .topbar{background:rgba(255,250,245,.86)!important;backdrop-filter:blur(16px);box-shadow:0 8px 30px rgba(111,70,110,.09)}
+body:not(.night-mode) .gallery-section{background:radial-gradient(60% 40% at 0 0,#ffe1e8,transparent),radial-gradient(60% 45% at 100% 35%,#e1e7ff,transparent),radial-gradient(70% 40% at 20% 100%,#ffedd0,transparent),#fffaf5!important}
+body:not(.night-mode) .ideas-section,body:not(.night-mode) .story-section{background:radial-gradient(70% 70% at 100% 0,#dfeaf9,transparent),linear-gradient(170deg,#fff7ef,#fbeaf0)!important}
+body:not(.night-mode) .art-card{background:#fff!important;border:1px solid #f0e2dc!important;border-radius:20px!important;overflow:hidden;box-shadow:0 14px 36px rgba(111,70,110,.11);transition:transform .35s,box-shadow .35s}
+body:not(.night-mode) .art-card:hover{transform:translateY(-7px);box-shadow:0 26px 55px rgba(111,70,110,.2)}
+body:not(.night-mode) .section-head h2 em{background:linear-gradient(100deg,#4a55b8,#c2577f,#d99a55);-webkit-background-clip:text;background-clip:text;color:transparent}
+body:not(.night-mode) .eyebrow{color:#b0607f}
+body:not(.night-mode) .pill.dark{background:linear-gradient(105deg,#37306b,#8a3f6d)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 10px 24px rgba(100,50,110,.25)}
+body:not(.night-mode) .idea-form{background:#ffffffd9!important;border:1px solid #f0e2dc;border-radius:24px;box-shadow:0 20px 50px rgba(111,70,110,.1)}

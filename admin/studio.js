@@ -26,15 +26,27 @@ const paint=()=>{const total=(+mins.value||1)*6e4;let ms=mode.value==='down'?Mat
 function toggle(){if(on){base=elapsed();on=false}else{since=Date.now();on=true}go.textContent=on?'Pause':'Démarrer';insp.hidden=on}
 const reset=()=>{if(on)toggle();base=0;paint()};
 bar.append(mode,mins);const go=button(bar,'Démarrer',toggle);button(bar,'Remettre à zéro',reset);mode.onchange=()=>{mins.hidden=mode.value==='up';reset()};mins.oninput=reset;
-const scenes=[['aurore','Aurore'],['ocean','Océan'],['couchant','Coucher de soleil'],['etoiles','Nuit étoilée']],bg=make('select');bg.setAttribute('aria-label','Fond animé');scenes.forEach(([v,l])=>bg.add(new Option(l,v)));bg.onchange=()=>{at.dataset.scene=bg.value;try{localStorage.setItem('heavaria_scene',bg.value)}catch{}};bar.append(bg);
-try{bg.value=localStorage.getItem('heavaria_scene')||'aurore'}catch{}at.dataset.scene=bg.value||'aurore';
+const scenes=[['sakura','Fuji aux cerisiers'],['couchant','Coucher de soleil'],['nuit','Nuit aux lucioles'],['pluie','Jour de pluie'],['gif','Mon GIF']],bg=make('select'),layer=make('div','decor'),gif=make('input');
+bg.setAttribute('aria-label','Fond animé');scenes.forEach(([v,l])=>bg.add(new Option(l,v)));gif.placeholder='Lien de ton GIF (se termine par .gif)';
+const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
+function scene(){gif.hidden=bg.value!=='gif';layer.textContent='';if(bg.value==='gif'&&gif.value){const i=make('img');i.alt='';i.referrerPolicy='no-referrer';i.src=gif.value;i.onerror=()=>{layer.innerHTML=window.HEAVARIA_DECOR('sakura');gif.value='';gif.placeholder='Ce lien n’affiche pas d’image : copie « l’adresse de l’image »'};layer.append(i)}else layer.innerHTML=window.HEAVARIA_DECOR(bg.value)}
+bg.onchange=()=>{pref('heavaria_scene',bg.value);scene()};gif.onchange=()=>{pref('heavaria_gif',gif.value.trim());scene()};bar.append(bg,gif);
+const gifs=make('a','jour-save','Trouver un GIF ↗');gifs.href='https://giphy.com/search/anime-landscape-japan';gifs.target='_blank';gifs.rel='noopener';bar.append(gifs);
+gif.value=pref('heavaria_gif')||'';const saved=pref('heavaria_scene');bg.value=scenes.some(x=>x[0]===saved)?saved:'sakura';at.prepend(layer);scene();
 const ideas=['painting cerisiers japonais acrylique','painting coucher de soleil mer acrylique','painting porte bleue grecque','painting champ de lavande','painting nuit étoilée paysage','painting fleurs texture relief','painting montagne minimaliste','painting ruelle méditerranéenne'];let n=Math.floor(Math.random()*ideas.length);
 const link=make('a','jour-save','Voir sur Pinterest ↗');link.target='_blank';link.rel='noopener';
 const next=()=>{const q=ideas[n++%ideas.length];theme.textContent='Idée : '+q.replace('painting ','');link.href='https://www.pinterest.com/search/pins/?q='+encodeURIComponent(q)};next();setInterval(()=>{if(at.open&&!on)next()},9000);
-const board=make('input');board.placeholder='Colle le lien de ton tableau Pinterest pour voir ses images ici';
-function embed(){const url=read('pinterest');frame.textContent='';if(!url)return;board.value=url;const a=make('a');a.href=url;a.dataset.pinDo='embedBoard';a.dataset.pinBoardWidth='700';a.dataset.pinScaleHeight='300';frame.append(a);$('pinit')?.remove();delete window.PinUtils;const s=make('script');s.id='pinit';s.src='https://assets.pinterest.com/js/pinit.js';document.body.append(s)}
-board.onchange=()=>{const u=board.value.trim();if(u&&!/^https:\/\/([a-z]+\.)?pinterest\.[a-z.]+\//.test(u)){alert('Ce lien n’est pas un lien Pinterest.');return}if(store('pinterest',u))embed()};
-insp.append(theme,link,board,frame);at.append(time,bar,insp);paint();setInterval(()=>{if(on)paint()},250);
+const board=make('input'),note=make('p');board.placeholder='Colle un lien : image, épingle ou tableau Pinterest';
+const links=()=>read('links')||(read('pinterest')?[read('pinterest')]:[]);
+function embed(){const list=links();frame.textContent='';frame.className='gallery';list.forEach((url,i)=>{const card=make('figure'),del=make('button','','×');del.title='Retirer';del.onclick=()=>{if(store('links',list.filter((_,j)=>j!==i)))embed()};
+ const pin=url.match(/pinterest\.[a-z.]+\/pin\/(?:[^/]*--)?(\d+)/);
+ if(pin){const f=make('iframe');f.src='https://assets.pinterest.com/ext/embed.html?id='+pin[1];f.title='Épingle Pinterest';card.append(f)}
+ else if(/pinterest\.[a-z.]+\/[^/]+\/[^/]+/.test(url)){const a=make('a');a.href=url;a.dataset.pinDo='embedBoard';a.dataset.pinBoardWidth='600';a.dataset.pinScaleHeight='300';card.append(a);$('pinit')?.remove();delete window.PinUtils;setTimeout(()=>{const sc=make('script');sc.id='pinit';sc.src='https://assets.pinterest.com/js/pinit.js';document.body.append(sc)})}
+ else{const im=make('img');im.alt='Inspiration';im.referrerPolicy='no-referrer';im.src=url;im.onerror=()=>{im.replaceWith(make('p','','Ce lien ne donne pas d’image. Appuie longuement (ou clic droit) sur l’image → « Copier l’adresse de l’image ».'))};card.append(im)}
+ card.append(del);frame.append(card)})}
+board.onchange=()=>{const u=board.value.trim();note.textContent='';if(!u)return;if(/\/\/pin\.it\//.test(u)){note.textContent='Les liens courts pin.it ne s’affichent pas. Ouvre-le, puis copie l’adresse complète (…/pin/123…).';return}if(!u.startsWith('https://')){note.textContent='Le lien doit commencer par https://';return}if(store('links',[u,...links().filter(x=>x!==u)].slice(0,12))){board.value='';embed()}};
+insp.append(theme,link,board,note,frame);
+at.append(time,bar,insp);paint();setInterval(()=>{if(on)paint()},250);
 
 // Signature dessinée pour les certificats
 const sg=full('plain','Ma signature'),cv=make('canvas'),g=cv.getContext('2d');cv.width=900;cv.height=300;sg.append(make('p','','Signe avec ton doigt ou la souris.'),cv);
