@@ -1115,3 +1115,60 @@ body.night-mode .passport-mission,body.night-mode .passport-next-teaser{backgrou
 body.night-mode .passport-mission .passport-seal{background:#2b2630}
 @media(max-width:760px){.passport-section{padding:72px 6vw}.passport-heading{grid-template-columns:1fr;gap:16px;margin-bottom:28px}.passport-track{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.passport-track:before{display:none}.passport-mission{min-height:165px;padding:15px 9px}.passport-mission strong{font-size:14px}.passport-mission small{font-size:9px}.passport-voucher-corner{right:10px;bottom:10px;padding:10px 13px}.passport-reward{padding:27px 14px}.passport-open-book{height:130px}.story-stamp,.commission-orbit{display:none!important}}
 @media(prefers-reduced-motion:reduce){.passport-reward,.passport-open-page{animation:none}}
+
+
+/* HEAVARIA — hero editorial redesign */
+.hero{
+  min-height: min(760px, calc(100svh - 76px));
+  height:auto;
+  max-height:none;
+  padding:clamp(105px,12vw,155px) clamp(24px,8vw,130px) 105px;
+  background:
+    radial-gradient(ellipse at 78% 28%,rgba(190,157,126,.19),transparent 34%),
+    linear-gradient(118deg,#f7f2e9 0%,#f2ece1 52%,#e9e1d5 100%);
+  isolation:isolate;
+}
+.hero:after{
+  content:"";position:absolute;inset:22px;border:1px solid rgba(126,103,78,.2);
+  pointer-events:none;z-index:0;
+}
+.hero-copy{max-width:620px;padding:clamp(22px,3vw,42px) 0;z-index:4}
+.hero-copy>.eyebrow{display:flex;align-items:center;gap:12px;color:#8b765f;letter-spacing:.28em;margin-bottom:26px}
+.hero-copy>.eyebrow:before{content:"";width:34px;height:1px;background:#b69b76}
+.hero h1{
+  font-size:clamp(68px,10.5vw,150px);letter-spacing:.055em;line-height:.86;
+  color:#29251f;margin:0 0 28px;text-shadow:0 2px 0 rgba(255,255,255,.5)
+}
+.hero-line{font-size:clamp(25px,3vw,41px);line-height:1.13;color:#383128;margin-bottom:18px}
+.hero-line em{color:#71889a}
+.hero-text{max-width:390px;color:#776e62;font-size:14px;line-height:1.85}
+.hero-actions{gap:12px;margin-top:27px}
+.hero-actions .pill{margin-top:0;min-height:48px;padding:13px 19px;gap:17px}
+.hero-actions .museum-launch{background:#29251f;color:#f8f2e8;border-color:#29251f}
+.hero-actions .museum-launch-mark{color:#d7bd91}
+.hero-actions .pill.outline{background:rgba(255,255,255,.36);border-color:#b9aa96;color:#51483d}
+.hero-glow{width:620px;height:620px;right:4%;top:5%;background:radial-gradient(circle,rgba(179,151,119,.24),transparent 68%);z-index:0}
+.hero-art{border:9px solid #faf7f0;outline:1px solid rgba(111,91,67,.3);box-shadow:0 26px 65px rgba(48,38,27,.2);background:#eee5d7}
+.hero-art-one{width:clamp(190px,21vw,300px);height:clamp(260px,31vw,420px);right:13%;top:15%;transform:rotate(4deg)}
+.hero-art-two{width:clamp(145px,16vw,225px);height:clamp(190px,23vw,310px);right:3.5%;bottom:8%;transform:rotate(-6deg)}
+.hero-art:before{content:"";position:absolute;inset:0;border:1px solid rgba(255,255,255,.65);z-index:1;pointer-events:none}
+.hero-caption{left:clamp(24px,8vw,130px);bottom:31px;color:#877967;font-size:13px;letter-spacing:.04em}
+@media(max-width:900px){
+ .hero{min-height:760px;padding:125px 7vw 330px;align-items:flex-start}
+ .hero-copy{max-width:620px}
+ .hero-art-one{right:9%;top:auto;bottom:8%;width:30vw;height:39vw;min-width:155px;min-height:205px}
+ .hero-art-two{right:48%;bottom:3%;width:24vw;height:31vw;min-width:125px;min-height:165px}
+ .hero-caption{bottom:18px}
+}
+@media(max-width:600px){
+ .hero{min-height:790px;padding:112px 26px 330px}
+ .hero:after{inset:12px}
+ .hero h1{font-size:clamp(57px,15vw,88px);margin-bottom:22px}
+ .hero-line{font-size:27px}
+ .hero-text{font-size:13px;max-width:340px}
+ .hero-actions{width:100%;max-width:340px;margin:20px 0 0!important;align-items:stretch!important}
+ .hero-actions .pill{width:100%;min-height:46px;padding:12px 15px}
+ .hero-art-one{right:8%;bottom:7%;width:39vw;height:51vw;min-width:145px;min-height:190px}
+ .hero-art-two{right:48%;bottom:3%;width:30vw;height:39vw;min-width:112px;min-height:148px}
+ .hero-caption{left:26px;bottom:17px;font-size:11px}
+}
