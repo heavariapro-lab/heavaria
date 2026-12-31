@@ -1,49 +1,62 @@
+// HEAVARIA — Gouache, la petite guide qui passe la tête
 (()=>{'use strict';
-if(document.getElementById('lumi-launcher'))return;
-const knowledge=()=>{const cards=[...document.querySelectorAll('.art-card')].map(c=>({title:c.querySelector('h3')?.textContent?.trim()||c.querySelector('img')?.alt||'Œuvre',text:c.innerText.replace(/\\s+/g,' ').trim(),img:c.querySelector('img')?.getAttribute('src')}));return cards};
-const answers=[
-{keys:['bonjour','salut','coucou','hello','bonsoir','hey'],reply:'Bonjour et bienvenue chez HEAVARIA ! ✨ Je suis Lumi, ta guide. Tu peux me poser tes questions sur les œuvres, les commandes, la visite, l’artiste ou même me demander de t’aider à choisir un tableau.'},
-{keys:['heavaria','c est quoi','c’est quoi','univers','concept','marque'],reply:'HEAVARIA est un univers artistique autour de créations originales peintes à la main. La galerie rassemble des tableaux qui invitent à faire entrer un peu de couleur, de poésie et de personnalité dans son intérieur. 💙'},
-{keys:['artiste','qui a peint','qui est derriere','histoire','créatrice','parcours'],reply:'HEAVARIA est porté par une jeune créatrice passionnée par l’art, les ambiances et la décoration. La rubrique « Mon histoire » te permet d’en découvrir davantage sur sa démarche et son univers.'},
-{keys:['commander','acheter','achat','prix','disponible','vente','vendre','réserver','reservation'],reply:'Pour acheter une œuvre, commence par ouvrir sa fiche dans la galerie : tu y trouveras son nom, son statut et les informations affichées. Pour confirmer le prix, la disponibilité ou les modalités de commande, écris directement à HEAVARIA : https://linktr.ee/heavaria.pro'},
-{keys:['contact','email','instagram','reseaux','réseaux','linktree','joindre','contacter'],reply:'Avec plaisir ! Tous les moyens de contact et les réseaux de HEAVARIA sont regroupés ici : https://linktr.ee/heavaria.pro 💌'},
-{keys:['favori','favoris','coeur','coup de cœur','selection'],reply:'Tu peux enregistrer tes œuvres préférées dans tes favoris depuis leur fiche. C’est pratique pour comparer tranquillement tes coups de cœur et les retrouver ensuite.'},
-{keys:['newsletter','actualite','actualité','nouveauté','nouvelle création'],reply:'La rubrique « Une lettre de l’atelier » est prévue pour recevoir les nouvelles de HEAVARIA et les prochaines créations. 🌷'},
-{keys:['musée','musee','visite','visiter','3d','immersion'],reply:'Pour visiter le musée, utilise le bouton « Visiter le musée » sur la page d’accueil. Tu pourras explorer le décor immersif et ouvrir les espaces pour découvrir les œuvres.'},
-{keys:['idee','idée','suggestion','proposer'],reply:'Une idée pour améliorer HEAVARIA ? La « Boîte à idées » permet de partager une suggestion, un thème ou une expérience que tu aimerais voir apparaître.'},
-{keys:['livre d’or','livre dor','avis','commentaire','témoignage'],reply:'Tu peux laisser un petit mot dans le livre d’or après ta visite. Les messages sont relus avant publication.'},
-{keys:['tableau','oeuvre','œuvre','peinture','collection','galerie'],reply:'Bien sûr ! Parcours la galerie et sélectionne un tableau pour ouvrir sa fiche. Je peux aussi t’aider à retrouver une œuvre si tu me donnes son nom ou quelques mots de sa description.'},
-{keys:['cadeau','offrir','anniversaire'],reply:'Un tableau peut être une belle idée de cadeau, surtout si tu connais les couleurs ou l’univers de la personne. Regarde les œuvres disponibles dans la galerie et contacte HEAVARIA pour vérifier les possibilités.'},
-{keys:['livraison','expedition','expédition','envoi','colis','frais de port'],reply:'Les modalités d’envoi et les frais peuvent dépendre de l’œuvre et de la destination. Pour obtenir une information exacte avant de commander, contacte HEAVARIA ici : https://linktr.ee/heavaria.pro'},
-{keys:['taille','dimension','format','mesure'],reply:'Les dimensions sont propres à chaque création. Ouvre la fiche du tableau qui t’intéresse pour consulter les détails, ou demande confirmation à HEAVARIA.'},
-{keys:['entretien','nettoyer','nettoyage','conserver','abimer','abîmer'],reply:'Pour préserver une œuvre, évite l’humidité, le soleil direct prolongé et les produits nettoyants. Dépoussière délicatement avec un chiffon doux et sec, sans frotter la peinture.'},
-{keys:['personnalis','sur mesure','commande spéciale','commande speciale'],reply:'Tu souhaites une création personnalisée ? Explique ton idée, les couleurs et le format souhaité à HEAVARIA via https://linktr.ee/heavaria.pro. La faisabilité pourra être confirmée directement.'},
-{keys:['merci','thanks','thank you'],reply:'Avec grand plaisir ! 🌸 Je reste disponible pour t’aider à explorer HEAVARIA.'},
-{keys:['au revoir','à bientôt','a bientot','bye'],reply:'À très bientôt dans l’univers HEAVARIA ! 💙 Merci pour ta visite.'}
-];
-const root=document.createElement('div');root.id='lumi-widget';root.innerHTML=`
-<div class="lumi-peek-wrap"><div id="lumi-teaser" role="status">Vous avez des questions ?<br><strong>Écrivez à Lumi !</strong></div><button id="lumi-launcher" aria-label="Ouvrir Lumi, l’assistante HEAVARIA"><span class="lumi-orbit">✦</span><span class="lumi-face"><i></i><i></i><b></b></span><span class="lumi-launch-text">Lumi</span></button><button id="lumi-hide" aria-label="Masquer Lumi" title="Masquer Lumi">×</button></div><button id="lumi-show" hidden aria-label="Faire réapparaître Lumi">✦ Lumi</button>
-<section id="lumi-panel" aria-label="Discussion avec Lumi" hidden><header class="lumi-head"><div class="lumi-avatar"><span>✦</span></div><div><strong>Lumi</strong><small>Votre petite guide HEAVARIA · en ligne</small></div><button id="lumi-close" aria-label="Fermer">×</button></header><div class="lumi-welcome"><span class="lumi-sparkle">✧</span><p>Bienvenue dans mon petit coin !</p><small>Je suis là pour t’aider à explorer HEAVARIA.</small></div><div id="lumi-messages" aria-live="polite"><div class="lumi-msg bot">Coucou ! 🌷 Que souhaites-tu découvrir aujourd’hui ?</div></div><div class="lumi-suggestions"><button>Les tableaux</button><button>À propos de l’artiste</button><button>Comment acheter ?</button></div><label class="lumi-history-consent"><input id="lumi-history-optin" type="checkbox"><span>J’accepte l’enregistrement de cet échange pour l’historique HEAVARIA, consultable par l’administration. Sans accord, la discussion reste temporaire.</span></label><form id="lumi-form"><input id="lumi-input" maxlength="700" autocomplete="off" placeholder="Écris ta question…" aria-label="Votre question"><button aria-label="Envoyer">➤</button></form><footer>Une question sans réponse ? <a href="https://linktr.ee/heavaria.pro" target="_blank" rel="noopener">Contacter HEAVARIA ↗</a></footer></section>`;
+if(document.getElementById('lumi-widget'))return;
+const CONTACT='https://linktr.ee/heavaria.pro';
+const root=document.createElement('div');root.id='lumi-widget';
+root.innerHTML=`<button type="button" id="lumi-peek" aria-label="Écrire à Gouache, la guide HEAVARIA">
+<svg viewBox="0 0 120 120" aria-hidden="true"><g class="g-head">
+<path d="M62 14C92 18 108 44 104 70C100 97 76 108 54 103C30 98 16 80 19 58C22 34 40 11 62 14Z" fill="#f7c9d6"/>
+<path d="M28 34C34 8 74 0 92 24C74 20 52 24 28 34Z" fill="#3158b8"/><circle cx="63" cy="9" r="5" fill="#3158b8"/>
+<g class="g-eyes"><ellipse cx="47" cy="58" rx="10" ry="12" fill="#fff"/><ellipse cx="76" cy="60" rx="10" ry="12" fill="#fff"/><g class="g-look"><circle cx="47" cy="59" r="5.5" fill="#201b17"/><circle cx="76" cy="61" r="5.5" fill="#201b17"/><circle cx="49" cy="57" r="1.8" fill="#fff"/><circle cx="78" cy="59" r="1.8" fill="#fff"/></g></g>
+<path d="M52 78Q61 87 72 79" fill="none" stroke="#8c3f5b" stroke-width="3.5" stroke-linecap="round"/><circle cx="35" cy="73" r="6" fill="#ee8fab" opacity=".7"/><circle cx="88" cy="76" r="6" fill="#ee8fab" opacity=".7"/></g>
+<g fill="#f7c9d6" stroke="#e59ab1" stroke-width="2"><ellipse cx="108" cy="48" rx="10" ry="8"/><ellipse cx="106" cy="92" rx="10" ry="8"/></g></svg></button>
+<div id="lumi-teaser">Coucou ! Écris-moi ✎</div><button type="button" id="lumi-hide" aria-label="Masquer Gouache">×</button><button type="button" id="lumi-show" hidden>✎ Gouache</button>
+<section id="lumi-panel" aria-label="Discussion avec Gouache" hidden><header><div><strong>Gouache</strong><small>Guide automatique de la galerie</small></div><button type="button" id="lumi-close" aria-label="Fermer">×</button></header><div id="lumi-messages" aria-live="polite"></div><div id="lumi-chips"></div><label class="lumi-history-consent"><input id="lumi-history-optin" type="checkbox"><span>J’accepte l’enregistrement de cet échange pour l’historique HEAVARIA, consultable par l’administration. Sans accord, la discussion reste temporaire.</span></label><form id="lumi-form"><input id="lumi-input" maxlength="300" autocomplete="off" placeholder="Écris-moi…" aria-label="Ton message"><button aria-label="Envoyer">➤</button></form></section>`;
 document.body.append(root);
-const panel=root.querySelector('#lumi-panel'),messages=root.querySelector('#lumi-messages'),input=root.querySelector('#lumi-input'),historyOptin=root.querySelector('#lumi-history-optin');
-const historyConversationId=sessionStorage.getItem('heavaria_lumi_conversation')||crypto.randomUUID();sessionStorage.setItem('heavaria_lumi_conversation',historyConversationId);
-const saveHistory=async(role,content)=>{if(!historyOptin.checked)return;const cfg=window.HEAVARIA_CONFIG||{};if(!window.supabase||!cfg.url||!cfg.anonKey)return;try{const client=window.supabase.createClient(cfg.url,cfg.anonKey);await client.from('lumi_messages').insert({conversation_id:historyConversationId,role,content:String(content).slice(0,700)})}catch(e){console.warn('Historique Lumi indisponible',e)}};
-const launcher=root.querySelector('#lumi-launcher'),teaser=root.querySelector('#lumi-teaser'),hideButton=root.querySelector('#lumi-hide'),showButton=root.querySelector('#lumi-show');
-launcher.onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden){input.focus();teaser.classList.add('lumi-teaser-dismissed')}};
-root.querySelector('#lumi-close').onclick=()=>panel.hidden=true;
-hideButton.onclick=()=>{panel.hidden=true;root.classList.add('lumi-is-hidden');showButton.hidden=false};
-showButton.onclick=()=>{root.classList.remove('lumi-is-hidden');showButton.hidden=true;teaser.classList.remove('lumi-teaser-dismissed')};
-setTimeout(()=>teaser.classList.add('lumi-teaser-dismissed'),8500);
-const add=(text,who='bot')=>{const el=document.createElement('div');el.className='lumi-msg '+who;el.textContent=text;messages.append(el);messages.scrollTop=messages.scrollHeight;saveHistory(who,text)};
-function reply(q){const s=q.toLocaleLowerCase('fr').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-z0-9\\s]/g,' ').replace(/\\s+/g,' ').trim();const hit=answers.find(a=>a.keys.some(k=>{const key=k.toLocaleLowerCase('fr').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-z0-9\\s]/g,' ').trim();return s.includes(key)}));if(hit)return hit.reply;
-const arts=knowledge();const art=arts.find(a=>{const title=a.title.toLocaleLowerCase('fr').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');return s.includes(title)||title.split(/\\s+/).some(w=>w.length>3&&s.includes(w))});
-if(art)return 'Tu parles de « '+art.title+' » ! '+(art.text||'Ouvre sa fiche dans la galerie pour consulter ses informations.')+' Si tu veux connaître un détail qui n’apparaît pas sur la fiche, écris à HEAVARIA : https://linktr.ee/heavaria.pro';
-if(/^(qui es tu|tu es qui|comment tu t appelles)$/.test(s))return 'Je suis Lumi, la petite guide virtuelle de HEAVARIA ! ✨ Je peux t’aider à découvrir la galerie et à trouver les bonnes informations.';
-if(/(choisir|conseil|quel tableau|quelle oeuvre|lequel)/.test(s))return 'Je peux t’aider à choisir ! 💙 Dis-moi plutôt ce que tu aimes : les fleurs, les paysages, les couleurs douces ou les compositions plus audacieuses. Tu peux aussi parcourir toutes les œuvres dans la galerie.';
-if(/(bonjour|salut|coucou)/.test(s))return 'Coucou ! 🌷 Bienvenue chez HEAVARIA. Qu’aimerais-tu découvrir ?';
-if(s.endsWith('?')||/^(pourquoi|comment|quand|ou|où|qui|quel|quelle|combien|est ce|y a t il)/.test(s))return 'Merci pour ta question ! 🌸 Je ne veux pas inventer une information. Je peux répondre aux questions sur la galerie, les œuvres, l’univers HEAVARIA, les favoris et la visite. Pour une information précise qui n’est pas affichée, l’équipe pourra te répondre ici : https://linktr.ee/heavaria.pro';
-return 'Je t’écoute ! ✨ Tu peux me demander de t’expliquer une rubrique, de retrouver une œuvre, de connaître les étapes pour acheter ou de découvrir l’univers HEAVARIA. Pour les questions très spécifiques, je te mets en contact avec HEAVARIA : https://linktr.ee/heavaria.pro'}
-const send=q=>{q=q.trim();if(!q)return;add(q,'user');input.value='';const typing=document.createElement('div');typing.className='lumi-msg bot lumi-typing';typing.textContent='Lumi réfléchit…';messages.append(typing);setTimeout(()=>{typing.remove();add(reply(q))},420)};
-root.querySelector('#lumi-form').onsubmit=e=>{e.preventDefault();send(input.value)};
-root.querySelectorAll('.lumi-suggestions button').forEach(b=>b.onclick=()=>send(b.textContent));
+const $=id=>root.querySelector('#'+id),panel=$('lumi-panel'),box=$('lumi-messages'),input=$('lumi-input'),chips=$('lumi-chips'),peek=$('lumi-peek');
+const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const works=()=>(window.HEAVARIA_WORKS||[]).filter(w=>w.status!=='masque'&&w.status!=='masquee');
+// tolère une faute de frappe
+function near(a,b){if(a===b)return true;if(a.length<4||Math.abs(a.length-b.length)>1)return false;let i=0,j=0,miss=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++miss>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return miss+(a.length-i)+(b.length-j)<=1}
+const has=(words,list)=>list.split(' ').some(k=>words.some(w=>near(w,k)));
+let last=null;
+const find=words=>works().map(w=>({w,n:norm(w.name).split(' ').filter(t=>t.length>2&&!['the','les','des'].includes(t)).filter(t=>words.some(x=>near(x,t))).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n)[0]?.w;
+const open=w=>['Ouvrir « '+w.name+' »',()=>{panel.hidden=true;openLightbox(w)}];
+const go=(label,id)=>[label,()=>{panel.hidden=true;document.getElementById(id)?.scrollIntoView({behavior:'smooth'})}];
+const press=(label,selector)=>[label,()=>{panel.hidden=true;document.querySelector(selector)?.click()}];
+const contact=['Contacter HEAVARIA ↗',()=>window.open(CONTACT,'_blank','noopener')];
+const themes=[['fleur fleurs floral nature jardin','fleur flor pot invasion rose'],['mer bleu ocean eau ciel','azur blue bleu mer ciel eau'],['nuit sombre etoiles lune','nuit night etoile lune'],['voyage pays japon maroc paysage montagne','fuji marrakech porte mont'],['doux douce calme apaisant rose pastel','rose doux fleur azur']];
+const about=w=>'« '+w.name+' » — '+(w.description||'Sa description arrive bientôt.')+(w.dimensions?'\nDimensions : '+w.dimensions+'.':'');
+function answer(q){
+ const words=norm(q).split(' '),named=find(words),w=named||last;
+ if(has(words,'acheter achat prix combien coute vendre vente commander commande reserver'))return['Ici, c’est une exposition : on admire, rien ne s’achète sur le site. Pour toute question sur une toile, écris directement à HEAVARIA.',[contact]];
+ if(has(words,'taille dimension dimensions format mesure grand'))return w?[w.dimensions?'« '+w.name+' » mesure '+w.dimensions+'.':'Les dimensions de « '+w.name+' » ne sont pas encore indiquées.',[open(w),contact]]:['De quelle toile veux-tu les dimensions ? Donne-moi son nom.',[]];
+ if(named){last=named;return[about(named),[open(named)]]}
+ for(const [ask,match] of themes)if(has(words,ask)){const list=works().filter(a=>match.split(' ').some(k=>norm(a.name+' '+a.description).includes(k))).slice(0,3);if(list.length){last=list[0];return['Ça devrait te plaire :',list.map(open)]}}
+ if(has(words,'combien nombre liste toutes toiles tableaux oeuvres oeuvre galerie collection'))return['La galerie présente '+works().length+' œuvres : '+works().map(a=>a.name).join(', ')+'.',[go('Voir la galerie','galerie')]];
+ if(has(words,'surprends hasard choisis choisir conseil conseille montre prefere')){const l=works();if(l.length){last=l[Math.floor(Math.random()*l.length)];return['Je te propose « '+last.name+' ».',[open(last)]]}}
+ if(has(words,'musee visite visiter immersion'))return['Le musée immersif t’attend.',[press('Visiter le musée','#museumLaunch'),go('Aller à l’accueil','accueil')]];
+ if(has(words,'passeport quete quetes cadeau bon tampon reduction recompense'))return['Ton passeport t’attend : relève les quêtes, et le cadeau au bout de la frise finira par s’ouvrir…',[go('Voir mon passeport','passeport')]];
+ if(has(words,'sombre nocturne nuit theme clair')&&has(words,'mode theme'))return['Je change l’ambiance ?',[press('Basculer jour / nuit','#nightModeToggle')]];
+ if(has(words,'musique chanson playlist ecouter'))return['Ce sont les morceaux écoutés pendant les séances de peinture.',[press('Écouter','#musicPlay')]];
+ if(has(words,'artiste peintre histoire createur creatrice qui'))return['HEAVARIA est portée par une jeune créatrice : des instants, des lieux et des émotions peints à la main. Sa démarche est racontée dans « Mon histoire ».',[go('Lire l’histoire','histoire')]];
+ if(has(words,'contact contacter instagram tiktok mail reseaux ecrire'))return['Tous les réseaux de HEAVARIA sont réunis ici.',[contact]];
+ if(has(words,'favori favoris coeur'))return['Ouvre une œuvre puis touche « Ajouter aux favoris » pour la retrouver.',w?[open(w)]:[]];
+ if(has(words,'entretien nettoyer nettoyage conserver proteger'))return['Évite l’humidité et le soleil direct, et dépoussière avec un chiffon doux et sec, sans frotter.',[]];
+ if(has(words,'bonjour salut coucou hello bonsoir'))return['Coucou ! Parle-moi de ce que tu aimes (fleurs, mer, voyage…) et je te trouve une toile.',[]];
+ if(has(words,'merci super genial beau magnifique'))return['Avec plaisir ! Bonne visite 🌷',[]];
+ return['Je ne sais pas encore répondre à ça, et je préfère ne rien inventer. HEAVARIA pourra te renseigner.',[contact]];
+}
+let conv;try{conv=sessionStorage.getItem('heavaria_lumi_conversation')||crypto.randomUUID();sessionStorage.setItem('heavaria_lumi_conversation',conv)}catch{conv=crypto.randomUUID()}
+let client;async function save(role,content){const cfg=window.HEAVARIA_CONFIG||{};if(!$('lumi-history-optin').checked||!window.supabase||!cfg.url)return;try{client||=window.supabase.createClient(cfg.url,cfg.anonKey);await client.from('lumi_messages').insert({conversation_id:conv,role,content:String(content).slice(0,700)})}catch(e){console.warn('Historique indisponible',e)}}
+function add(text,who,actions=[]){if(box.childElementCount)save(who,text);const m=document.createElement('div');m.className='lumi-msg '+who;m.textContent=text;for(const [label,fn] of actions){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;m.append(b)}box.append(m);box.scrollTop=box.scrollHeight}
+function send(q){q=q.trim();if(!q)return;add(q,'user');input.value='';setTimeout(()=>{const [t,a]=answer(q);add(t,'bot',a)},350)}
+$('lumi-form').onsubmit=e=>{e.preventDefault();send(input.value)};
+['Surprends-moi','J’aime les fleurs','La mer','Qui est l’artiste ?'].forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>send(t);chips.append(b)});
+add('Coucou, moi c’est Gouache ! Demande-moi une toile, une ambiance ou le chemin du musée.','bot');
+peek.onclick=()=>{panel.hidden=!panel.hidden;$('lumi-teaser').hidden=true;if(!panel.hidden)input.focus()};
+$('lumi-close').onclick=()=>panel.hidden=true;document.addEventListener('keydown',e=>{if(e.key==='Escape')panel.hidden=true});
+const hide=h=>{panel.hidden=true;root.classList.toggle('g-off',h);$('lumi-show').hidden=!h};$('lumi-hide').onclick=()=>hide(true);$('lumi-show').onclick=()=>hide(false);
+setTimeout(()=>$('lumi-teaser').hidden=true,8000);
+const look=root.querySelector('.g-look');addEventListener('pointermove',e=>{const r=peek.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=Math.hypot(x,y)||1;look.style.transform='translate('+(x/d*3.5)+'px,'+(y/d*4)+'px)'});
 })();
