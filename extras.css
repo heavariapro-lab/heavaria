@@ -1,0 +1,12 @@
+.ex-bar{position:fixed;top:0;left:0;right:0;height:3px;transform-origin:0 0;background:linear-gradient(90deg,#b8985a,#c2577f);z-index:999}
+.ex-dock{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:40;display:flex;gap:6px}
+.ex-dock button,.ex-close{border:1px solid rgba(32,27,23,.2);background:rgba(246,241,231,.94);color:#201b17;border-radius:999px;padding:10px 14px;font:500 12px 'Instrument Sans',sans-serif;cursor:pointer}
+.ex-dock button:hover{background:#201b17;color:#f6f1e7}.ex-dock [hidden]{display:none}
+body:has(#lightbox.open) .ex-dock{display:none}
+.ex-show{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;border:0;padding:0;background:#0e0b09;color:#f6f1e7;overflow:hidden}
+.ex-show img{width:100%;height:84%;object-fit:contain;margin-top:3vh;cursor:pointer}.ex-show img.on{animation:exIn 7s ease-out both}
+@keyframes exIn{from{opacity:0;transform:scale(.96)}18%{opacity:1}to{opacity:1;transform:scale(1.03)}}
+.ex-show p{text-align:center;font:300 italic 24px Fraunces,Georgia,serif;margin:8px}.ex-close{position:absolute;top:14px;right:14px}
+@media(prefers-reduced-motion:reduce){.ex-show img.on{animation:none}}@media print{.ex-bar,.ex-dock{display:none}}
+@media(max-width:700px){.ex-dock{flex-direction:column;bottom:auto;top:38%;left:8px}.ex-dock span{display:none}.ex-dock button{width:40px;height:40px;padding:0}}
+@media(max-width:700px){.ex-dock{left:2px}.ex-dock button{width:34px;height:34px;opacity:.85}}

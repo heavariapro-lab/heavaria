@@ -58,3 +58,7 @@ body.x3d .admin-command-search input#adminCommandSearch,body.x3d .admin-command-
 .x3d .jour .statbox{padding:20px;text-align:left}.jour .statbox>span{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}.jour .statbox>strong{display:block;margin:6px 0 10px}
 .jour p{margin:0;padding:9px 0;border-top:1px solid var(--line)}.jour p b{display:block;font-weight:500;font-size:13px}.jour p small{color:var(--muted)}.jour p.late small{color:#ff8f86;font-weight:700}
 @media print{.jour{display:none!important}}
+.boite>*{margin-bottom:8px}.boite input,.boite select,.boite textarea{width:100%;padding:10px;font:inherit;font-size:13px}.boite .jour-save{margin-right:6px;padding:9px 14px}
+.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.swatches button{height:52px;border:1px solid var(--line);border-radius:12px;color:#fff;font-size:11px;text-shadow:0 0 4px #000;cursor:pointer}
+.chip{border:1px solid var(--line);background:var(--white);color:var(--ink);border-radius:999px;padding:6px 12px;margin:0 4px 6px 0;cursor:pointer}
+@media(max-width:850px){.x3d .top,.x3d .top>div{flex-wrap:wrap!important;min-width:0;max-width:100%}.x3d .top>div:last-child{justify-content:flex-start;gap:6px}}
