@@ -13,7 +13,7 @@ const missions=[
 ['newsletter','Rester dans l’univers','Inscris-toi à la lettre HEAVARIA.','09'],
 ['finale','Le cadeau HEAVARIA','Termine les neuf quêtes pour ouvrir ton cadeau.','✧']
 ];
-let session=null,renderToken=0;
+let session=null,renderToken=0;\nconst cover=document.querySelector('.passport-cover'),heading=document.querySelector('.passport-heading>p');\nfunction lockPassport(){if(cover)cover.hidden=!session;if(heading)heading.textContent=session?'Relève les défis de la galerie pour collectionner tes tampons et débloquer des récompenses. Le parcours complet te réserve un bon HEAVARIA de −10 %.':'Le passeport est réservé aux membres HEAVARIA. Connecte-toi ou crée gratuitement un compte pour suivre tes défis, collectionner des tampons et débloquer des récompenses.';if(!session){root.innerHTML='<div class="passport-locked-panel"><p class="passport-locked">🔒 Le passeport est accessible uniquement avec un compte HEAVARIA.</p><p>Crée ton compte gratuitement ou connecte-toi pour participer aux défis et tenter de débloquer des récompenses, dont un bon de −10 % à la fin du parcours.</p><button type="button" class="pill dark" id="passportLoginButton">Se connecter / Créer un compte</button></div>';root.querySelector('#passportLoginButton')?.addEventListener('click',()=>document.getElementById('likesAccountOpen')?.click())}}
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function style(){if(document.getElementById('passport-line-style'))return;const s=document.createElement('style');s.id='passport-line-style';s.textContent=`
 #passportStamps{width:100%;max-width:100%;padding:5px 0 8px;box-sizing:border-box}
@@ -43,7 +43,7 @@ function style(){if(document.getElementById('passport-line-style'))return;const 
 #passportStamps .passport-voucher-actions button{border:1px solid #d8d0c1;border-radius:3px;background:transparent;color:#594f40;padding:6px 9px;cursor:pointer;font-size:9px}
 @media(max-width:600px){#passportStamps .passport-track{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}#passportStamps article.passport-mission{min-height:59px!important;padding:6px!important}}
 `;document.head.append(s)}
-async function draw(){const token=++renderToken;if(!session){return}style();root.innerHTML='<p class="loading">Ton parcours se prépare…</p>';const uid=session.user.id;
+async function draw(){const token=++renderToken;lockPassport();if(!session){return}style();root.innerHTML='<p class="loading">Ton parcours se prépare…</p>';const uid=session.user.id;
 const [stampRes,progressRes,voucherRes]=await Promise.all([
 sb.from('visitor_passport_stamps').select('stamp_key,earned_at').eq('user_id',uid),
 sb.from('visitor_passport_progress').select('mission_key,completed_at').eq('user_id',uid),
@@ -58,6 +58,6 @@ root.append(track);
 if(count===9){const wrap=document.createElement('div');wrap.className='passport-reward';wrap.innerHTML='<p class="eyebrow">RÉCOMPENSE DÉBLOQUÉE</p><h3>Bravo, tu as terminé ton parcours !</h3><p>Ton bon de −10 % est prêt. Tu peux le récupérer à tout moment avec le cadeau au bout de la frise.</p>';root.append(wrap)}
 document.body.querySelector('.passport-voucher-corner')?.remove();
 }
-async function start(){const {data}=await sb.auth.getSession();session=data.session;draw();sb.auth.onAuthStateChange((_e,s)=>{session=s;draw()})}
+async function start(){const {data}=await sb.auth.getSession();session=data.session;lockPassport();draw();sb.auth.onAuthStateChange((_e,s)=>{session=s;draw()})}
 start();
 })();
