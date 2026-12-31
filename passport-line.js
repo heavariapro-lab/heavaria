@@ -16,41 +16,34 @@ const missions=[
 let session=null,renderToken=0;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function style(){if(document.getElementById('passport-line-style'))return;const s=document.createElement('style');s.id='passport-line-style';s.textContent=`
-#passportStamps{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:18px 0 28px;scrollbar-width:thin;scrollbar-color:#b9a477 #eee8dc}
-#passportStamps .passport-track{position:relative!important;display:grid!important;grid-template-columns:repeat(10,176px)!important;grid-template-rows:190px 56px 190px!important;column-gap:22px!important;row-gap:0!important;width:max-content!important;min-width:0!important;max-width:none!important;padding:38px 28px 30px!important;margin:0 auto!important;align-items:stretch!important;overflow:visible!important;box-sizing:border-box!important}
-#passportStamps .passport-track:before{content:"";position:absolute;left:2.5%;right:2.5%;top:calc(38px + 190px + 22px);height:12px;border-radius:20px;background:#d8d0c2;box-shadow:inset 0 2px 4px #51442b18;z-index:0}
-#passportStamps .passport-track:after{content:"";position:absolute;left:2.5%;top:calc(38px + 190px + 22px);height:12px;width:var(--passport-progress,0%);max-width:95%;border-radius:20px;background:linear-gradient(90deg,#91b59a,#6d9275 55%,#c9a15b);box-shadow:0 0 14px #9aaf8a55;z-index:1;transition:width .8s ease}
-#passportStamps .passport-progress-label{position:absolute;top:3px;left:0;right:0;text-align:center;color:#766e63;font-size:12px;letter-spacing:.04em;margin:4px 0;z-index:3}
-#passportStamps article.passport-mission{position:relative!important;z-index:2!important;grid-column:auto!important;grid-row:auto!important;align-self:stretch!important;justify-self:stretch!important;box-sizing:border-box!important;width:176px!important;min-width:176px!important;max-width:176px!important;height:174px!important;min-height:174px!important;margin:0!important;padding:14px 12px!important;border:1px solid #d9d0c1!important;border-radius:18px!important;background:linear-gradient(145deg,#fffdf8,#f5efe4)!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;text-align:center!important;gap:8px!important;box-shadow:0 9px 24px #29221612!important;overflow:visible!important}
+#passportStamps{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:12px 0 18px;scrollbar-width:thin;scrollbar-color:#b9a477 #eee8dc}
+#passportStamps .passport-track{position:relative!important;display:grid!important;grid-template-columns:repeat(10,132px)!important;grid-template-rows:122px 34px 122px!important;column-gap:12px!important;row-gap:0!important;width:max-content!important;min-width:0!important;max-width:none!important;padding:30px 22px 18px!important;margin:0!important;align-items:stretch!important;overflow:visible!important;box-sizing:border-box!important}
+#passportStamps .passport-track:before{content:"";position:absolute;left:2.5%;right:2.5%;top:calc(30px + 122px + 11px);height:8px;border-radius:20px;background:#ddd5c7;box-shadow:inset 0 1px 3px #51442b18;z-index:0}
+#passportStamps .passport-track:after{content:"";position:absolute;left:2.5%;top:calc(30px + 122px + 11px);height:8px;width:var(--passport-progress,0%);max-width:95%;border-radius:20px;background:linear-gradient(90deg,#91b59a,#6d9275 55%,#c9a15b);box-shadow:0 0 10px #9aaf8a44;z-index:1;transition:width .7s ease}
+#passportStamps .passport-progress-label{position:absolute;top:3px;left:0;right:0;text-align:center;color:#81796d;font:11px/1.3 Arial,sans-serif;letter-spacing:.02em;margin:4px 0;z-index:3}
+#passportStamps article.passport-mission{position:relative!important;z-index:2!important;grid-column:auto!important;grid-row:auto!important;align-self:stretch!important;justify-self:stretch!important;box-sizing:border-box!important;width:132px!important;min-width:132px!important;max-width:132px!important;height:112px!important;min-height:112px!important;margin:0!important;padding:10px 9px!important;border:1px solid #e1dacd!important;border-radius:13px!important;background:#fffdf9!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;text-align:center!important;gap:5px!important;box-shadow:0 4px 12px #2922160b!important;overflow:visible!important}
 #passportStamps article.passport-mission:nth-of-type(odd){grid-row:1!important}
 #passportStamps article.passport-mission:nth-of-type(even){grid-row:3!important}
-#passportStamps article.passport-mission:nth-of-type(1){grid-column:1!important}
-#passportStamps article.passport-mission:nth-of-type(2){grid-column:2!important}
-#passportStamps article.passport-mission:nth-of-type(3){grid-column:3!important}
-#passportStamps article.passport-mission:nth-of-type(4){grid-column:4!important}
-#passportStamps article.passport-mission:nth-of-type(5){grid-column:5!important}
-#passportStamps article.passport-mission:nth-of-type(6){grid-column:6!important}
-#passportStamps article.passport-mission:nth-of-type(7){grid-column:7!important}
-#passportStamps article.passport-mission:nth-of-type(8){grid-column:8!important}
-#passportStamps article.passport-mission:nth-of-type(9){grid-column:9!important}
-#passportStamps article.passport-mission:nth-of-type(10){grid-column:10!important;grid-row:2!important;align-self:center!important;justify-self:center!important;width:116px!important;min-width:116px!important;max-width:116px!important;height:116px!important;min-height:116px!important;border-radius:50%!important;padding:12px!important;border:2px solid #c5a66d!important;background:radial-gradient(circle,#fff8e9,#eddfc5)!important}
-#passportStamps article.passport-mission:not(:nth-of-type(10)):after{content:"";position:absolute;left:50%;transform:translateX(-50%);height:22px;width:2px;background:#c9bda9}
-#passportStamps article.passport-mission:nth-of-type(odd):after{bottom:-23px}
-#passportStamps article.passport-mission:nth-of-type(even):after{top:-23px}
-#passportStamps article.passport-mission .passport-seal{width:42px!important;height:42px!important;min-height:42px!important;flex:0 0 42px!important;display:grid!important;place-items:center!important;border-radius:50%!important;background:#eee7db!important;border:3px solid #cfc3ae!important;color:#6b6255!important;font-size:13px!important;font-weight:700!important;box-shadow:0 0 0 5px #f7f2e9!important}
-#passportStamps article.passport-mission.done{border-color:#9eb9a3!important;background:linear-gradient(145deg,#fbfff9,#edf5ed)!important}
+#passportStamps article.passport-mission:nth-of-type(1){grid-column:1!important}#passportStamps article.passport-mission:nth-of-type(2){grid-column:2!important}#passportStamps article.passport-mission:nth-of-type(3){grid-column:3!important}#passportStamps article.passport-mission:nth-of-type(4){grid-column:4!important}#passportStamps article.passport-mission:nth-of-type(5){grid-column:5!important}#passportStamps article.passport-mission:nth-of-type(6){grid-column:6!important}#passportStamps article.passport-mission:nth-of-type(7){grid-column:7!important}#passportStamps article.passport-mission:nth-of-type(8){grid-column:8!important}#passportStamps article.passport-mission:nth-of-type(9){grid-column:9!important}
+#passportStamps article.passport-mission:nth-of-type(10){grid-column:10!important;grid-row:2!important;align-self:center!important;justify-self:center!important;width:72px!important;min-width:72px!important;max-width:72px!important;height:72px!important;min-height:72px!important;border-radius:50%!important;padding:7px!important;border:1px solid #c5a66d!important;background:#fff8e9!important;gap:2px!important}
+#passportStamps article.passport-mission:not(:nth-of-type(10)):after{content:"";position:absolute;left:50%;transform:translateX(-50%);height:12px;width:1px;background:#c9bda9}
+#passportStamps article.passport-mission:nth-of-type(odd):after{bottom:-13px}#passportStamps article.passport-mission:nth-of-type(even):after{top:-13px}
+#passportStamps article.passport-mission .passport-seal{width:27px!important;height:27px!important;min-height:27px!important;flex:0 0 27px!important;display:grid!important;place-items:center!important;border-radius:50%!important;background:#eee7db!important;border:2px solid #cfc3ae!important;color:#6b6255!important;font:700 10px Arial,sans-serif!important;box-shadow:0 0 0 3px #f7f2e9!important}
+#passportStamps article.passport-mission.done{border-color:#b8cdbb!important;background:#f5faf4!important}
 #passportStamps article.passport-mission.done .passport-seal{background:#66856e!important;border-color:#66856e!important;color:white!important}
-#passportStamps article.passport-mission.available:not(.done){border-color:#c5a66d!important}
+#passportStamps article.passport-mission.available:not(.done){border-color:#d6bd8b!important}
 #passportStamps article.passport-mission.available:not(.done) .passport-seal{background:#f5e8cc!important;border-color:#bd9857!important;color:#74572a!important}
-#passportStamps article.passport-mission.locked{filter:grayscale(.45)!important;opacity:.5!important;pointer-events:none!important}
-#passportStamps article.passport-mission strong{font:500 15px/1.2 var(--serif,Georgia)!important}
-#passportStamps article.passport-mission small{font-size:11px!important;line-height:1.4!important;color:#766e63!important}
-#passportStamps article.passport-mission time{font-size:10px;color:#66856e}
-#passportStamps .passport-mission-action{border:1px solid #9a7951;background:#fffaf0;color:#59452e;border-radius:22px;padding:7px 12px;font-size:11px;cursor:pointer}
-#passportStamps article.passport-mission:nth-of-type(10) .passport-seal{width:50px!important;height:50px!important;min-height:50px!important;font-size:22px!important;background:#b8985a!important;color:white!important;border-color:#b8985a!important}
-#passportStamps .passport-gift-button{border:0;background:transparent;cursor:pointer;font-size:24px;padding:2px}
-#passportStamps .passport-reward{margin-top:24px;border:1px solid #b8985a;border-radius:22px;padding:28px;background:#fffaf0;text-align:center}
-@media(max-width:700px){#passportStamps .passport-track{margin-left:0!important;margin-right:0!important;grid-template-columns:repeat(10,158px)!important;grid-template-rows:176px 50px 176px!important;column-gap:14px!important;padding:38px 18px 24px!important}#passportStamps article.passport-mission{width:158px!important;min-width:158px!important;max-width:158px!important;height:160px!important;min-height:160px!important}#passportStamps article.passport-mission:nth-of-type(10){width:94px!important;min-width:94px!important;max-width:94px!important;height:94px!important;min-height:94px!important}}
+#passportStamps article.passport-mission.locked{filter:grayscale(.35)!important;opacity:.48!important;pointer-events:none!important}
+#passportStamps article.passport-mission strong{font:500 12px/1.15 var(--serif,Georgia)!important;max-width:100%!important}
+#passportStamps article.passport-mission small{font:10px/1.25 Arial,sans-serif!important;color:#81796d!important}
+#passportStamps article.passport-mission time{font:9px Arial,sans-serif!important;color:#66856e!important}
+#passportStamps .passport-mission-action{border:1px solid #cbb991!important;background:#fffaf0!important;color:#59452e!important;border-radius:16px!important;padding:4px 8px!important;font:10px Arial,sans-serif!important;cursor:pointer!important}
+#passportStamps article.passport-mission:nth-of-type(10) .passport-seal{width:29px!important;height:29px!important;min-height:29px!important;font-size:15px!important;background:#b8985a!important;color:white!important;border-color:#b8985a!important}
+#passportStamps .passport-gift-button{border:0;background:transparent;cursor:pointer;font-size:19px;padding:0}
+#passportStamps article.passport-mission:nth-of-type(10) strong{font-size:10px!important}
+#passportStamps article.passport-mission:nth-of-type(10) small{display:none!important}
+#passportStamps .passport-reward{margin-top:14px;border:1px solid #d5c49e;border-radius:14px;padding:18px;background:#fffaf0;text-align:center}
+@media(max-width:700px){#passportStamps .passport-track{grid-template-columns:repeat(10,124px)!important;grid-template-rows:116px 30px 116px!important;column-gap:10px!important;padding:30px 14px 14px!important}#passportStamps article.passport-mission{width:124px!important;min-width:124px!important;max-width:124px!important;height:108px!important;min-height:108px!important}#passportStamps article.passport-mission:nth-of-type(10){width:66px!important;min-width:66px!important;max-width:66px!important;height:66px!important;min-height:66px!important}}
 `;document.head.append(s)}
 async function draw(){const token=++renderToken;if(!session){return}style();root.innerHTML='<p class="loading">Ton parcours se prépare…</p>';const uid=session.user.id;
 const [stampRes,progressRes,voucherRes]=await Promise.all([
