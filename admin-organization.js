@@ -5,7 +5,7 @@ const sections=[
 {id:'gallery',label:'Galerie',icon:'▧',title:'Gestion de la galerie',desc:'Ajoute, modifie et organise tes œuvres.',nodes:['.admin-layout']},
 {id:'community',label:'Communauté',icon:'♡',title:'Vie de la communauté',desc:'Les échanges et contributions des visiteurs.',nodes:['.lumi-history-admin','#problemReports']},
 {id:'events',label:'Expositions',icon:'⌖',title:'Expositions & rendez-vous',desc:'Prépare les prochains événements HEAVARIA.',nodes:['#exhibitionForm','#adminExhibitions']},
-{id:'contacts',label:'Contacts',icon:'✉',title:'Newsletter',desc:'Retrouve les personnes inscrites.',nodes:['#newsletterList']},
+{id:'contacts',label:'Contacts',icon:'✉',title:'Newsletter',desc:'Retrouve les personnes inscrites.',nodes:['.admin-extra:has(#newsletterList)']},
 {id:'ideas',label:'Boîte à idées',icon:'✧',title:'Idées artistiques',desc:'Examine les propositions de la communauté.',nodes:['.ideas-admin-panel']},
 {id:'appearance',label:'Apparence',icon:'◐',title:'Personnalisation du site',desc:'Couleurs, typographies et ambiance visuelle.',nodes:['.theme-form','.decor-grid']},
 ];
