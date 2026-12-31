@@ -17,6 +17,17 @@ const CK='heavaria_chrono';let run=null;try{run=JSON.parse(localStorage.getItem(
 const go=btn(chrono,'Démarrer',()=>{const x=extras();if(!x)return;if(!run){run={start:Date.now(),name:toile.value.trim()||'Sans titre'}}else{x.sessions.push({name:run.name,min:Math.round((Date.now()-run.start)/6e4),date:new Date().toISOString()});api().save();run=null}localStorage.setItem(CK,JSON.stringify(run));draw()});
 const totals=make('p');chrono.append(totals);
 
+// Spotify — raccourcis application et lecteur web (sans contrôle API)
+const spotify=card('Spotify'),spotifyHead=make('div','spotify-head');
+spotifyHead.style.cssText='display:flex;align-items:center;gap:12px;margin:8px 0 14px';
+const spotifyLogo=make('div','spotify-logo','●');spotifyLogo.style.cssText='display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#1DB954;color:#071b0d;font-size:27px;font-weight:900;box-shadow:0 4px 12px #1db95433';
+const spotifyInfo=make('div');spotifyInfo.append(make('strong','','Spotify'),make('small','','Ouvre ta musique dans Spotify.'));spotifyInfo.lastChild.style.cssText='display:block;color:#777;margin-top:3px';
+spotifyHead.append(spotifyLogo,spotifyInfo);spotify.append(spotifyHead);
+const spotifyButtons=make('div','spotify-actions');spotifyButtons.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:10px 0';
+const appBtn=make('button','jour-save','Ouvrir l’application');appBtn.onclick=()=>{window.location.href='spotify:'};spotifyButtons.append(appBtn);
+const webBtn=make('button','jour-save','Ouvrir Spotify Web');webBtn.onclick=()=>window.open('https://open.spotify.com/','_blank','noopener,noreferrer');spotifyButtons.append(webBtn);
+spotify.append(spotifyButtons,make('small','','Les commandes de lecture se font dans Spotify avec ton compte actuel.'));spotify.lastChild.style.cssText='display:block;color:#777;line-height:1.5';
+ 
 // 2. Liste de matériel
 const list=card('Matériel à racheter'),item=make('input'),ul=make('div');item.placeholder='Ex. blanc de titane';list.append(item);
 const add=()=>{const x=extras();if(!x||!item.value.trim())return;x.courses.push(item.value.trim());item.value='';api().save();draw(true)};btn(list,'Ajouter',add);item.onkeydown=e=>{if(e.key==='Enter')add()};list.append(ul);
