@@ -19,3 +19,5 @@
 #lumi-show[hidden]{display:none}
 #lumi-widget.lumi-is-hidden .lumi-peek-wrap,#lumi-widget.lumi-is-hidden #lumi-panel{display:none}
 @media(max-width:480px){#lumi-widget{top:8px;right:8px;bottom:auto}.lumi-peek-wrap{min-height:66px}#lumi-launcher{min-height:64px;min-width:64px;padding:0 7px 5px}.lumi-face{width:54px;height:47px}#lumi-teaser{right:70px;top:4px;padding:8px 10px;font-size:10px}#lumi-panel{top:70px;right:0;width:min(365px,calc(100vw - 16px));height:min(570px,calc(100svh - 82px))}#lumi-hide{right:-2px}}
+
+.lumi-history-consent{display:flex;gap:8px;align-items:flex-start;padding:8px 13px 10px;border-top:1px solid #e7dfd2;color:#766e63;font:10px/1.45 'Instrument Sans',sans-serif}.lumi-history-consent input{flex:none;margin:2px 0 0;accent-color:#3158b8}.lumi-history-consent span{display:block}
