@@ -16,3 +16,30 @@
 @media(max-width:700px){.growth-orbit{width:110px;height:110px}.growth-orbit span{font-size:48px}.growth-orbit b{font-size:6px;bottom:17px}.growth-kpis{grid-template-columns:repeat(2,1fr)}.caption-grid{grid-template-columns:1fr}.growth-row{grid-template-columns:65px 1fr}.growth-actions{grid-column:2;justify-content:start}.growth-section-head{align-items:flex-start;flex-direction:column}.growth-filter{flex-direction:column}.growth-checklist{grid-template-columns:1fr}.growth-hero{align-items:flex-start}.growth-orbit{margin-top:18px}}
 
 .lumi-history-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:15px 0;color:#756e64;font-size:12px}.lumi-history-list{display:grid;gap:14px}.lumi-history-conversation{border:1px solid #e4dccf;background:#fffdf8;padding:15px}.lumi-history-conversation>header{display:flex;flex-direction:column;gap:4px;padding-bottom:10px;border-bottom:1px solid #e8e0d4}.lumi-history-conversation>header strong{font:400 18px var(--serif)}.lumi-history-conversation>header small{font-size:11px;color:#81786d}.lumi-history-message{display:grid;grid-template-columns:70px 1fr auto;gap:10px;align-items:start;padding:9px 0;border-bottom:1px solid #eee9e1;font-size:12px}.lumi-history-message b{font-size:11px;color:#3158b8}.lumi-history-message p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}.lumi-history-message time{font-size:10px;color:#8a8175}.lumi-history-message.assistant b{color:#98708a}@media(max-width:600px){.lumi-history-message{grid-template-columns:1fr auto}.lumi-history-message b{grid-column:1/-1}}
+
+
+/* Navigation et organisation de l’administration de l’e-exposition */
+.admin-workspace{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:start;margin-top:24px}
+.admin-sidebar{position:sticky;top:18px;background:#f1ece2;border:1px solid #e1d8ca;padding:17px 12px;border-radius:5px}
+.admin-sidebar-label,.admin-sidebar-foot,.admin-utility>span{font-size:9px;letter-spacing:1.6px;font-weight:700;color:#897f71}
+.admin-sidebar-label{padding:5px 10px 13px}.admin-sidebar nav{display:grid;gap:4px}
+.admin-nav-link{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:4px;text-decoration:none;color:#51493f;font:500 13px var(--sans);transition:background .18s,color .18s}
+.admin-nav-link span{width:20px;text-align:center;color:#3158b8;font-size:16px}
+.admin-nav-link:hover,.admin-nav-link.active{background:#fffdf8;color:#20201d}
+.admin-nav-link.active{box-shadow:inset 3px 0 #3158b8;font-weight:600}
+.admin-sidebar-foot{border-top:1px solid #ded5c7;margin-top:14px;padding:14px 10px 3px}
+.admin-sections{min-width:0;display:grid;gap:22px}
+.admin-section{min-width:0;scroll-margin-top:18px;background:#f8f4eb;border:1px solid #e6ded1;border-radius:5px;padding:clamp(17px,2.5vw,28px)}
+.admin-section-heading{display:flex;justify-content:space-between;align-items:end;margin-bottom:20px;padding-bottom:15px;border-bottom:1px solid #e4dccf}
+.admin-section-heading .eyebrow{font-size:9px;letter-spacing:1.6px;color:#8b806f;margin:0 0 7px}
+.admin-section-heading h2{font:400 29px var(--serif);margin:0;color:#28231e}
+.admin-section-heading p:last-child{font-size:12px;color:#81776a;margin:6px 0 0}
+.admin-section>.panel,.admin-section>.admin-extra{margin:0;background:#fffdf8}
+.admin-section>.admin-layout{margin:0}
+.admin-section>.admin-extra+.admin-extra{margin-top:14px}
+.admin-utility{margin-top:8px;padding:20px;background:#f1ece2;border:1px solid #e1d8ca;border-radius:5px}
+.admin-utility>span{display:block;margin-bottom:13px}
+.admin-utility .password-panel{background:#fffdf8}
+.admin-section .decor-grid{margin-top:10px}
+@media(max-width:850px){.admin-workspace{grid-template-columns:1fr;gap:15px}.admin-sidebar{position:relative;top:auto;padding:10px;overflow-x:auto}.admin-sidebar-label,.admin-sidebar-foot{display:none}.admin-sidebar nav{display:flex;gap:5px;min-width:max-content}.admin-nav-link{padding:10px 12px}.admin-nav-link.active{box-shadow:inset 0 -3px #3158b8}.admin-sections{gap:15px}}
+@media(max-width:520px){.admin-section{padding:15px}.admin-section-heading h2{font-size:25px}.admin-main{padding-top:30px}.admin-workspace{margin-top:14px}}
